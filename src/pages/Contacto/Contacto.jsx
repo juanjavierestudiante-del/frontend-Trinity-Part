@@ -60,10 +60,10 @@ export default function Contacto() {
                 <div>
                   <h3 className="font-bold text-ink">Teléfono</h3>
                   <a
-                    href="tel:+59177231475"
+                    href="tel:+59164155834"
                     className="text-muted transition hover:text-primary"
                   >
-                    +591 77231475
+                    +591 64155834
                   </a>
                 </div>
               </div>
@@ -75,12 +75,12 @@ export default function Contacto() {
                 <div>
                   <h3 className="font-bold text-ink">WhatsApp</h3>
                   <a
-                    href="https://wa.me/59177231475"
+                    href="https://wa.me/59164155834"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-muted transition hover:text-primary"
                   >
-                    +591 77231475
+                    +591 64155834
                   </a>
                 </div>
               </div>

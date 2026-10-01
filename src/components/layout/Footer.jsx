@@ -69,21 +69,21 @@ export default function Footer() {
               <li className="flex items-center gap-2">
                 <Phone size={16} />
                 <a
-                  href="tel:+59177231475"
+                  href="tel:+59164155834"
                   className="text-white/80 transition hover:text-white"
                 >
-                  +591 77231475
+                  +591 64155834
                 </a>
               </li>
               <li className="flex items-center gap-2">
                 <IconoWhatsApp size={16} />
                 <a
-                  href="https://wa.me/59177231475"
+                  href="https://wa.me/59164155834"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-white/80 transition hover:text-white"
                 >
-                  WhatsApp: +591 77231475
+                  WhatsApp: +591 64155834
                 </a>
               </li>
               <li className="flex items-center gap-2">

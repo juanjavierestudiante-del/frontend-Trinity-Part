@@ -15,7 +15,7 @@ interface ExistingImage {
 }
 
 interface Props {
-  onUpload: (archivos: File[]) => Promise<any> | void
+  onUpload: Parameters<typeof useImageUpload>[0]['onUpload']
   maxFiles?: number
   maxSizeMB?: number
   multiple?: boolean

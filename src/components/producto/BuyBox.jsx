@@ -3,9 +3,8 @@ import { useEffect, useState } from "react";
 import { CheckCircle2, ChevronDown, ShoppingCart } from "lucide-react";
 import Button from "../ui/Button/Button";
 import Card from "../ui/Card/Card";
-import SelectorAtributos, {
-  puedeUsarSelectorAtributos,
-} from "./SelectorAtributos";
+import SelectorAtributos from "./SelectorAtributos";
+import { puedeUsarSelectorAtributos } from "./selectorAtributos.utils";
 import SelectorCantidad from "./SelectorCantidad";
 import SelectorVariante from "./SelectorVariante";
 import PrecioCantidadDisplay from "./PrecioCantidadDisplay";

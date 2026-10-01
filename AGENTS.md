@@ -119,6 +119,37 @@ npm run lint         # ESLint
 npm run type-check   # tsc --noEmit
 ```
 
+## Frontend quality gate
+
+- Antes de cerrar cambios en el frontend, ejecutar desde este directorio `npm run lint` y `npm run build`. El baseline de lint es **0 errores y 0 warnings**; no aceptar nuevos diagnósticos como deuda técnica.
+- Ejecutar tests focales relacionados cuando existan. No exigir suites E2E generales inestables si no aportan señal al cambio.
+- Ejecutar `git diff --check` cuando corresponda. Al entregar, indicar archivos modificados, comportamiento cambiado (si lo hubo), resultados de lint/build/diff, tests focales ejecutados y pruebas no ejecutadas con su motivo. Distinguir validación estática, automatizada y manual; compilar no equivale a validar el comportamiento.
+
+## ESLint y tipos
+
+- Mantener fuera del lint `.agents/`, `.gemini/`, `.opencode/` y `dist/`: no son código fuente de la SPA. `src/` y `tests/` sí deben seguir analizándose.
+- Corregir la causa de los diagnósticos: no usar `eslint-disable` ni `eslint-disable-next-line` solo para ocultarlos, ni cambiar reglas para obtener artificialmente cero errores. No ejecutar `eslint --fix` globalmente sin revisar antes su alcance.
+- Evitar `any` explícito salvo motivo excepcional documentado. Reutilizar tipos existentes y propagarlos desde service → hook/query → componente; preferir tipos de dominio antes de crear duplicados. No usar `as any` ni casts artificiales para satisfacer TypeScript o ESLint.
+- Para datos externos realmente desconocidos, empezar con `unknown` y estrechar el tipo antes de acceder a propiedades. En errores HTTP, usar `isAxiosError<T>()` antes de leer `error.response.data`; reutilizar `src/types/api.types.ts` (`ApiErrorBody`) si el contrato coincide. Para estructuras adicionales, como `detalles` de inventario, definir un tipo específico pequeño con solo los campos utilizados, no una interfaz universal gigante.
+
+## Estado React y datos actualizados
+
+- Antes de usar `useEffect` + `setState` para copiar props o resultados de queries, distinguir entre estado derivado, formulario editable, reset por cambio de entidad y efecto externo real. Calcular durante render lo que pueda derivarse con seguridad; no eliminar todos los estados o effects por principio.
+- Preservar borradores de formularios ante refetches irrelevantes de React Query. Reinicializar solo por identidad de entidad, configuración persistida relevante o evento explícito de edición/cancelación/guardado. Cuando encaje, separar contenedor de datos y formulario interno con una `key` de identidad estable; no hacer `setForm(...)` por un simple cambio de referencia del resultado.
+- El mismo `idProducto` puede recibir nuevas variantes, stock, imágenes, pricing, estado u otros datos relacionados. Los effects, memos y cálculos deben depender de los datos que realmente usan. No añadir dependencias mecánicamente para silenciar `exhaustive-deps`: revisar primero la semántica y el riesgo de reset o loop.
+- Preferir valores derivados a effects correctivos cuando sea seguro: en el PDP, `cantidadEfectiva` depende de la cantidad solicitada y el stock actual. Evaluar cada caso; no perder límites de stock ni cambios explícitos del usuario.
+
+## Fast Refresh y alcance de cambios
+
+- Evitar exportar helpers de lógica pura desde archivos de componentes cuando eso infrinja `react-refresh/only-export-components`. Ubicar los helpers reutilizados en archivos separados apropiados, como `src/components/producto/selectorAtributos.utils.ts`; no moverlos sin necesidad.
+- Una corrección de lint debe ser mínima, preservar comportamiento y apoyarse en un test focal cuando exista; no convertirla automáticamente en refactor. No alterar UI, API, schema, contratos runtime, pricing, navegación, carrito, inventario o variantes salvo que se detecte un bug real dentro del alcance solicitado.
+
+## Decisiones de producto que preservar
+
+- El logo grande que sobresale del Navbar es intencional; no reducirlo ni tratarlo como overflow accidental.
+- Pricing, stock y cantidad se expresan en **presentaciones vendibles**, no en unidades internas.
+- Conservar el comportamiento del selector de atributo principal y variantes, incluidas sus combinaciones y visualizaciones.
+
 ## Restricciones
 
 1. No importar axios directamente — usar `publicApi` o `adminApi` de `services/` (o crear instancias en `axios.ts`/`axios.admin.ts`).

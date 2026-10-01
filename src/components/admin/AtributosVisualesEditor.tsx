@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { Variante } from '../../types/catalogo.types'
 import { useActualizarAtributo, useActualizarValorAtributo, useAtributos } from '../../hooks/admin/useAtributos'
 import type { Atributo, ValorAtributo } from '../../services/admin/atributo.api'
@@ -34,8 +34,6 @@ function ValorColorEditor({ atributo, valor }: { atributo: Atributo; valor: Valo
   const { mutate: actualizarValor, isPending } = useActualizarValorAtributo()
   const hexValido = HEX.test(hex)
   const colorInput = hexValido ? expandirHex(hex) : '#000000'
-
-  useEffect(() => setHex(valor.visualValue ?? ''), [valor.visualValue])
 
   const guardar = (visualValue: string | null) => {
     setError('')
@@ -78,7 +76,7 @@ function AtributoVisual({ atributo }: { atributo: Atributo }) {
           {Object.entries(TIPOS).map(([valor, etiqueta]) => <option key={valor} value={valor}>{etiqueta}</option>)}
         </Select>
       </div>
-      {atributo.tipoVisualizacion === 'color' && <div className="mt-4 space-y-2"><p className="text-sm font-medium text-gray-300">Valores</p>{atributo.valores.length ? atributo.valores.map((valor) => <ValorColorEditor key={valor.idValor} atributo={atributo} valor={valor} />) : <p className="text-sm text-gray-400">Este atributo todavía no tiene valores.</p>}</div>}
+      {atributo.tipoVisualizacion === 'color' && <div className="mt-4 space-y-2"><p className="text-sm font-medium text-gray-300">Valores</p>{atributo.valores.length ? atributo.valores.map((valor) => <ValorColorEditor key={`${valor.idValor}:${valor.visualValue ?? ''}`} atributo={atributo} valor={valor} />) : <p className="text-sm text-gray-400">Este atributo todavía no tiene valores.</p>}</div>}
       {atributo.tipoVisualizacion === 'text' && <div className="mt-4"><p className="text-sm font-medium text-gray-300">Valores</p>{atributo.valores.length ? <ul className="mt-2 flex flex-wrap gap-2" aria-label={`Valores de ${atributo.nombre}`}>{atributo.valores.map((valor) => <li key={valor.idValor} className="rounded border border-gray-700 bg-gray-900/40 px-3 py-1.5 text-sm text-gray-200">{valor.valor}</li>)}</ul> : <p className="mt-2 text-sm text-gray-400">Este atributo todavía no tiene valores.</p>}</div>}
       {atributo.tipoVisualizacion === 'image' && <p className="mt-3 text-sm text-gray-400">Las miniaturas se obtendrán de las imágenes de las variantes.</p>}
       {error && <Alert type="danger" className="mt-3" role="alert">{error}</Alert>}

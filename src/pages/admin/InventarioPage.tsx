@@ -2,6 +2,7 @@
 // edición inline, panel de alertas de stock bajo e historial de movimientos.
 
 import { useMemo, useState } from 'react';
+import { isAxiosError } from 'axios';
 import { HiPencil, HiClock, HiExclamationCircle } from 'react-icons/hi';
 import {
   useInventario,
@@ -27,6 +28,11 @@ interface Edicion {
 
 const enAlerta = (fila: FilaInventario) =>
   !fila.tieneRegistro || fila.stockActual <= fila.stockMinimo;
+
+interface InventarioErrorBody {
+  error?: string;
+  detalles?: Array<{ mensaje?: string }>;
+}
 
 // ── Panel lateral de alertas ───────────────────────────────────────
 
@@ -314,9 +320,10 @@ export default function InventarioPage() {
           setEdicion(null);
           setErrorEdicion(null);
         },
-        onError: (err: any) => {
-          const detalle = err?.response?.data?.detalles?.[0]?.mensaje;
-          setErrorEdicion(detalle || err?.response?.data?.error || 'Error al guardar');
+        onError: (err: unknown) => {
+          const data = isAxiosError<InventarioErrorBody>(err) ? err.response?.data : undefined;
+          const detalle = data?.detalles?.[0]?.mensaje;
+          setErrorEdicion(detalle || data?.error || 'Error al guardar');
         },
       }
     );
@@ -326,7 +333,10 @@ export default function InventarioPage() {
     ajustarStock.mutate(
       { idVariante: fila.idVariante, body: { cantidad: delta, motivo: delta > 0 ? 'Reposición rápida (+1)' : 'Ajuste rápido (−1)' } },
       {
-        onError: (err: any) => window.alert(err?.response?.data?.error ?? 'Error al ajustar stock'),
+        onError: (err: unknown) => {
+          const message = isAxiosError<InventarioErrorBody>(err) ? err.response?.data?.error : undefined;
+          window.alert(message ?? 'Error al ajustar stock');
+        },
       }
     );
   };

@@ -3,7 +3,7 @@ import { ShoppingBag } from "lucide-react";
 import Card from "../../components/ui/Card/Card";
 import Button from "../../components/ui/Button/Button";
 
-const WHATSAPP_NUMBER = '59177231475';
+const WHATSAPP_NUMBER = '59164155834';
 
 function IconoWhatsApp({ size = 20 }) {
   return (

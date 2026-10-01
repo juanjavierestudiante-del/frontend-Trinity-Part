@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { Producto } from '../../types/catalogo.types'
 import { useActualizarProducto } from '../../hooks/admin/useProductosAdmin'
 import Button from '../ui/Button/Button'
@@ -22,36 +22,17 @@ const mensajeError = (error: unknown) => {
   return respuesta.response?.data?.error ?? respuesta.message ?? 'No se pudo guardar la configuración.'
 }
 
-export default function ConfiguracionVariantesProducto({ producto }: Props) {
-  const atributosUsados = useMemo<AtributoUsado[]>(() => {
-    const atributos = new Map<number, AtributoUsado>()
-    producto.variantes.forEach((variante) => {
-      variante.varianteAtributo.forEach(({ valorAtributo }) => {
-        atributos.set(valorAtributo.atributo.idAtributo, {
-          idAtributo: valorAtributo.atributo.idAtributo,
-          nombre: valorAtributo.atributo.nombre,
-        })
-      })
-    })
-    return [...atributos.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
-  }, [producto.variantes])
+interface FormularioProps extends Props {
+  atributosUsados: AtributoUsado[]
+  sugerido: AtributoUsado | null
+}
 
-  const sugerido = useMemo(
-    () => atributosUsados.find((atributo) => normalizar(atributo.nombre) === 'color') ?? (atributosUsados.length === 1 ? atributosUsados[0] : null),
-    [atributosUsados]
-  )
+function FormularioConfiguracionVariantes({ producto, atributosUsados, sugerido }: FormularioProps) {
   const valorInicial = producto.idAtributoPrincipal ?? sugerido?.idAtributo ?? ''
   const [seleccion, setSeleccion] = useState<number | ''>(valorInicial)
   const [error, setError] = useState('')
   const [exito, setExito] = useState('')
   const { mutate: actualizar, isPending } = useActualizarProducto()
-
-  useEffect(() => {
-    setSeleccion(producto.idAtributoPrincipal ?? sugerido?.idAtributo ?? '')
-    setError('')
-    setExito('')
-  }, [producto.idAtributoPrincipal, sugerido?.idAtributo])
-
   const sinVariantes = atributosUsados.length === 0
   const esSugerencia = producto.idAtributoPrincipal == null && sugerido?.idAtributo === seleccion
 
@@ -101,4 +82,27 @@ export default function ConfiguracionVariantesProducto({ producto }: Props) {
       {exito && <p className="mt-3 text-sm text-emerald-300" role="status" aria-live="polite">{exito}</p>}
     </Card>
   )
+}
+
+export default function ConfiguracionVariantesProducto({ producto }: Props) {
+  const atributosUsados = useMemo<AtributoUsado[]>(() => {
+    const atributos = new Map<number, AtributoUsado>()
+    producto.variantes.forEach((variante) => {
+      variante.varianteAtributo.forEach(({ valorAtributo }) => {
+        atributos.set(valorAtributo.atributo.idAtributo, {
+          idAtributo: valorAtributo.atributo.idAtributo,
+          nombre: valorAtributo.atributo.nombre,
+        })
+      })
+    })
+    return [...atributos.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+  }, [producto.variantes])
+
+  const sugerido = useMemo(
+    () => atributosUsados.find((atributo) => normalizar(atributo.nombre) === 'color') ?? (atributosUsados.length === 1 ? atributosUsados[0] : null),
+    [atributosUsados]
+  )
+  const claveFormulario = `${producto.idProducto}:${producto.idAtributoPrincipal ?? ''}:${sugerido?.idAtributo ?? ''}`
+
+  return <FormularioConfiguracionVariantes key={claveFormulario} producto={producto} atributosUsados={atributosUsados} sugerido={sugerido} />
 }

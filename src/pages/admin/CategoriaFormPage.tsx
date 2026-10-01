@@ -2,8 +2,10 @@
 // Usa ZonaSubidaImagenes para paste, drag&drop, validación y previews.
 // La imagen se sube junto con el form (autoUpload=false).
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { isAxiosError } from 'axios';
+import type { CategoriaAdmin, EstadoCategoriaAdmin } from '../../types/catalogo.types';
 
 import {
   useCategoriaAdmin,
@@ -21,26 +23,17 @@ import SelectCategoriaJerarquico from '../../components/admin/SelectCategoriaJer
 import ZonaSubidaImagenes from '../../components/admin/ZonaSubidaImagenes';
 import Card from '../../components/ui/Card/Card';
 import Alert from '../../components/ui/Alert/Alert';
+import type { CategoriaErrorBody, CategoriaPayload, CategoriaUpdatePayload } from '../../services/admin/categoria.api';
 
-export default function CategoriaFormPage() {
+interface CategoriaFormularioProps {
+  id?: string;
+  categoriaExistente?: CategoriaAdmin;
+  categorias?: CategoriaAdmin[];
+}
+
+function CategoriaFormulario({ id, categoriaExistente, categorias }: CategoriaFormularioProps) {
   const navigate = useNavigate();
-  const { id } = useParams<{ id: string }>();
-
   const esEdicion = !!id;
-
-  // ==============================
-  // QUERIES
-  // ==============================
-
-  const {
-    data: categoriaExistente,
-    isLoading: loadingCategoria,
-  } = useCategoriaAdmin(Number(id));
-
-  const {
-    data: categorias,
-    isLoading: loadingCategorias,
-  } = useCategoriasAdmin();
 
   // ==============================
   // MUTATIONS
@@ -60,14 +53,6 @@ export default function CategoriaFormPage() {
   // FORM
   // ==============================
 
-  const [form, setForm] = useState({
-    nombre: '',
-    idCategoriaPadre: null as number | null,
-    descripcion: '',
-    orden: 0,
-    estado: 'Activo',
-  });
-
   // ==============================
   // IMAGEN
   // ==============================
@@ -76,25 +61,13 @@ export default function CategoriaFormPage() {
   const [eliminarImagenPendiente, setEliminarImagenPendiente] = useState(false);
   const [error, setError] = useState('');
 
-  // ==============================
-  // CARGAR CATEGORÍA EN EDICIÓN
-  // ==============================
-
-  useEffect(() => {
-    if (esEdicion && categoriaExistente) {
-      setForm({
-        nombre: categoriaExistente.nombre,
-        idCategoriaPadre:
-          (categoriaExistente as any).idCategoriaPadre ?? null,
-        descripcion:
-          (categoriaExistente as any).descripcion || '',
-        orden:
-          (categoriaExistente as any).orden || 0,
-        estado:
-          (categoriaExistente as any).estado || 'Activo',
-      });
-    }
-  }, [categoriaExistente, esEdicion]);
+  const [form, setForm] = useState(() => ({
+    nombre: categoriaExistente?.nombre ?? '',
+    idCategoriaPadre: categoriaExistente?.idCategoriaPadre ?? null,
+    descripcion: categoriaExistente?.descripcion || '',
+    orden: categoriaExistente?.orden || 0,
+    estado: categoriaExistente?.estado || 'Activo',
+  }));
 
   // ==============================
   // IMAGEN: callbacks para ZonaSubidaImagenes
@@ -124,7 +97,7 @@ export default function CategoriaFormPage() {
       return;
     }
 
-    const body: any = {
+    const body: CategoriaPayload & Pick<CategoriaUpdatePayload, 'eliminarImagen'> = {
       nombre: form.nombre.trim(),
       descripcion: form.descripcion || null,
       orden: form.orden,
@@ -148,8 +121,9 @@ export default function CategoriaFormPage() {
         { id: Number(id), body },
         {
           onSuccess: () => navigate('/admin/categorias'),
-          onError: (err: any) => {
-            setError(err?.response?.data?.message || 'Error al actualizar la categoría');
+          onError: (err: unknown) => {
+            const message = isAxiosError<CategoriaErrorBody>(err) ? err.response?.data?.error ?? err.response?.data?.message : undefined;
+            setError(message || 'Error al actualizar la categoría');
           },
         }
       );
@@ -158,31 +132,12 @@ export default function CategoriaFormPage() {
 
     crear(body, {
       onSuccess: () => navigate('/admin/categorias'),
-      onError: (err: any) => {
-        setError(err?.response?.data?.message || 'Error al crear la categoría');
+      onError: (err: unknown) => {
+        const message = isAxiosError<CategoriaErrorBody>(err) ? err.response?.data?.error ?? err.response?.data?.message : undefined;
+        setError(message || 'Error al crear la categoría');
       },
     });
   };
-
-  // ==============================
-  // LOADING
-  // ==============================
-
-  if (esEdicion && loadingCategoria) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <Loader size="xl" showText={false} />
-      </div>
-    );
-  }
-
-  if (loadingCategorias) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <Loader size="xl" showText={false} />
-      </div>
-    );
-  }
 
   const isPending = creando || actualizando;
 
@@ -275,7 +230,7 @@ export default function CategoriaFormPage() {
             <select
               id="estado"
               value={form.estado}
-              onChange={(e) => setForm({ ...form, estado: e.target.value })}
+              onChange={(e) => setForm({ ...form, estado: e.target.value as EstadoCategoriaAdmin })}
               className="block w-full px-3 py-2 text-sm text-white bg-gray-700 border border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
             >
               <option value="Activo">Activo</option>
@@ -320,4 +275,21 @@ export default function CategoriaFormPage() {
       </Card>
     </div>
   );
+}
+
+export default function CategoriaFormPage() {
+  const { id } = useParams<{ id: string }>();
+  const esEdicion = !!id;
+  const { data: categoriaExistente, isLoading: loadingCategoria } = useCategoriaAdmin(Number(id));
+  const { data: categorias, isLoading: loadingCategorias } = useCategoriasAdmin();
+
+  if ((esEdicion && loadingCategoria) || loadingCategorias) {
+    return <div className="flex items-center justify-center min-h-screen"><Loader size="xl" showText={false} /></div>;
+  }
+
+  const claveFormulario = esEdicion
+    ? categoriaExistente ? `editar:${categoriaExistente.idCategoria}` : `pendiente:${id}`
+    : 'nueva';
+
+  return <CategoriaFormulario key={claveFormulario} id={id} categoriaExistente={categoriaExistente} categorias={categorias} />;
 }

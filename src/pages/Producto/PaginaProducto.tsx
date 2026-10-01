@@ -8,11 +8,13 @@ import Card from '../../components/ui/Card/Card';
 import Seo from '../../components/seo/Seo';
 import ProductoGaleria from '../../components/producto/ProductoGaleria';
 import BuyBox, { ResumenProducto } from '../../components/producto/BuyBox';
-import { puedeUsarSelectorAtributos } from '../../components/producto/SelectorAtributos';
+import { puedeUsarSelectorAtributos } from '../../components/producto/selectorAtributos.utils';
 import BarraCompraMovil from '../../components/producto/BarraCompraMovil';
 import { useAuthStore } from '../../store/auth.store';
 import { useAgregarAlCarrito } from '../../hooks/useCarrito';
 import Alert from '../../components/ui/Alert/Alert';
+import { isAxiosError } from 'axios';
+import type { ApiErrorBody } from '../../types/api.types';
 
 const normalizarAtributo = (nombre: string) => nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
 
@@ -48,11 +50,14 @@ export default function PaginaProducto() {
   const [error, setError] = useState('');
   const [agregado, setAgregado] = useState(false);
   const ultimoClickAgregar = useRef(0);
+  const ultimoProductoInicializado = useRef<number | null>(null);
   const [ctaMovilElemento, setCtaMovilElemento] = useState<HTMLDivElement | null>(null);
   const [mostrarBarraMovil, setMostrarBarraMovil] = useState(false);
   const { mutate: agregarAlCarrito } = useAgregarAlCarrito();
   const user = useAuthStore((state) => state.user);
   const productoSeguro = useMemo(() => producto ? normalizarProducto(producto) : null, [producto]);
+  const idProducto = productoSeguro?.idProducto;
+  const variantesProducto = productoSeguro?.variantes;
 
   const seleccionarVariante = useCallback((variante: Variante | null) => {
     setVarianteSeleccionada(variante);
@@ -97,13 +102,26 @@ export default function PaginaProducto() {
   }, [ctaMovilElemento]);
 
   useEffect(() => {
-    const inicial = productoSeguro?.variantes.find((variante) => variante.estado === 'Activo') ?? null;
-    setVarianteSeleccionada(inicial);
-    setCantidad(1);
-  }, [productoSeguro?.idProducto]);
+    if (idProducto == null || !variantesProducto) return;
+
+    const cambioProducto = ultimoProductoInicializado.current !== idProducto;
+    const primeraVarianteActiva = variantesProducto.find((variante) => variante.estado === 'Activo') ?? null;
+
+    ultimoProductoInicializado.current = idProducto;
+    setVarianteSeleccionada((actual) => {
+      if (!actual) return cambioProducto ? primeraVarianteActiva : null;
+
+      return variantesProducto.find(
+        (variante) => variante.idVariante === actual.idVariante && variante.estado === 'Activo'
+      ) ?? primeraVarianteActiva;
+    });
+
+    if (cambioProducto) setCantidad(1);
+  }, [idProducto, variantesProducto]);
 
   const stock = varianteSeleccionada?.inventario?.stockActual ?? 0;
-  const precioQuery = usePrecioProducto(productoSeguro?.idProducto, varianteSeleccionada?.idVariante, cantidad);
+  const cantidadEfectiva = stock > 0 ? Math.min(cantidad, stock) : 0;
+  const precioQuery = usePrecioProducto(productoSeguro?.idProducto, varianteSeleccionada?.idVariante, cantidadEfectiva);
   const precioLinea = precioQuery.data?.lineas[0];
   const listaEfectiva = varianteSeleccionada
     ? productoSeguro?.listaPrecios.find((lista) => lista.idListaPrecio === varianteSeleccionada.idListaPrecio)
@@ -112,10 +130,6 @@ export default function PaginaProducto() {
 
   const material = obtenerValorAtributo(varianteSeleccionada, ['material']);
   const tamano = obtenerValorAtributo(varianteSeleccionada, ['tamano', 'tamaño']);
-
-  useEffect(() => {
-    setCantidad((actual) => Math.min(Math.max(1, actual), Math.max(1, stock)));
-  }, [varianteSeleccionada?.idVariante, stock]);
 
   useEffect(() => {
     if (!agregado) return undefined;
@@ -174,11 +188,11 @@ export default function PaginaProducto() {
     agregarAlCarrito(
       {
         idVariante: varianteSeleccionada.idVariante,
-        cantidad,
+        cantidad: cantidadEfectiva,
         optimisticItem: {
           idDetalle: `optimistic-${varianteSeleccionada.idVariante}-${ahora}`,
           idVariante: varianteSeleccionada.idVariante,
-          cantidad,
+          cantidad: cantidadEfectiva,
           precioPorPresentacion: precioLinea.precioPorPresentacion,
           subtotal: precioLinea.subtotal,
           idListaPrecioEfectiva: precioLinea.idListaPrecioEfectiva,
@@ -193,9 +207,10 @@ export default function PaginaProducto() {
         },
       },
       {
-        onError: (err: any) => {
+        onError: (err: unknown) => {
           setAgregado(false);
-          setError(err?.response?.data?.error || 'No se pudo agregar el producto');
+          const message = isAxiosError<ApiErrorBody>(err) ? err.response?.data?.error : undefined;
+          setError(message || 'No se pudo agregar el producto');
         },
       }
     );
@@ -210,10 +225,10 @@ export default function PaginaProducto() {
         <div className="grid items-start gap-2.5 md:gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(22rem,0.98fr)] lg:gap-x-10 lg:gap-y-10">
           <ProductoGaleria key={imagenes.map((imagen) => `${imagen.idImagen}:${imagen.url}`).join('|')} imagenes={imagenes} nombre={productoSeguro.nombre} />
           <div className="lg:hidden">
-            <ResumenProducto producto={productoSeguro} variante={varianteSeleccionada} cantidad={cantidad} precioPorPresentacion={precioLinea?.precioPorPresentacion} subtotal={precioLinea?.subtotal} cantidadMinimaAplicada={precioLinea?.cantidadMinimaAplicada} reglasPrecio={listaEfectiva?.reglas} stock={stock} modoMovil ocultarAtributoTelefono={puedeUsarSelectorAtributos(productoSeguro.variantes)} />
+            <ResumenProducto producto={productoSeguro} variante={varianteSeleccionada} cantidad={cantidadEfectiva} precioPorPresentacion={precioLinea?.precioPorPresentacion} subtotal={precioLinea?.subtotal} cantidadMinimaAplicada={precioLinea?.cantidadMinimaAplicada} reglasPrecio={listaEfectiva?.reglas} stock={stock} modoMovil ocultarAtributoTelefono={puedeUsarSelectorAtributos(productoSeguro.variantes)} />
           </div>
           <aside className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:sticky lg:top-24 lg:self-start">
-            <BuyBox producto={productoSeguro} variante={varianteSeleccionada} stock={stock} cantidad={cantidad} precioPorPresentacion={precioLinea?.precioPorPresentacion} subtotal={precioLinea?.subtotal} cantidadMinimaAplicada={precioLinea?.cantidadMinimaAplicada} reglasPrecio={listaEfectiva?.reglas} onCantidadChange={handleCantidad} onSeleccionarVariante={seleccionarVariante} onSeleccionIncompleta={setAtributoPendiente} atributoPendiente={atributoPendiente} onSolicitarAtributo={solicitarAtributo} onAgregarAlCarrito={handleAgregarAlCarrito} agregado={agregado} usuario={user} ctaMovilRef={setCtaMovilElemento} />
+            <BuyBox producto={productoSeguro} variante={varianteSeleccionada} stock={stock} cantidad={cantidadEfectiva} precioPorPresentacion={precioLinea?.precioPorPresentacion} subtotal={precioLinea?.subtotal} cantidadMinimaAplicada={precioLinea?.cantidadMinimaAplicada} reglasPrecio={listaEfectiva?.reglas} onCantidadChange={handleCantidad} onSeleccionarVariante={seleccionarVariante} onSeleccionIncompleta={setAtributoPendiente} atributoPendiente={atributoPendiente} onSolicitarAtributo={solicitarAtributo} onAgregarAlCarrito={handleAgregarAlCarrito} agregado={agregado} usuario={user} ctaMovilRef={setCtaMovilElemento} />
           </aside>
           <div className="hidden space-y-6 lg:col-start-1 lg:row-start-2 lg:block">
             <Card variant="subtle" padding="lg">

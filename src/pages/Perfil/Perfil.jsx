@@ -44,6 +44,16 @@ function Dato({ icon, label, value, detail }) {
   );
 }
 
+function AvatarPerfil({ user, fullName }) {
+  const [avatarError, setAvatarError] = useState(false);
+
+  if (user.avatarUrl && !avatarError) {
+    return <img src={user.avatarUrl} alt={`Avatar de ${fullName || 'usuario'}`} className="h-24 w-24 rounded-full border-4 border-white/70 object-cover shadow-brand" onError={() => setAvatarError(true)} />;
+  }
+
+  return <div aria-label={`Iniciales de ${fullName || 'usuario'}`} className="flex h-24 w-24 items-center justify-center rounded-full border-4 border-white/70 bg-gradient-to-br from-primary to-secondary font-display text-3xl font-black text-white shadow-brand">{iniciales(fullName)}</div>;
+}
+
 export default function Perfil() {
   const user = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
@@ -56,9 +66,9 @@ export default function Perfil() {
   const [feedback, setFeedback] = useState('');
   const [submitError, setSubmitError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [avatarError, setAvatarError] = useState(false);
   const [expandidos, setExpandidos] = useState(() => new Set());
   const fullName = useMemo(() => nombreCompleto(user), [user]);
+  const idUsuario = user?.id_usuario;
 
   const toggleExpandir = (id) => {
     setExpandidos((prev) => {
@@ -70,12 +80,7 @@ export default function Perfil() {
   };
 
   useEffect(() => {
-    setForm(valoresFormulario(user));
-    setAvatarError(false);
-  }, [user]);
-
-  useEffect(() => {
-    if (!user) return undefined;
+    if (!idUsuario) return undefined;
     let active = true;
     const load = async () => {
       setLoadingOrders(true);
@@ -90,7 +95,7 @@ export default function Perfil() {
     };
     void load();
     return () => { active = false; };
-  }, [user?.id_usuario]);
+  }, [idUsuario]);
 
   if (!user) return <Navigate to="/login" replace />;
 
@@ -153,11 +158,7 @@ export default function Perfil() {
 
         <Card variant="elevated" padding="lg" className="mb-7 overflow-hidden sm:p-8">
           <div className="flex flex-col items-center gap-5 text-center sm:flex-row sm:text-left">
-            {user.avatarUrl && !avatarError ? (
-              <img src={user.avatarUrl} alt={`Avatar de ${fullName || 'usuario'}`} className="h-24 w-24 rounded-full border-4 border-white/70 object-cover shadow-brand" onError={() => setAvatarError(true)} />
-            ) : (
-              <div aria-label={`Iniciales de ${fullName || 'usuario'}`} className="flex h-24 w-24 items-center justify-center rounded-full border-4 border-white/70 bg-gradient-to-br from-primary to-secondary font-display text-3xl font-black text-white shadow-brand">{iniciales(fullName)}</div>
-            )}
+            <AvatarPerfil key={user.avatarUrl || 'sin-avatar'} user={user} fullName={fullName} />
             <div className="min-w-0 flex-1">
               <h2 className="break-words font-display text-2xl font-bold text-ink sm:text-3xl">{fullName || 'Usuario'}</h2>
               <p className="mt-1 break-all text-muted">{user.email}</p>
@@ -178,7 +179,7 @@ export default function Perfil() {
                   <h2 className="font-display text-2xl font-bold text-ink">Información personal</h2>
                   <p className="mt-1 text-sm text-muted">Actualizá los datos que usamos para contactarte.</p>
                 </div>
-                {!isEditing ? <Button variant="outline" onClick={() => { setFeedback(''); setIsEditing(true); }}><Pencil size={16} aria-hidden="true" />Editar información</Button> : null}
+                {!isEditing ? <Button variant="outline" onClick={() => { setFeedback(''); setForm(valoresFormulario(user)); setIsEditing(true); }}><Pencil size={16} aria-hidden="true" />Editar información</Button> : null}
               </div>
 
               {submitError ? <Alert type="danger" className="mb-5">{submitError}</Alert> : null}

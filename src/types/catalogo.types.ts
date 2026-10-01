@@ -17,6 +17,18 @@ export interface Categoria {
   subcategorias: Categoria[]; // árbol anidado (viene de GET /api/categorias)
 }
 
+export type EstadoCategoriaAdmin = 'Activo' | 'Inactivo';
+
+export interface CategoriaAdmin extends Categoria {
+  idCategoriaPadre: number | null;
+  descripcion: string | null;
+  orden: number;
+  estado: EstadoCategoriaAdmin;
+  subcategorias: CategoriaAdmin[];
+}
+
+export type CategoriaAdminSinSubcategorias = Omit<CategoriaAdmin, 'subcategorias'>;
+
 export interface ImagenProducto {
   idImagen: number;
   url: string;

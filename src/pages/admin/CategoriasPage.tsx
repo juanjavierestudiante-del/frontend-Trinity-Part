@@ -12,7 +12,7 @@ import Button from '../../components/ui/Button/Button';
 import Badge from '../../components/ui/Badge/Badge';
 import Loader from '../../components/ui/Loader/Loader';
 import ConfirmDialog from '../../components/ui/ConfirmDialog/ConfirmDialog';
-import type { Categoria } from '../../types/catalogo.types';
+import type { CategoriaAdmin } from '../../types/catalogo.types';
 import Card from '../../components/ui/Card/Card';
 import { cloudinaryUrl } from '../../utils/cloudinary';
 
@@ -27,18 +27,18 @@ function FilaCategoria({
   onReactivar,
   isAdmin,
 }: {
-  categoria: Categoria;
+  categoria: CategoriaAdmin;
   nivel: number;
   expanded: Set<number>;
   onToggle: (id: number) => void;
-  onInactivar: (cat: Categoria, numHijos: number) => void;
-  onReactivar: (cat: Categoria) => void;
+  onInactivar: (cat: CategoriaAdmin, numHijos: number) => void;
+  onReactivar: (cat: CategoriaAdmin) => void;
   isAdmin: boolean;
 }) {
   const navigate = useNavigate();
   const tieneHijos = categoria.subcategorias && categoria.subcategorias.length > 0;
   const estaExpandido = expanded.has(categoria.idCategoria);
-  const esInactivo = (categoria as any).estado === 'Inactivo';
+  const esInactivo = categoria.estado === 'Inactivo';
 
   return (
     <>
@@ -167,7 +167,7 @@ export default function CategoriasPage() {
   const usuario = useAuthStore((state) => state.user);
   const isAdmin = usuario?.rol === 'ADMIN';
   const { data: categorias, isLoading, isError } = useCategoriasAdmin();
-  const { mutate: cambiarEstado, isPending } = useCambiarEstadoCategoria();
+  const { mutate: cambiarEstado } = useCambiarEstadoCategoria();
 
   const [expanded, setExpanded] = useState<Set<number>>(new Set());
   const [dialog, setDialog] = useState<{
@@ -190,7 +190,7 @@ export default function CategoriasPage() {
   const expandirTodo = () => {
     if (!categorias) return;
     const ids = new Set<number>();
-    const collect = (cats: Categoria[]) => {
+    const collect = (cats: CategoriaAdmin[]) => {
       cats.forEach((c) => {
         if (c.subcategorias?.length) {
           ids.add(c.idCategoria);
@@ -202,7 +202,7 @@ export default function CategoriasPage() {
     setExpanded(ids);
   };
 
-  const handleInactivar = (cat: Categoria, numHijos: number) => {
+  const handleInactivar = (cat: CategoriaAdmin, numHijos: number) => {
     const mensajeHijos = numHijos > 0
       ? `\n\nEsto también inactivará ${numHijos} subcategoría(s) hija(s) en cascada.`
       : '';
@@ -227,7 +227,7 @@ export default function CategoriasPage() {
     });
   };
 
-  const handleReactivar = (cat: Categoria) => {
+  const handleReactivar = (cat: CategoriaAdmin) => {
     setDialog({
       open: true,
       titulo: 'Reactivar categoría',

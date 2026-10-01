@@ -1,24 +1,35 @@
 import adminApi from '../axios.admin';
-import type { Categoria } from '../../types/catalogo.types';
+import type { CategoriaAdmin, CategoriaAdminSinSubcategorias, EstadoCategoriaAdmin } from '../../types/catalogo.types';
 
-export const getCategoriasAdmin = async (): Promise<Categoria[]> => {
+export interface CategoriaPayload {
+  nombre: string;
+  idCategoriaPadre?: number | null;
+  descripcion?: string | null;
+  imagen?: File;
+  orden?: number;
+  estado?: EstadoCategoriaAdmin;
+}
+
+export type CategoriaUpdatePayload = Partial<CategoriaPayload> & {
+  eliminarImagen?: boolean;
+};
+
+export interface CategoriaErrorBody {
+  error?: string;
+  message?: string;
+}
+
+export const getCategoriasAdmin = async (): Promise<CategoriaAdmin[]> => {
   const { data } = await adminApi.get('/admin/categorias');
   return data;
 };
 
-export const getCategoriaAdmin = async (id: number): Promise<Categoria> => {
+export const getCategoriaAdmin = async (id: number): Promise<CategoriaAdmin> => {
   const { data } = await adminApi.get(`/admin/categorias/${id}`);
   return data;
 };
 
-export const crearCategoria = async (body: {
-  nombre: string;
-  idCategoriaPadre?: number | null;
-  descripcion?: string;
-  imagen?: File;
-  orden?: number;
-  estado?: string;
-}): Promise<Categoria> => {
+export const crearCategoria = async (body: CategoriaPayload): Promise<CategoriaAdminSinSubcategorias> => {
   const form = new FormData();
 
   form.append('nombre', body.nombre);
@@ -50,16 +61,8 @@ export const crearCategoria = async (body: {
 
 export const actualizarCategoria = async (
   id: number,
-  body: {
-    nombre?: string;
-    idCategoriaPadre?: number | null;
-    descripcion?: string | null;
-    imagen?: File;
-    eliminarImagen?: boolean;
-    orden?: number;
-    estado?: string;
-  }
-): Promise<Categoria> => {
+  body: CategoriaUpdatePayload
+): Promise<CategoriaAdminSinSubcategorias> => {
   const form = new FormData();
 
   if (body.nombre !== undefined) {
@@ -100,8 +103,8 @@ export const actualizarCategoria = async (
 
 export const cambiarEstadoCategoria = async (
   id: number,
-  estado: 'Activo' | 'Inactivo'
-): Promise<{ categoria: Categoria; hijosInactivados: number }> => {
+  estado: EstadoCategoriaAdmin
+): Promise<{ categoria: CategoriaAdminSinSubcategorias; hijosInactivados: number }> => {
   const { data } = await adminApi.patch(`/admin/categorias/${id}/estado`, { estado });
   return data;
 };
@@ -118,7 +121,7 @@ export const eliminarCategoria = async (id: number): Promise<void> => {
 export const subirImagenCategoria = async (
   idCategoria: number,
   archivo: File
-): Promise<Categoria> => {
+): Promise<CategoriaAdminSinSubcategorias> => {
   const form = new FormData();
   form.append('imagen', archivo);
 

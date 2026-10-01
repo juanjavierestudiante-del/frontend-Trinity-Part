@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { useNavigate, useParams } from "react-router-dom"
-import type { Categoria } from "../../types/catalogo.types"
+import type { Categoria, Producto } from "../../types/catalogo.types"
 import {
   useProductoAdmin,
   useCrearProducto,
@@ -30,42 +30,28 @@ const aplanarCategorias = (
   return resultado
 }
 
-export default function ProductoFormPage() {
-  const navigate = useNavigate()
-  const { id } = useParams<{ id: string }>()
-  const esEdicion = !!id
+interface ProductoFormularioProps {
+  id?: string
+  productoExistente?: Producto
+  categorias?: Categoria[]
+}
 
-  const { data: productoExistente, isLoading: loadingProducto } =
-    useProductoAdmin(Number(id))
-  const { data: categorias, isLoading: loadingCategorias } =
-    useCategoriasAdmin()
+function ProductoFormulario({ id, productoExistente, categorias }: ProductoFormularioProps) {
+  const navigate = useNavigate()
+  const esEdicion = !!id
   const { mutate: crear, isPending: creando } = useCrearProducto()
   const { mutate: actualizar, isPending: actualizando } =
     useActualizarProducto()
 
-  const [form, setForm] = useState({
-    nombre: "",
-    idCategoria: 0,
-    descripcionCorta: "",
-    descripcion: "",
-    destacado: false,
-    estado: "Borrador",
-    rating: 0,
-  })
-
-  useEffect(() => {
-    if (esEdicion && productoExistente) {
-      setForm({
-        nombre: productoExistente.nombre,
-        idCategoria: productoExistente.categoria.idCategoria,
-        descripcionCorta: productoExistente.descripcionCorta || "",
-        descripcion: productoExistente.descripcion || "",
-        destacado: productoExistente.destacado,
-        estado: productoExistente.estado,
-        rating: productoExistente.rating,
-      })
-    }
-  }, [productoExistente, esEdicion])
+  const [form, setForm] = useState(() => ({
+    nombre: productoExistente?.nombre ?? "",
+    idCategoria: productoExistente?.categoria.idCategoria ?? 0,
+    descripcionCorta: productoExistente?.descripcionCorta || "",
+    descripcion: productoExistente?.descripcion || "",
+    destacado: productoExistente?.destacado ?? false,
+    estado: productoExistente?.estado ?? "Borrador" as Producto["estado"],
+    rating: productoExistente?.rating ?? 0,
+  }))
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -79,19 +65,6 @@ export default function ProductoFormPage() {
       crear(form, { onSuccess: () => navigate("/admin/productos") })
     }
   }
-
-  if (esEdicion && loadingProducto)
-    return (
-      <div className="flex items-center justify-center min-h-screen bg-gray-900">
-        <Loader size="xl" showText={false} />
-      </div>
-    )
-  if (loadingCategorias)
-    return (
-      <div className="flex items-center justify-center min-h-screen bg-gray-900">
-        <Loader size="xl" showText={false} />
-      </div>
-    )
 
   return (
     <div className="mx-auto w-full max-w-2xl">
@@ -170,7 +143,7 @@ export default function ProductoFormPage() {
             <Select
               id="estado"
               value={form.estado}
-              onChange={(e : React.ChangeEvent<HTMLSelectElement>) => setForm({ ...form, estado: e.target.value })}
+              onChange={(e : React.ChangeEvent<HTMLSelectElement>) => setForm({ ...form, estado: e.target.value as Producto["estado"] })}
               dark
             >
               <option value="Borrador">Borrador</option>
@@ -230,4 +203,21 @@ export default function ProductoFormPage() {
       </Card>
     </div>
   )
+}
+
+export default function ProductoFormPage() {
+  const { id } = useParams<{ id: string }>()
+  const esEdicion = !!id
+  const { data: productoExistente, isLoading: loadingProducto } = useProductoAdmin(Number(id))
+  const { data: categorias, isLoading: loadingCategorias } = useCategoriasAdmin()
+
+  if ((esEdicion && loadingProducto) || loadingCategorias) {
+    return <div className="flex items-center justify-center min-h-screen bg-gray-900"><Loader size="xl" showText={false} /></div>
+  }
+
+  const claveFormulario = esEdicion
+    ? productoExistente ? `editar:${productoExistente.idProducto}` : `pendiente:${id}`
+    : "nuevo"
+
+  return <ProductoFormulario key={claveFormulario} id={id} productoExistente={productoExistente} categorias={categorias} />
 }
