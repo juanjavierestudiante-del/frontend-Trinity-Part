@@ -2,9 +2,9 @@
 // Si no hay token redirige al login.
 // Si se provee prop roles, verifica que el rol del usuario esté permitido.
 
-import { Navigate } from 'react-router-dom';
-import { useAuthStore } from '../../store/auth.store';
-import Loader from '../ui/Loader/Loader';
+import { Navigate } from "react-router-dom";
+import { useAuthStore } from "../../store/auth.store";
+import Loader from "../ui/Loader/Loader";
 
 interface Props {
   children: React.ReactNode;
@@ -17,11 +17,15 @@ export default function ProtectedRoute({ children, roles }: Props) {
   const isLoading = useAuthStore((state) => state.isLoading);
 
   if (isLoading) {
-    return <div className="flex min-h-screen items-center justify-center"><Loader size="lg" text="Cargando sesión..." /></div>;
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Loader size="lg" text="Cargando sesión..." />
+      </div>
+    );
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/admin/login" replace />;
+    return <Navigate to="/login" replace />;
   }
 
   if (roles && (!user || !roles.includes(user.rol))) {
