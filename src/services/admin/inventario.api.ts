@@ -14,20 +14,14 @@ export interface FilaInventario {
   stockMinimo: number;
   stockMaximo: number | null;
   tieneRegistro: boolean;
+  productoInfo: { idProducto: number; nombre: string };
+  atributoPrincipal: { nombre: string; valor: string | null } | null;
+  inventario: { stockActual: number; stockMinimo: number; stockMaximo: number | null };
+  presentaciones: Array<{ idPresentacion: number; nombre: string; cantidadBase: number; principal: boolean; disponible: number }>;
+
 }
 
-export interface FilaAlertaInventario {
-  idProducto: number;
-  producto: string;
-  idVariante: number;
-  sku: string;
-  marca: string | null;
-  unidad: string | null;
-  stockActual: number;
-  stockMinimo: number;
-  stockMaximo: number | null;
-  tieneRegistro: boolean;
-}
+export type FilaAlertaInventario = FilaInventario;
 
 export interface MovimientoInventario {
   idMovimiento: number;
@@ -61,8 +55,8 @@ export interface ResultadoInventario {
 }
 
 // GET /api/admin/inventario — listado global de variantes con su stock
-export const getInventario = async (): Promise<ResultadoInventario> => {
-  const { data } = await adminApi.get('/admin/inventario');
+export const getInventario = async (page = 1): Promise<ResultadoInventario> => {
+  const { data } = await adminApi.get('/admin/inventario', { params: { page } });
   return data;
 };
 

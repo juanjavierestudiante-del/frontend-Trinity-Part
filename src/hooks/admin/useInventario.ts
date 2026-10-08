@@ -15,8 +15,8 @@ const KEY = ['admin', 'inventario'];
 
 // ── Queries ────────────────────────────────────────────────────────
 
-export const useInventario = () =>
-  useQuery({ queryKey: KEY, queryFn: getInventario });
+export const useInventario = (page = 1) =>
+  useQuery({ queryKey: [...KEY, { page }], queryFn: () => getInventario(page) });
 
 export const useAlertasInventario = () =>
   useQuery({ queryKey: [...KEY, 'alertas'], queryFn: getAlertasInventario });
