@@ -2,6 +2,7 @@ import type { FilaInventario } from '../../../services/admin/inventario.api';
 import type { OperacionInventario } from './InventarioStockForm';
 import Badge from '../../ui/Badge/Badge';
 import Button from '../../ui/Button/Button';
+import { desglose, presentacionPrincipal } from './unidades.utils';
 
 export default function InventarioVariantCard({ fila, onOperacion, onHistorial }: {
   fila: FilaInventario;
@@ -9,6 +10,13 @@ export default function InventarioVariantCard({ fila, onOperacion, onHistorial }
   onHistorial: () => void;
 }) {
   const alerta = !fila.tieneRegistro || fila.stockActual <= fila.stockMinimo;
+  const principal = presentacionPrincipal(fila.presentaciones ?? []);
+  const stockDesglose = principal ? desglose(fila.stockActual, principal.cantidadBase) : null;
+  const detallePack = stockDesglose
+    ? stockDesglose.sueltas > 0
+      ? `${stockDesglose.packs} packs + ${stockDesglose.sueltas} sueltas`
+      : `${stockDesglose.packs} packs`
+    : null;
   return (
     <article aria-label={`${fila.producto} ${fila.sku}`} className="grid min-w-0 gap-5 rounded-xl border border-gray-700 bg-gray-800/60 p-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)] lg:p-5">
       <div className="min-w-0">
@@ -20,7 +28,7 @@ export default function InventarioVariantCard({ fila, onOperacion, onHistorial }
       </div>
       <div className="min-w-0">
         <p className="text-xs uppercase tracking-wide text-gray-400">Stock físico</p>
-        <p className="mt-1 text-3xl font-bold tabular-nums text-gray-100">{fila.stockActual} <span className="text-sm font-normal text-gray-400">unidades</span></p>
+        <p className="mt-1 text-3xl font-bold tabular-nums text-gray-100">{fila.stockActual} <span className="text-sm font-normal text-gray-400">unidades{detallePack ? ` · ${detallePack}` : ''} disponibles</span></p>
         <p className="mt-2 text-xs text-gray-400">Mínimo: {fila.stockMinimo} · Máximo: {fila.stockMaximo ?? 'sin definir'} unidades</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <Button size="sm" variant="light" className="min-h-11" onClick={() => onOperacion('quitar')} disabled={!fila.tieneRegistro || fila.stockActual === 0}>− Quitar</Button>
