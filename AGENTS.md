@@ -48,20 +48,22 @@ src/
 
 | Variable | Uso | Descripción |
 |----------|-----|-------------|
-| `VITE_API_URL` | `services/axios.ts`, `services/axios.admin.ts` | URL base del backend API |
+| `VITE_API_URL` | `services/axios.ts`, `services/axios.admin.ts` | URL base del backend API NestJS, **sin** prefijo `/api` (ej. `http://localhost:3000`) |
 
-No existe `.env.example` para el frontend.
+`.env.example` documenta las variables esperadas. El origen del frontend en dev es siempre `http://localhost:5173`.
 
 ## Autenticación
 
-### Sesión única (Zustand + cookie HttpOnly)
-- `auth.store.ts` gestiona `user`, `isAuthenticated` e `isLoading` para todos los roles, solo en memoria.
-- `App.tsx` consulta `/auth/me` antes de renderizar rutas y restaura la sesión desde cookie.
-- `access_token` no se almacena ni se lee desde JavaScript; se limpia cualquier key legacy de localStorage al inicializar.
-- Login y logout actualizan el único store; un 401 lo limpia sin redirección global.
+### Sesión (Zustand + JWT Bearer + refresh cookie)
+- `auth.store.ts` gestiona `user`, `accessToken` (solo en memoria, sin persistencia) e `isLoading` para todos los roles.
+- Access token JWT (15 min) se envía en `Authorization: Bearer` vía interceptor de request en `services/axios.ts`.
+- Refresh token: cookie httpOnly `refresh_token` (path `/auth`); el frontend **no la lee**. Solo se usa `withCredentials` en llamadas a `/auth/*`.
+- `App.tsx` llama a `POST /auth/refresh` al arrancar para restaurar sesión; no se lee cookie ni localStorage.
+- Un 401 fuera de `/auth/*` intenta **un** refresh y reintenta la petición original; si el refresh falla, se limpia la sesión. Login/refresh no disparan otro refresh.
+- Login y logout actualizan el único store; no hay redirección global por 401.
 
 ### Instancias Axios
-- `publicApi` y `adminApi` usan `withCredentials` y comparten la misma configuración de sesión.
+- `publicApi` y `adminApi` usan `withCredentials` (necesario para la cookie de refresh en `/auth/*`) y comparten el interceptor de sesión.
 
 ## Rutas principales
 
@@ -78,12 +80,12 @@ No existe `.env.example` para el frontend.
 | `/login`, `/registro` | Login, Registro | Auth pública |
 | `/nosotros`, `/contactos` | Nosotros, Contacto | Información |
 | `/admin/unauthorized` | UnauthorizedPage | Fuera de ProtectedRoute |
-| `/admin/pedidos` | PedidosPage | API exige ADMIN |
+| `/admin/pedidos` | PedidosPage | ADMIN o EMPLEADO |
 | `/admin/login` | LoginPage | Fuera de ProtectedRoute |
 | `/admin/dashboard` | DashboardPage | Protegido |
 | `/admin/productos` | ProductosPage | Protegido |
 | `/admin/categorias` | CategoriasPage | Protegido |
-| `/admin/inventario` | InventarioPage | Protegido |
+| `/admin/inventario` | InventarioPage | ADMIN o EMPLEADO |
 
 **Rutas legacy** (sin AdminLayout) — **YA NO EXISTEN** en `App.tsx`. Todas las rutas admin
 de gestión están dentro de `AdminLayout` + `ProtectedRoute`; login y unauthorized quedan fuera. `App.tsx` no pasa la prop roles al guard. El login admin tampoco filtra rol; los permisos se aplican en API.
