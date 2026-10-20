@@ -20,12 +20,12 @@ export interface LoginResponse {
   accessToken: string;
 }
 
-// POST /api/auth/login
+// POST /auth/login (mismo endpoint que la tienda; el rol lo aplica la API)
 export const loginAdmin = async (
   email: string,
   password: string
 ): Promise<LoginResponse> => {
-  const { data } = await adminApi.post('/auth/admin/login', { email, password });
+  const { data } = await adminApi.post('/auth/login', { email, password });
   return data;
 };
 

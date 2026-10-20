@@ -6,12 +6,17 @@ import { Link, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { useAuthStore } from "../../store/auth.store";
 import AuthShell from "../../components/ui/AuthShell/AuthShell";
-import GoogleButton from "../../components/ui/GoogleButton/GoogleButton";
+import { mensajeErrorApi } from "../../utils/apiError";
+
+const normalizarTelefonoBolivia = (valor) => {
+  const limpio = valor.replace(/[\s-]/g, "");
+  const match = /^(?:\+?591)?(\d{8})$/.exec(limpio);
+  return match ? `+591${match[1]}` : null;
+};
 
 export default function Registro() {
   const navigate = useNavigate();
   const register = useAuthStore((state) => state.register);
-  const googleLogin = useAuthStore((state) => state.googleLogin);
 
   const [formData, setFormData] = useState({
     nombre: "",
@@ -58,8 +63,12 @@ export default function Registro() {
     if (!formData.nombre.trim()) errors.nombre = "Ingresa tu nombre.";
     if (!formData.apellido.trim()) errors.apellido = "Ingresa tu apellido.";
     if (!/^\S+@\S+\.\S+$/.test(formData.email.trim())) errors.email = "Ingresa un correo válido.";
-    if (!/^(?:\+?591)?[67]\d{7}$/.test(formData.telefono.replace(/[\s-]/g, ""))) errors.telefono = "Usa un número boliviano válido.";
-    if (formData.password.length < 8) errors.password = "Usa al menos 8 caracteres.";
+    if (!normalizarTelefonoBolivia(formData.telefono)) errors.telefono = "Usa un número boliviano válido (8 dígitos).";
+    if (formData.password.length < 8 || formData.password.length > 72) {
+      errors.password = "Usa entre 8 y 72 caracteres.";
+    } else if (!/(?=.*[A-Za-z])(?=.*\d)/.test(formData.password)) {
+      errors.password = "La contraseña debe incluir al menos una letra y un número.";
+    }
     if (formData.password !== formData.confirmPassword) {
       errors.confirmPassword = "Las contraseñas no coinciden.";
     }
@@ -72,23 +81,20 @@ export default function Registro() {
     if (isSubmitting) return;
     setIsSubmitting(true);
     try {
-      await register({ nombre: formData.nombre, apellido: formData.apellido, email: formData.email, telefono: formData.telefono, password: formData.password });
+      await register({
+        nombre: formData.nombre,
+        apellido: formData.apellido,
+        email: formData.email,
+        telefono: normalizarTelefonoBolivia(formData.telefono),
+        password: formData.password,
+      });
       navigate("/perfil");
-    } catch (error) {
-      if (error.response?.data?.errores) {
-        setError(error.response.data.errores[0].msg);
-        return;
-      }
-      if (error.response?.data?.error) {
-        setError(error.response.data.error);
-        return;
-      }
-      setError("Error al registrar usuario.");
+    } catch (err) {
+      setError(mensajeErrorApi(err, "Error al registrar usuario."));
     } finally {
       setIsSubmitting(false);
     }
   };
-  const handleGoogle = async (credential) => { try { const user = await googleLogin(credential); navigate(user.telefono ? '/perfil' : '/completar-cuenta'); } catch { setError('No se pudo iniciar sesión con Google.'); } };
 
   return (
     <AuthShell
@@ -166,14 +172,14 @@ export default function Registro() {
             icon={<Lock size={18} />}
             tone="glass"
             id="register-password" required autoComplete="new-password" error={fieldErrors.password}
-            helperText="Mínimo 8 caracteres."
+            helperText="Mínimo 8 caracteres, al menos una letra y un número."
             helperTextClassName="lg:hidden"
             endAdornment={<button type="button" onClick={() => setVisible((state) => ({ ...state, password: !state.password }))} aria-label={visible.password ? "Ocultar contraseña" : "Mostrar contraseña"} title={visible.password ? "Ocultar contraseña" : "Mostrar contraseña"} className="flex h-11 w-11 items-center justify-center rounded-md text-primary-dark hover:bg-white/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary lg:h-10 lg:w-10">{visible.password ? <EyeOff size={18} /> : <Eye size={18} />}</button>}
           />
           {formData.password && (
             <div className="mt-3 hidden rounded-2xl border border-white/35 bg-white/15 p-4 shadow-sm backdrop-blur-md lg:block">
               <p className={`text-sm font-semibold ${seguridadPassword.colorTexto}`}>
-                Seguridad: {seguridadPassword.texto}. Mínimo 8 caracteres.
+                Seguridad: {seguridadPassword.texto}. Mínimo 8 caracteres, con letra y número.
               </p>
               <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-white/35">
                 <div className={`h-full transition-all duration-300 ${seguridadPassword.colorBarra}`} style={{ width: seguridadPassword.ancho }} />
@@ -208,8 +214,6 @@ export default function Registro() {
           <UserPlus className="hidden lg:block" size={20} />
           Registrarse
         </Button>
-
-        <div className="order-3 space-y-3 pt-1 lg:order-2"><div className="flex items-center gap-3 text-xs text-muted before:h-px before:flex-1 before:bg-white/40 after:h-px after:flex-1 after:bg-white/40">o</div><GoogleButton onCredential={handleGoogle} disabled={isSubmitting} /></div>
       </form>
     </AuthShell>
   );

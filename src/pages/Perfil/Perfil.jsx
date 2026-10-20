@@ -1,5 +1,5 @@
 import { Navigate, Link } from 'react-router-dom';
-import { Check, ChevronDown, ChevronRight, LogOut, Mail, Pencil, Phone, ShieldCheck, User, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, LogOut, Mail, Phone, ShieldCheck, User, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useAuthStore } from '../../store/auth.store';
 import { obtenerPedidos } from '../../services/public/carrito.api';
@@ -177,9 +177,8 @@ export default function Perfil() {
               <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="font-display text-2xl font-bold text-ink">Información personal</h2>
-                  <p className="mt-1 text-sm text-muted">Actualizá los datos que usamos para contactarte.</p>
+                  <p className="mt-1 text-sm text-muted">Tus datos de contacto actuales.</p>
                 </div>
-                {!isEditing ? <Button variant="outline" onClick={() => { setFeedback(''); setForm(valoresFormulario(user)); setIsEditing(true); }}><Pencil size={16} aria-hidden="true" />Editar información</Button> : null}
               </div>
 
               {submitError ? <Alert type="danger" className="mb-5">{submitError}</Alert> : null}

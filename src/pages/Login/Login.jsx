@@ -6,12 +6,11 @@ import Button from "../../components/ui/Button/Button";
 import Input from "../../components/ui/Input/Input";
 import Alert from "../../components/ui/Alert/Alert";
 import AuthShell from "../../components/ui/AuthShell/AuthShell";
-import GoogleButton from "../../components/ui/GoogleButton/GoogleButton";
+import { mensajeErrorApi } from "../../utils/apiError";
 
 export default function Login() {
   const navigate = useNavigate();
   const login = useAuthStore((state) => state.login);
-  const googleLogin = useAuthStore((state) => state.googleLogin);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -29,16 +28,11 @@ export default function Login() {
     }
 
     setLoading(true);
-    (async () => {
-      const success = await login(email, password);
-      if (success) {
-        navigate("/perfil");
-        return;
-      }
-      setError("Email o contraseña incorrectos.");
-    })().catch(() => setError("Email o contraseña incorrectos.")).finally(() => setLoading(false));
+    login(email, password)
+      .then(() => navigate("/perfil"))
+      .catch((err) => setError(mensajeErrorApi(err, "No se pudo iniciar sesión.")))
+      .finally(() => setLoading(false));
   };
-  const handleGoogle = async (credential) => { try { const user = await googleLogin(credential); navigate(user.telefono ? '/perfil' : '/completar-cuenta'); } catch { setError('No se pudo iniciar sesión con Google.'); } };
 
   return (
     <AuthShell
@@ -105,8 +99,6 @@ export default function Login() {
             {loading ? "Ingresando..." : "Iniciar sesión"}
           </span>
         </Button>
-
-        <div className="order-3 space-y-3 pt-1 lg:order-2"><div className="flex items-center gap-3 text-xs text-muted before:h-px before:flex-1 before:bg-white/40 after:h-px after:flex-1 after:bg-white/40">o</div><GoogleButton onCredential={handleGoogle} disabled={loading} /></div>
       </form>
     </AuthShell>
   );

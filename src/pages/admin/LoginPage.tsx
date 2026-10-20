@@ -8,11 +8,13 @@ import Input from "../../components/ui/Input/Input"
 import Label from "../../components/ui/Label/Label"
 import Alert from "../../components/ui/Alert/Alert"
 import Loader from "../../components/ui/Loader/Loader"
+import { mensajeErrorApi } from "../../utils/apiError"
 
 export default function LoginPage() {
   const logo = "https://res.cloudinary.com/dslh6rwix/image/upload/q_auto/f_auto/v1780528934/logo_eolnrp.png"
   const navigate = useNavigate()
   const loginAdmin = useAuthStore((state) => state.loginAdmin)
+  const logout = useAuthStore((state) => state.logout)
 
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
@@ -25,11 +27,15 @@ export default function LoginPage() {
     setLoading(true)
 
     try {
-      await loginAdmin(email, password)
+      const usuario = await loginAdmin(email, password)
+      if (usuario.rol !== "ADMIN" && usuario.rol !== "EMPLEADO") {
+        await logout()
+        setError("Esta cuenta no tiene acceso al panel de administración.")
+        return
+      }
       navigate("/admin/dashboard")
     } catch (err: unknown) {
-      const data = (err as { response?: { data?: { error?: string } } })?.response?.data
-      setError(data?.error || "Error al iniciar sesión")
+      setError(mensajeErrorApi(err, "Error al iniciar sesión"))
     } finally {
       setLoading(false)
     }
