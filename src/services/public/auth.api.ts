@@ -15,6 +15,7 @@ export interface UsuarioPublico {
 
 export interface AuthResponse {
   usuario: UsuarioPublico;
+  accessToken: string;
 }
 
 export const loginPublico = async (
@@ -36,7 +37,12 @@ export const registrarUsuario = async (body: {
   return data;
 };
 
-export const obtenerSesionActual = async (): Promise<AuthResponse> => {
+export const refrescarSesion = async (): Promise<AuthResponse> => {
+  const { data } = await publicApi.post("/auth/refresh");
+  return data;
+};
+
+export const obtenerSesionActual = async (): Promise<UsuarioPublico> => {
   const { data } = await publicApi.get("/auth/me");
   return data;
 };

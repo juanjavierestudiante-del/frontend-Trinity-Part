@@ -17,6 +17,7 @@ export interface UsuarioAdmin {
 
 export interface LoginResponse {
   usuario: UsuarioAdmin;
+  accessToken: string;
 }
 
 // POST /api/auth/login
@@ -28,8 +29,8 @@ export const loginAdmin = async (
   return data;
 };
 
-// GET /api/auth/perfil
+// GET /api/auth/me
 export const getPerfil = async (): Promise<UsuarioAdmin> => {
   const { data } = await adminApi.get('/auth/me');
-  return data.usuario;
+  return data;
 };
