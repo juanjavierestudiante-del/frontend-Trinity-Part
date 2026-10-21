@@ -102,8 +102,26 @@ export default function App() {
               <Route path="/registro" element={<Registro />} />
               <Route path="/completar-cuenta" element={<CompletarCuenta />} />
               <Route path="/perfil" element={<Perfil />} />
-              <Route path="/checkout" element={<Checkout />} />
-              <Route path="/checkout/confirmacion" element={<Confirmacion />} />
+              <Route
+                path="/checkout"
+                element={
+                  featureCarrito ? (
+                    <Checkout />
+                  ) : (
+                    <EmptyFeature mensaje="Checkout no disponible todavía." />
+                  )
+                }
+              />
+              <Route
+                path="/checkout/confirmacion"
+                element={
+                  featureCarrito ? (
+                    <Confirmacion />
+                  ) : (
+                    <EmptyFeature mensaje="Checkout no disponible todavía." />
+                  )
+                }
+              />
               <Route path="*" element={<NotFound />} />
             </Route>
 
