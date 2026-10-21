@@ -48,7 +48,44 @@ export const crearPedido = async (body: CrearPedidoInput) => {
   return data;
 };
 
-export const obtenerPedidos = async () => {
-  const { data } = await publicApi.get('/pedidos');
+export interface PedidoClienteLinea {
+  idDetalle: number;
+  idVariante: number;
+  idPresentacion: number;
+  idListaPrecio?: number;
+  cantidad: number;
+  precioUnitario: string;
+  totalLinea: string;
+  saltoUsado?: number;
+  minimoUsado?: number;
+  presentacionNombre?: string;
+  nombreProductoSnapshot?: string;
+  skuSnapshot?: string;
+  nombreAtributoPrincipalSnapshot?: string | null;
+  valorAtributoPrincipalSnapshot?: string | null;
+}
+
+export interface PedidoClienteResumen {
+  idPedido: number;
+  estado: string;
+  total: string;
+  fechaCreacion: string;
+  fechaActualizacion?: string;
+  metodoEntrega?: string | null;
+  items: PedidoClienteLinea[];
+}
+
+export interface PedidosClientePaginados {
+  data: PedidoClienteResumen[];
+  meta: { page: number; limit: number; total: number };
+}
+
+export const obtenerPedidos = async (
+  page = 1,
+  limit = 20,
+): Promise<PedidosClientePaginados> => {
+  const { data } = await publicApi.get('/pedidos/mios', {
+    params: { page, limit },
+  });
   return data;
 };

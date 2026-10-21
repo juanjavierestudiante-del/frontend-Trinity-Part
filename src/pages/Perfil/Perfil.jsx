@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useAuthStore } from '../../store/auth.store';
 import { obtenerPedidos } from '../../services/public/carrito.api';
 import ItemPedidoRow from '../../components/pedidos/ItemPedidoRow';
+import { mensajeErrorApi } from '../../utils/apiError';
 import Alert from '../../components/ui/Alert/Alert';
 import Badge from '../../components/ui/Badge/Badge';
 import Button from '../../components/ui/Button/Button';
@@ -28,6 +29,7 @@ const valoresFormulario = (user) => ({
 const colorEstado = {
   PENDIENTE: 'warning',
   CONFIRMADO: 'success',
+  ENTREGADO: 'success',
   CANCELADO: 'danger',
 };
 
@@ -59,6 +61,7 @@ export default function Perfil() {
   const logout = useAuthStore((state) => state.logout);
   const updateProfile = useAuthStore((state) => state.updateProfile);
   const [orders, setOrders] = useState([]);
+  const [ordersError, setOrdersError] = useState('');
   const [loadingOrders, setLoadingOrders] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [form, setForm] = useState(() => valoresFormulario(user));
@@ -84,11 +87,16 @@ export default function Perfil() {
     let active = true;
     const load = async () => {
       setLoadingOrders(true);
+      setOrdersError('');
       try {
-        const data = await obtenerPedidos();
-        if (active) setOrders(data || []);
-      } catch {
-        if (active) setOrders([]);
+        const respuesta = await obtenerPedidos();
+        const items = Array.isArray(respuesta?.data) ? respuesta.data : [];
+        if (active) setOrders(items);
+      } catch (error) {
+        if (active) {
+          setOrders([]);
+          setOrdersError(mensajeErrorApi(error, 'No se pudieron cargar tus compras.'));
+        }
       } finally {
         if (active) setLoadingOrders(false);
       }
@@ -208,7 +216,8 @@ export default function Perfil() {
             <Card variant="default" padding="lg" className="sm:p-8">
               <h2 className="font-display text-2xl font-bold text-ink">Mis compras</h2>
               <div className="py-5">
-                {loadingOrders ? <p className="text-center text-muted">Cargando compras...</p> : orders.length === 0 ? <div className="py-7 text-center text-muted"><p className="mb-4">No hay compras realizadas</p><Link to="/catalogo" className="font-bold text-primary hover:underline">Ir a la tienda</Link></div> : <div className="space-y-4">{orders.map((pedido) => <Card key={pedido.idPedido} variant="subtle" padding="md"><div className="flex justify-between gap-4"><div><p className="font-bold text-ink">Pedido #{pedido.idPedido}</p><div className="mt-1"><Badge variant={colorEstado[pedido.estado] || 'gray'}>{pedido.estado}</Badge></div></div><div className="text-right"><p className="font-bold text-ink">Bs. {Number(pedido.total).toFixed(2)}</p><p className="text-sm text-muted">{new Date(pedido.fechaCreacion).toLocaleDateString('es-BO')}</p></div></div><button type="button" onClick={() => toggleExpandir(pedido.idPedido)} className="mt-2 flex items-center gap-1 text-sm font-medium text-primary hover:underline">{expandidos.has(pedido.idPedido) ? <ChevronDown size={16} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}{expandidos.has(pedido.idPedido) ? 'Ocultar detalles' : 'Ver detalles'}</button>{expandidos.has(pedido.idPedido) && pedido.items?.length > 0 ? <div className="mt-2 space-y-1 border-t border-white/50 pt-2">{pedido.items.map((detalle) => <ItemPedidoRow key={detalle.idDetalle} detalle={detalle} />)}</div> : null}</Card>)}</div>}
+                {ordersError ? <Alert type="danger">{ordersError}</Alert> : null}
+                {loadingOrders ? <p className="text-center text-muted">Cargando compras...</p> : !ordersError && orders.length === 0 ? <div className="py-7 text-center text-muted"><p className="mb-4">No hay compras realizadas</p><Link to="/catalogo" className="font-bold text-primary hover:underline">Ir a la tienda</Link></div> : !ordersError && <div className="space-y-4">{orders.map((pedido) => <Card key={pedido.idPedido} variant="subtle" padding="md"><div className="flex justify-between gap-4"><div><p className="font-bold text-ink">Pedido #{pedido.idPedido}</p><div className="mt-1"><Badge variant={colorEstado[pedido.estado] || 'gray'}>{pedido.estado}</Badge></div></div><div className="text-right"><p className="font-bold text-ink">Bs. {(Number(pedido.total) || 0).toFixed(2)}</p><p className="text-sm text-muted">{new Date(pedido.fechaCreacion).toLocaleDateString('es-BO')}</p></div></div><button type="button" onClick={() => toggleExpandir(pedido.idPedido)} className="mt-2 flex items-center gap-1 text-sm font-medium text-primary hover:underline">{expandidos.has(pedido.idPedido) ? <ChevronDown size={16} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}{expandidos.has(pedido.idPedido) ? 'Ocultar detalles' : 'Ver detalles'}</button>{expandidos.has(pedido.idPedido) && Array.isArray(pedido.items) && pedido.items.length > 0 ? <div className="mt-2 space-y-1 border-t border-white/50 pt-2">{pedido.items.map((detalle) => <ItemPedidoRow key={detalle.idDetalle} detalle={detalle} />)}</div> : null}</Card>)}</div>}
               </div>
             </Card>
           </div>

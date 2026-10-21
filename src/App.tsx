@@ -4,6 +4,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { useAuthStore } from "./store/auth.store";
 
 import PublicLayout from "./components/layout/PublicLayout";
+import ErrorBoundary from "./components/ui/ErrorBoundary/ErrorBoundary";
 import Loader from "./components/ui/Loader/Loader";
 
 // ====================
@@ -75,6 +76,7 @@ export default function App() {
 
   return (
     <BrowserRouter>
+        <ErrorBoundary>
         <Suspense fallback={<PageFallback />}>
           <Routes>
             <Route element={<PublicLayout />}>
@@ -149,6 +151,7 @@ export default function App() {
             </Route>
           </Routes>
         </Suspense>
+        </ErrorBoundary>
 
     </BrowserRouter>
   );
