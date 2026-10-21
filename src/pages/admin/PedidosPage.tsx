@@ -3,7 +3,13 @@
 
 import { useState } from 'react';
 import { HiChevronDown, HiChevronRight, HiCheckCircle } from 'react-icons/hi';
-import { usePedidosAdmin, usePedidoAdmin } from '../../hooks/admin/usePedidosAdmin';
+import {
+  usePedidosAdmin,
+  usePedidoAdmin,
+  useConfirmarPedido,
+  useEntregarPedido,
+  useCancelarPedido,
+} from '../../hooks/admin/usePedidosAdmin';
 import type {
   EstadoPedido,
   MetodoEntregaPedido,
@@ -23,6 +29,7 @@ import TableRow from '../../components/ui/Table/TableRow';
 import TableCell from '../../components/ui/Table/TableCell';
 import TableHeadCell from '../../components/ui/Table/TableHeadCell';
 import Alert from '../../components/ui/Alert/Alert';
+import Modal from '../../components/ui/Modal/Modal';
 
 const LIMITE = 20;
 
@@ -230,6 +237,15 @@ export default function PedidosPage() {
   const [pagina, setPagina] = useState(1);
   const [expandido, setExpandido] = useState<Set<number>>(new Set());
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [accionError, setAccionError] = useState<string | null>(null);
+  const [cancelando, setCancelando] = useState<number | null>(null);
+  const [motivo, setMotivo] = useState('');
+
+  const confirmarMutation = useConfirmarPedido();
+  const entregarMutation = useEntregarPedido();
+  const cancelarMutation = useCancelarPedido();
+  const accionEnCurso =
+    confirmarMutation.isPending || entregarMutation.isPending || cancelarMutation.isPending;
 
   const { data, isLoading, isError, error } = usePedidosAdmin(
     pagina,
@@ -244,6 +260,7 @@ export default function PedidosPage() {
     setFiltro(siguiente);
     setPagina(1);
     setFeedback(null);
+    setAccionError(null);
   };
 
   const toggleExpandir = (id: number) => {
@@ -253,6 +270,50 @@ export default function PedidosPage() {
       else next.add(id);
       return next;
     });
+  };
+
+  const handleConfirmar = (idPedido: number) => {
+    setAccionError(null);
+    confirmarMutation.mutate(idPedido, {
+      onSuccess: () => setFeedback(`Pedido #${idPedido} confirmado.`),
+      onError: (err) => setAccionError(mensajeErrorApi(err, 'No se pudo confirmar el pedido.')),
+    });
+  };
+
+  const handleEntregar = (idPedido: number) => {
+    setAccionError(null);
+    entregarMutation.mutate(idPedido, {
+      onSuccess: () => setFeedback(`Pedido #${idPedido} marcado como entregado.`),
+      onError: (err) => setAccionError(mensajeErrorApi(err, 'No se pudo entregar el pedido.')),
+    });
+  };
+
+  const abrirCancelacion = (idPedido: number) => {
+    setAccionError(null);
+    setMotivo('');
+    setCancelando(idPedido);
+  };
+
+  const confirmarCancelacion = () => {
+    if (cancelando === null) return;
+    const idPedido = cancelando;
+    const motivoLimpio = motivo.trim() || undefined;
+    setAccionError(null);
+    cancelarMutation.mutate(
+      { idPedido, motivo: motivoLimpio },
+      {
+        onSuccess: () => {
+          setCancelando(null);
+          setMotivo('');
+          setFeedback(`Pedido #${idPedido} cancelado.`);
+        },
+        onError: (err) => {
+          setCancelando(null);
+          setMotivo('');
+          setAccionError(mensajeErrorApi(err, 'No se pudo cancelar el pedido.'));
+        },
+      },
+    );
   };
 
   if (isLoading) {
@@ -308,6 +369,12 @@ export default function PedidosPage() {
         </Alert>
       )}
 
+      {accionError && (
+        <Alert type="danger" className="mb-4" onDismiss={() => setAccionError(null)}>
+          {accionError}
+        </Alert>
+      )}
+
       {/*
         Contenedor con scroll horizontal (funciona con el dedo en móvil).
         - w-full + max-w-full + min-w-0: no se estira con el contenido.
@@ -340,6 +407,13 @@ export default function PedidosPage() {
                     pedido={pedido}
                     estaExpandido={estaExpandido}
                     onToggle={() => toggleExpandir(pedido.idPedido)}
+                    onConfirmar={handleConfirmar}
+                    onEntregar={handleEntregar}
+                    onCancelar={abrirCancelacion}
+                    accionEnCurso={accionEnCurso}
+                    confirmarPendiente={confirmarMutation.isPending}
+                    entregarPendiente={entregarMutation.isPending}
+                    cancelarPendiente={cancelarMutation.isPending}
                   />
                 );
               })}
@@ -361,7 +435,7 @@ export default function PedidosPage() {
           </p>
           <div className="flex gap-2">
             <Button
-              variant="outline"
+              variant="light"
               size="sm"
               disabled={pagina <= 1}
               onClick={() => setPagina((p) => Math.max(1, p - 1))}
@@ -369,7 +443,7 @@ export default function PedidosPage() {
               Anterior
             </Button>
             <Button
-              variant="outline"
+              variant="light"
               size="sm"
               disabled={pagina >= totalPaginas}
               onClick={() => setPagina((p) => Math.min(totalPaginas, p + 1))}
@@ -379,6 +453,41 @@ export default function PedidosPage() {
           </div>
         </nav>
       )}
+
+      <Modal
+        isOpen={cancelando !== null}
+        onClose={() => (accionEnCurso ? undefined : setCancelando(null))}
+        title={cancelando !== null ? `Cancelar pedido #${cancelando}` : 'Cancelar pedido'}
+        footer={
+          <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
+            <Button variant="ghost" onClick={() => setCancelando(null)} disabled={accionEnCurso}>
+              Volver
+            </Button>
+            <Button
+              variant="danger"
+              onClick={confirmarCancelacion}
+              loading={cancelarMutation.isPending}
+              disabled={accionEnCurso}
+            >
+              Cancelar pedido
+            </Button>
+          </div>
+        }
+      >
+        <label htmlFor="motivo-cancelacion" className="mb-1 block text-sm font-medium text-gray-700">
+          Motivo (opcional)
+        </label>
+        <textarea
+          id="motivo-cancelacion"
+          rows={3}
+          maxLength={255}
+          value={motivo}
+          onChange={(event) => setMotivo(event.target.value)}
+          placeholder="Ej.: Cliente solicitó la anulación"
+          className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/40"
+        />
+        <p className="mt-1 text-right text-xs text-gray-500">{motivo.length}/255</p>
+      </Modal>
     </div>
   );
 }
@@ -387,10 +496,24 @@ function FragmentPedido({
   pedido,
   estaExpandido,
   onToggle,
+  onConfirmar,
+  onEntregar,
+  onCancelar,
+  accionEnCurso,
+  confirmarPendiente,
+  entregarPendiente,
+  cancelarPendiente,
 }: {
   pedido: PedidoAdminResumen;
   estaExpandido: boolean;
   onToggle: () => void;
+  onConfirmar: (idPedido: number) => void;
+  onEntregar: (idPedido: number) => void;
+  onCancelar: (idPedido: number) => void;
+  accionEnCurso: boolean;
+  confirmarPendiente: boolean;
+  entregarPendiente: boolean;
+  cancelarPendiente: boolean;
 }) {
   const items = pedido.items ?? [];
   return (
@@ -445,9 +568,57 @@ function FragmentPedido({
         </TableCell>
 
         <TableCell dark>
-          <Badge variant={colorEstado[pedido.estado] || 'gray'}>
-            {estadoLabel(pedido.estado)}
-          </Badge>
+          <div className="flex flex-col gap-1.5 xl:min-w-[9rem]">
+            <div>
+              <Badge variant={colorEstado[pedido.estado] || 'gray'}>
+                {estadoLabel(pedido.estado)}
+              </Badge>
+            </div>
+            {pedido.estado === 'PENDIENTE' && (
+              <div className="flex flex-wrap gap-1.5">
+                <Button
+                  size="sm"
+                  variant="primary"
+                  onClick={() => onConfirmar(pedido.idPedido)}
+                  disabled={accionEnCurso}
+                  loading={confirmarPendiente}
+                >
+                  Confirmar
+                </Button>
+                <Button
+                  size="sm"
+                  variant="danger"
+                  onClick={() => onCancelar(pedido.idPedido)}
+                  disabled={accionEnCurso}
+                  loading={cancelarPendiente}
+                >
+                  Cancelar
+                </Button>
+              </div>
+            )}
+            {pedido.estado === 'CONFIRMADO' && (
+              <div className="flex flex-wrap gap-1.5">
+                <Button
+                  size="sm"
+                  variant="primary"
+                  onClick={() => onEntregar(pedido.idPedido)}
+                  disabled={accionEnCurso}
+                  loading={entregarPendiente}
+                >
+                  Entregar
+                </Button>
+                <Button
+                  size="sm"
+                  variant="danger"
+                  onClick={() => onCancelar(pedido.idPedido)}
+                  disabled={accionEnCurso}
+                  loading={cancelarPendiente}
+                >
+                  Cancelar
+                </Button>
+              </div>
+            )}
+          </div>
         </TableCell>
       </TableRow>
 

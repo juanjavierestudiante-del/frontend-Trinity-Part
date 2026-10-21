@@ -2,7 +2,9 @@ import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tansta
 import {
   getPedidosAdmin,
   getPedidoAdmin,
-  cambiarEstadoPedido,
+  confirmarPedido,
+  entregarPedido,
+  cancelarPedido,
   type EstadoPedido,
 } from '../../services/admin/pedido.api';
 
@@ -21,11 +23,35 @@ export const usePedidoAdmin = (idPedido: number) =>
     staleTime: 10_000,
   });
 
-export const useCambiarEstadoPedido = () => {
+const invalidarTrasAccion = (
+  qc: ReturnType<typeof useQueryClient>,
+  idPedido: number,
+) => {
+  void qc.invalidateQueries({ queryKey: ['admin', 'pedidos'] });
+  void qc.invalidateQueries({ queryKey: ['admin', 'pedido', idPedido] });
+};
+
+export const useConfirmarPedido = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, estado }: { id: number; estado: EstadoPedido }) =>
-      cambiarEstadoPedido(id, estado),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'pedidos'] }),
+    mutationFn: (idPedido: number) => confirmarPedido(idPedido),
+    onSuccess: (_data, idPedido) => invalidarTrasAccion(qc, idPedido),
+  });
+};
+
+export const useEntregarPedido = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (idPedido: number) => entregarPedido(idPedido),
+    onSuccess: (_data, idPedido) => invalidarTrasAccion(qc, idPedido),
+  });
+};
+
+export const useCancelarPedido = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ idPedido, motivo }: { idPedido: number; motivo?: string }) =>
+      cancelarPedido(idPedido, motivo),
+    onSuccess: (_data, { idPedido }) => invalidarTrasAccion(qc, idPedido),
   });
 };

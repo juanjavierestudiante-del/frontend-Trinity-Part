@@ -94,10 +94,21 @@ export const getPedidoAdmin = async (idPedido: number): Promise<PedidoAdminDetal
   return data;
 };
 
-export const cambiarEstadoPedido = async (
+export const confirmarPedido = async (idPedido: number): Promise<PedidoAdminDetalle> => {
+  const { data } = await adminApi.patch(`/pedidos/${idPedido}/confirmar`);
+  return data;
+};
+
+export const entregarPedido = async (idPedido: number): Promise<PedidoAdminDetalle> => {
+  const { data } = await adminApi.patch(`/pedidos/${idPedido}/entregar`);
+  return data;
+};
+
+export const cancelarPedido = async (
   idPedido: number,
-  estado: EstadoPedido
-): Promise<unknown> => {
-  const { data } = await adminApi.patch(`/pedidos/${idPedido}/estado`, { estado });
+  motivo?: string,
+): Promise<PedidoAdminDetalle> => {
+  const cuerpo = motivo && motivo.trim() ? { motivo: motivo.trim() } : {};
+  const { data } = await adminApi.patch(`/pedidos/${idPedido}/cancelar`, cuerpo);
   return data;
 };
