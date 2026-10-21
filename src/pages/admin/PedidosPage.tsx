@@ -1,18 +1,17 @@
-// Listado de pedidos en el panel admin con filtro por estado y detalle expandible.
+// Listado de pedidos en el panel admin con filtro por estado, paginación
+// y detalle expandido (GET /pedidos/:id).
 
 import { useState } from 'react';
-import type { AxiosError } from 'axios';
 import { HiChevronDown, HiChevronRight, HiCheckCircle } from 'react-icons/hi';
-import {
-  usePedidosAdmin,
-  useCambiarEstadoPedido,
-} from '../../hooks/admin/usePedidosAdmin';
+import { usePedidosAdmin, usePedidoAdmin } from '../../hooks/admin/usePedidosAdmin';
 import type {
   EstadoPedido,
   MetodoEntregaPedido,
-  PedidoAdmin,
+  PedidoAdminDetalle,
+  PedidoAdminResumen,
   PedidoDetalleAdmin,
 } from '../../services/admin/pedido.api';
+import { mensajeErrorApi } from '../../utils/apiError';
 import ItemPedidoRow from '../../components/pedidos/ItemPedidoRow';
 import Badge from '../../components/ui/Badge/Badge';
 import Button from '../../components/ui/Button/Button';
@@ -23,19 +22,22 @@ import TableBody from '../../components/ui/Table/TableBody';
 import TableRow from '../../components/ui/Table/TableRow';
 import TableCell from '../../components/ui/Table/TableCell';
 import TableHeadCell from '../../components/ui/Table/TableHeadCell';
-import Select from '../../components/ui/Select/Select';
 import Alert from '../../components/ui/Alert/Alert';
+
+const LIMITE = 20;
 
 const FILTROS: { key: EstadoPedido | 'TODOS'; label: string }[] = [
   { key: 'TODOS', label: 'Todos' },
   { key: 'PENDIENTE', label: 'Pendiente' },
   { key: 'CONFIRMADO', label: 'Confirmado' },
+  { key: 'ENTREGADO', label: 'Entregado' },
   { key: 'CANCELADO', label: 'Cancelado' },
 ];
 
 const colorEstado: Record<EstadoPedido, string> = {
   PENDIENTE: 'warning',
   CONFIRMADO: 'success',
+  ENTREGADO: 'info',
   CANCELADO: 'danger',
 };
 
@@ -43,6 +45,8 @@ function estadoLabel(estado: EstadoPedido) {
   switch (estado) {
     case 'CONFIRMADO':
       return 'Confirmado';
+    case 'ENTREGADO':
+      return 'Entregado';
     case 'CANCELADO':
       return 'Cancelado';
     default:
@@ -74,7 +78,7 @@ function MetodoEntregaBadge({ metodoEntrega }: { metodoEntrega?: MetodoEntregaPe
   );
 }
 
-function DetalleEntrega({ pedido }: { pedido: PedidoAdmin }) {
+function DetalleEntrega({ pedido }: { pedido: PedidoAdminDetalle }) {
   const punto = (
     <>
       <p className="text-sm text-gray-200 break-words">
@@ -113,12 +117,12 @@ function DetalleEntrega({ pedido }: { pedido: PedidoAdmin }) {
           <span className="font-medium text-gray-400">Zona: </span>
           {pedido.deliveryZona || 'No registrada'}
         </p>
-        <p className="mt-1 text-sm text-gray-200 break-words">
+        <p className="text-sm text-gray-200 break-words">
           <span className="font-medium text-gray-400">Dirección: </span>
           {pedido.deliveryDireccion || 'No registrada'}
         </p>
         {pedido.deliveryReferencia ? (
-          <p className="mt-1 text-sm text-gray-200 break-words">
+          <p className="text-sm text-gray-200 break-words">
             <span className="font-medium text-gray-400">Referencia: </span>
             {pedido.deliveryReferencia}
           </p>
@@ -140,25 +144,107 @@ function DetalleEntrega({ pedido }: { pedido: PedidoAdmin }) {
           {pedido.direccionEntrega}
         </p>
       ) : null}
+      <p className="mt-1 text-sm text-gray-200">
+        <span className="font-medium text-gray-400">Teléfono: </span>
+        {pedido.telefonoContacto}
+      </p>
+    </div>
+  );
+}
+
+function DetallePedidoExpandido({ idPedido }: { idPedido: number }) {
+  const { data, isLoading, isError, error } = usePedidoAdmin(idPedido);
+
+  if (isLoading) {
+    return (
+      <div className="flex justify-center py-4">
+        <Loader size="md" showText={false} />
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <p className="text-sm text-red-400">
+        {mensajeErrorApi(error, 'No se pudo cargar el detalle del pedido.')}
+      </p>
+    );
+  }
+
+  if (!data) return null;
+
+  const items = data.items ?? [];
+
+  return (
+    <div className="sticky left-0 w-[calc(100vw-4rem)] max-w-[56rem] space-y-4">
+      <div>
+        <h4 className="mb-2 text-xs font-semibold text-gray-400 uppercase tracking-wide">
+          Productos
+        </h4>
+        {items.length > 0 ? (
+          <div className="space-y-3">
+            {items.map((det: PedidoDetalleAdmin) => (
+              <ItemPedidoRow key={det.idDetalle} detalle={det} />
+            ))}
+          </div>
+        ) : (
+          <p className="text-sm text-gray-500">Sin productos.</p>
+        )}
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="min-w-0 !whitespace-normal">
+          <h4 className="mb-1 text-xs font-semibold text-gray-400 uppercase tracking-wide">
+            Entrega
+          </h4>
+          <DetalleEntrega pedido={data} />
+        </div>
+        <div className="min-w-0 !whitespace-normal">
+          <h4 className="mb-1 text-xs font-semibold text-gray-400 uppercase tracking-wide">
+            Notas
+          </h4>
+          <p className="text-sm text-gray-200 break-words">
+            {data.notas ? data.notas : '—'}
+          </p>
+          {data.motivoCancelacion ? (
+            <p className="mt-2 text-sm text-gray-200 break-words">
+              <span className="font-medium text-gray-400">Motivo de cancelación: </span>
+              {data.motivoCancelacion}
+            </p>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="flex justify-end text-sm">
+        <span className="font-semibold text-gray-400">Total: </span>
+        <span className="ml-2 font-bold text-gray-100">
+          Bs. {(Number(data.total) || 0).toFixed(2)}
+        </span>
+      </div>
     </div>
   );
 }
 
 export default function PedidosPage() {
-  const { data: pedidos, isLoading, isError } = usePedidosAdmin();
-  const { mutate: cambiarEstado, isPending, error: mutError } =
-    useCambiarEstadoPedido();
-
   const [filtro, setFiltro] = useState<EstadoPedido | 'TODOS'>('TODOS');
+  const [pagina, setPagina] = useState(1);
   const [expandido, setExpandido] = useState<Set<number>>(new Set());
   const [feedback, setFeedback] = useState<string | null>(null);
 
-  const pedidosTipados = pedidos?.items ?? [];
+  const { data, isLoading, isError, error } = usePedidosAdmin(
+    pagina,
+    filtro === 'TODOS' ? undefined : filtro,
+  );
 
-  const filtrados =
-    filtro === 'TODOS'
-      ? pedidosTipados
-      : pedidosTipados.filter((p) => p.estado === filtro);
+  const pedidos = data?.data ?? [];
+  const total = data?.meta.total ?? 0;
+  const totalPaginas = Math.max(1, Math.ceil(total / LIMITE));
+
+  const cambiarFiltro = (siguiente: EstadoPedido | 'TODOS') => {
+    setFiltro(siguiente);
+    setPagina(1);
+    setFeedback(null);
+  };
 
   const toggleExpandir = (id: number) => {
     setExpandido((prev) => {
@@ -167,15 +253,6 @@ export default function PedidosPage() {
       else next.add(id);
       return next;
     });
-  };
-
-  const handleCambiarEstado = (id: number, estado: EstadoPedido) => {
-    cambiarEstado(
-      { id, estado },
-      {
-        onSuccess: () => setFeedback(`Estado del pedido #${id} actualizado a ${estadoLabel(estado)}`),
-      }
-    );
   };
 
   if (isLoading) {
@@ -187,22 +264,28 @@ export default function PedidosPage() {
   }
 
   if (isError) {
-    return <p className="text-red-500">Error al cargar pedidos</p>;
+    return (
+      <div className="w-full min-w-0 max-w-full">
+        <h1 className="mb-6 text-2xl font-bold text-gray-100">Pedidos</h1>
+        <Alert type="danger">{mensajeErrorApi(error, 'Error al cargar pedidos.')}</Alert>
+      </div>
+    );
   }
 
   return (
     <div className="w-full min-w-0 max-w-full">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
         <h1 className="text-2xl font-bold text-gray-100">Pedidos</h1>
+        <p className="text-sm text-gray-400">{total} pedido(s)</p>
       </div>
 
-      {/* Tabs de filtro por estado */}
+      {/* Tabs de filtro por estado (server-side) */}
       <div className="flex flex-wrap gap-2 mb-6">
         {FILTROS.map((f) => (
           <button
             key={f.key}
             type="button"
-            onClick={() => setFiltro(f.key)}
+            onClick={() => cambiarFiltro(f.key)}
             className={`min-w-0 max-w-full rounded-md border px-3 py-1.5 text-center text-sm font-medium leading-5 transition-colors ${
               filtro === f.key
                 ? 'bg-primary text-white border-primary'
@@ -222,13 +305,6 @@ export default function PedidosPage() {
           onDismiss={() => setFeedback(null)}
         >
           {feedback}
-        </Alert>
-      )}
-
-      {mutError && (
-        <Alert type="danger" className="mb-4" onDismiss={() => {}}>
-          {(mutError as AxiosError<{ error?: string }>)?.response?.data?.error ||
-            'No se pudo actualizar el pedido'}
         </Alert>
       )}
 
@@ -256,19 +332,14 @@ export default function PedidosPage() {
             </TableHead>
 
             <TableBody dark>
-              {filtrados.map((pedido) => {
+              {pedidos.map((pedido: PedidoAdminResumen) => {
                 const estaExpandido = expandido.has(pedido.idPedido);
-                const items = pedido.items ?? [];
                 return (
                   <FragmentPedido
                     key={pedido.idPedido}
                     pedido={pedido}
-                    items={items}
                     estaExpandido={estaExpandido}
                     onToggle={() => toggleExpandir(pedido.idPedido)}
-                    onChangeEstado={(estado) => handleCambiarEstado(pedido.idPedido, estado)}
-                    estadoActual={pedido.estado}
-                    isPending={isPending}
                   />
                 );
               })}
@@ -277,8 +348,36 @@ export default function PedidosPage() {
         </div>
       </div>
 
-      {filtrados.length === 0 && (
-        <p className="py-12 text-center text-gray-500">No hay pedidos con este estado.</p>
+      {pedidos.length === 0 && (
+        <p className="py-12 text-center text-gray-500">
+          {filtro === 'TODOS' ? 'No hay pedidos todavía.' : 'No hay pedidos con este estado.'}
+        </p>
+      )}
+
+      {total > LIMITE && (
+        <nav className="mt-6 flex flex-wrap items-center justify-between gap-3" aria-label="Paginación de pedidos">
+          <p className="text-sm text-gray-400">
+            Página {pagina} de {totalPaginas}
+          </p>
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={pagina <= 1}
+              onClick={() => setPagina((p) => Math.max(1, p - 1))}
+            >
+              Anterior
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={pagina >= totalPaginas}
+              onClick={() => setPagina((p) => Math.min(totalPaginas, p + 1))}
+            >
+              Siguiente
+            </Button>
+          </div>
+        </nav>
       )}
     </div>
   );
@@ -286,21 +385,14 @@ export default function PedidosPage() {
 
 function FragmentPedido({
   pedido,
-  items,
   estaExpandido,
   onToggle,
-  onChangeEstado,
-  estadoActual,
-  isPending,
 }: {
-  pedido: PedidoAdmin;
-  items: PedidoDetalleAdmin[];
+  pedido: PedidoAdminResumen;
   estaExpandido: boolean;
   onToggle: () => void;
-  onChangeEstado: (estado: EstadoPedido) => void;
-  estadoActual: EstadoPedido;
-  isPending: boolean;
 }) {
+  const items = pedido.items ?? [];
   return (
     <>
       <TableRow dark hoverable>
@@ -326,7 +418,6 @@ function FragmentPedido({
 
         <TableCell dark>
           <div className="text-gray-100">{pedido.nombreContacto}</div>
-          <div className="hidden text-xs text-gray-500 sm:block">{pedido.telefonoContacto}</div>
         </TableCell>
 
         <TableCell dark className="hidden lg:table-cell">
@@ -344,7 +435,7 @@ function FragmentPedido({
         {/* Total + cantidad de items en una sola columna */}
         <TableCell dark>
           <div className="font-semibold text-gray-100 whitespace-nowrap">
-            Bs. {Number(pedido.total).toFixed(2)}
+            Bs. {(Number(pedido.total) || 0).toFixed(2)}
           </div>
           <div className="text-xs text-gray-500">{items.length} item(s)</div>
         </TableCell>
@@ -353,93 +444,17 @@ function FragmentPedido({
           <MetodoEntregaBadge metodoEntrega={pedido.metodoEntrega} />
         </TableCell>
 
-        {/* Estado + cambio de estado en una sola columna */}
         <TableCell dark>
-          <div className="flex w-full min-w-0 flex-col gap-1.5 xl:min-w-[9rem]">
-            <div>
-              <Badge variant={colorEstado[pedido.estado] || 'gray'}>
-                {estadoLabel(pedido.estado)}
-              </Badge>
-            </div>
-            <Select
-              dark
-              sizing="sm"
-              className="hidden sm:block"
-              value={estadoActual}
-              disabled={isPending}
-              onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-                onChangeEstado(e.target.value as EstadoPedido)
-              }
-            >
-              <option value="PENDIENTE">Pendiente</option>
-              <option value="CONFIRMADO">Confirmado</option>
-              <option value="CANCELADO">Cancelado</option>
-            </Select>
-          </div>
+          <Badge variant={colorEstado[pedido.estado] || 'gray'}>
+            {estadoLabel(pedido.estado)}
+          </Badge>
         </TableCell>
       </TableRow>
-
-      <tr className="sm:hidden">
-        <td colSpan={7} className="px-2 pb-3 pt-0">
-          <Select
-            dark
-            sizing="sm"
-            value={estadoActual}
-            disabled={isPending}
-            onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-              onChangeEstado(e.target.value as EstadoPedido)
-            }
-          >
-            <option value="PENDIENTE">Pendiente</option>
-            <option value="CONFIRMADO">Confirmado</option>
-            <option value="CANCELADO">Cancelado</option>
-          </Select>
-        </td>
-      </tr>
 
       {estaExpandido && (
         <tr className="bg-gray-900/50">
           <td colSpan={7} className="px-4 py-3 !whitespace-normal">
-            {/*
-              El detalle se queda pegado a la izquierda y con el ancho de la
-              pantalla, para que no se estire junto con la tabla al hacer scroll.
-            */}
-            <div className="sticky left-0 w-[calc(100vw-4rem)] max-w-[56rem] space-y-4">
-              <div>
-                <h4 className="mb-2 text-xs font-semibold text-gray-400 uppercase tracking-wide">
-                  Productos
-                </h4>
-                <div className="space-y-3">
-                  {items.map((det) => (
-                    <ItemPedidoRow key={det.idDetalle} detalle={det} />
-                  ))}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="min-w-0 !whitespace-normal">
-                  <h4 className="mb-1 text-xs font-semibold text-gray-400 uppercase tracking-wide">
-                    Entrega
-                  </h4>
-                  <DetalleEntrega pedido={pedido} />
-                </div>
-                <div className="min-w-0 !whitespace-normal">
-                  <h4 className="mb-1 text-xs font-semibold text-gray-400 uppercase tracking-wide">
-                    Notas
-                  </h4>
-                  <p className="text-sm text-gray-200 break-words">
-                    {pedido.notas ? pedido.notas : '—'}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex justify-end text-sm">
-                <span className="font-semibold text-gray-400">Total: </span>
-                <span className="ml-2 font-bold text-gray-100">
-                  Bs. {Number(pedido.total).toFixed(2)}
-                </span>
-              </div>
-            </div>
+            <DetallePedidoExpandido idPedido={pedido.idPedido} />
           </td>
         </tr>
       )}

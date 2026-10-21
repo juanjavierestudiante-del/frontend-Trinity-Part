@@ -1,6 +1,6 @@
 import adminApi from '../axios.admin';
 
-export type EstadoPedido = 'PENDIENTE' | 'CONFIRMADO' | 'CANCELADO';
+export type EstadoPedido = 'PENDIENTE' | 'CONFIRMADO' | 'ENTREGADO' | 'CANCELADO';
 export type MetodoEntregaPedido =
   | 'PUNTO_ENTREGA'
   | 'RECOJO_TIENDA'
@@ -15,8 +15,14 @@ export interface ValorAtributoPedido {
 export interface PedidoDetalleAdmin {
   idDetalle: number;
   idVariante: number;
+  idPresentacion?: number;
+  idListaPrecio?: number;
   cantidad: number;
-  precioUnitario: number | string;
+  precioUnitario: string | number;
+  totalLinea?: string | number;
+  saltoUsado?: number;
+  minimoUsado?: number;
+  presentacionNombre?: string | null;
   nombreProductoSnapshot?: string | null;
   skuSnapshot?: string | null;
   nombreAtributoPrincipalSnapshot?: string | null;
@@ -32,36 +38,59 @@ export interface PedidoDetalleAdmin {
   };
 }
 
-export interface PedidoAdmin {
+export interface PedidoAdminResumen {
   idPedido: number;
   estado: EstadoPedido;
-  total: number | string;
+  total: string;
+  fechaCreacion: string;
+  idUsuario: number;
+  nombreContacto: string;
+  metodoEntrega?: MetodoEntregaPedido | null;
+  items: PedidoDetalleAdmin[];
+}
+
+export interface PedidoAdminDetalle {
+  idPedido: number;
+  idUsuario: number;
+  estado: EstadoPedido;
+  total: string;
   fechaCreacion: string;
   nombreContacto: string;
   telefonoContacto: string;
+  direccionEntrega?: string | null;
   metodoEntrega?: MetodoEntregaPedido | null;
-  idPuntoEntrega?: number | null;
   puntoEntregaNombre?: string | null;
   puntoEntregaReferencia?: string | null;
   deliveryZona?: string | null;
   deliveryDireccion?: string | null;
   deliveryReferencia?: string | null;
-  direccionEntrega?: string | null;
   notas?: string | null;
-  items?: PedidoDetalleAdmin[];
-  usuario?: { nombre?: string; email?: string };
+  idUsuarioConfirmo?: number | null;
+  fechaConfirmacion?: string | null;
+  fechaEntrega?: string | null;
+  fechaCancelacion?: string | null;
+  motivoCancelacion?: string | null;
+  items: PedidoDetalleAdmin[];
 }
 
-export interface ResultadoPedidos {
-  items: PedidoAdmin[];
-  total: number;
-  page: number;
-  limit: number;
-  totalPages: number;
+export interface PedidosAdminPaginados {
+  data: PedidoAdminResumen[];
+  meta: { page: number; limit: number; total: number };
 }
 
-export const getPedidosAdmin = async (): Promise<ResultadoPedidos> => {
-  const { data } = await adminApi.get('/admin/pedidos');
+export const getPedidosAdmin = async (
+  page = 1,
+  limit = 20,
+  estado?: EstadoPedido,
+): Promise<PedidosAdminPaginados> => {
+  const { data } = await adminApi.get('/pedidos', {
+    params: { page, limit, ...(estado ? { estado } : {}) },
+  });
+  return data;
+};
+
+export const getPedidoAdmin = async (idPedido: number): Promise<PedidoAdminDetalle> => {
+  const { data } = await adminApi.get(`/pedidos/${idPedido}`);
   return data;
 };
 
@@ -69,6 +98,6 @@ export const cambiarEstadoPedido = async (
   idPedido: number,
   estado: EstadoPedido
 ): Promise<unknown> => {
-  const { data } = await adminApi.patch(`/admin/pedidos/${idPedido}/estado`, { estado });
+  const { data } = await adminApi.patch(`/pedidos/${idPedido}/estado`, { estado });
   return data;
 };
