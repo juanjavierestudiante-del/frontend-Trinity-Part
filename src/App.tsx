@@ -57,6 +57,12 @@ function PageFallback() {
   );
 }
 
+function AdminIndexRedirect() {
+  const rol = useAuthStore((state) => state.user?.rol);
+  if (rol === "EMPLEADO") return <Navigate to="/admin/pedidos" replace />;
+  return <Navigate to="dashboard" replace />;
+}
+
 export default function App() {
   const initialize = useAuthStore((state) => state.initialize);
   const isLoading = useAuthStore((state) => state.isLoading);
@@ -91,27 +97,54 @@ export default function App() {
             <Route path="/admin/login" element={<LoginPage />} />
             <Route path="/admin/unauthorized" element={<AdminLayout><UnauthorizedPage /></AdminLayout>} />
 
-            {/* Admin: Rutas protegidas con layout */}
+            {/* Admin: rutas de gestión (ADMIN + EMPLEADO en layout; permisos por ruta) */}
             <Route
               path="/admin"
               element={
-              <ProtectedRoute roles={["ADMIN"]}>
+              <ProtectedRoute roles={["ADMIN", "EMPLEADO"]}>
                   <AdminLayout />
                 </ProtectedRoute>
               }
             >
-              <Route index element={<Navigate to="dashboard" replace />} />
-              <Route path="dashboard" element={<DashboardPage />} />
-              <Route path="productos" element={<ProductosPage />} />
-              <Route path="productos/nuevo" element={<ProductoFormPage />} />
-              <Route path="productos/:id" element={<ProductoDetallePage />} />
-              <Route path="productos/:id/editar" element={<ProductoDetallePage />} />
-              <Route path="categorias" element={<CategoriasPage />} />
-              <Route path="categorias/nueva" element={<CategoriaFormPage />} />
-              <Route path="categorias/:id/editar" element={<CategoriaFormPage />} />
+              <Route index element={<AdminIndexRedirect />} />
+              <Route
+                path="dashboard"
+                element={<ProtectedRoute roles={["ADMIN"]}><DashboardPage /></ProtectedRoute>}
+              />
+              <Route
+                path="productos"
+                element={<ProtectedRoute roles={["ADMIN"]}><ProductosPage /></ProtectedRoute>}
+              />
+              <Route
+                path="productos/nuevo"
+                element={<ProtectedRoute roles={["ADMIN"]}><ProductoFormPage /></ProtectedRoute>}
+              />
+              <Route
+                path="productos/:id"
+                element={<ProtectedRoute roles={["ADMIN"]}><ProductoDetallePage /></ProtectedRoute>}
+              />
+              <Route
+                path="productos/:id/editar"
+                element={<ProtectedRoute roles={["ADMIN"]}><ProductoDetallePage /></ProtectedRoute>}
+              />
+              <Route
+                path="categorias"
+                element={<ProtectedRoute roles={["ADMIN"]}><CategoriasPage /></ProtectedRoute>}
+              />
+              <Route
+                path="categorias/nueva"
+                element={<ProtectedRoute roles={["ADMIN"]}><CategoriaFormPage /></ProtectedRoute>}
+              />
+              <Route
+                path="categorias/:id/editar"
+                element={<ProtectedRoute roles={["ADMIN"]}><CategoriaFormPage /></ProtectedRoute>}
+              />
+              <Route
+                path="entregas"
+                element={<ProtectedRoute roles={["ADMIN"]}><EntregasPage /></ProtectedRoute>}
+              />
               <Route path="inventario" element={<InventarioPage />} />
               <Route path="pedidos" element={<PedidosPage />} />
-              <Route path="entregas" element={<EntregasPage />} />
               <Route path="*" element={<NotFound admin />} />
             </Route>
           </Routes>

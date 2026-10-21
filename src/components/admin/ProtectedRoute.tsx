@@ -1,5 +1,5 @@
 // Protege rutas del admin.
-// Si no hay token redirige al login.
+// Si no hay sesión redirige al login del admin.
 // Si se provee prop roles, verifica que el rol del usuario esté permitido.
 
 import { Navigate } from "react-router-dom";
@@ -25,7 +25,7 @@ export default function ProtectedRoute({ children, roles }: Props) {
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/admin/login" replace />;
   }
 
   if (roles && (!user || !roles.includes(user.rol))) {
