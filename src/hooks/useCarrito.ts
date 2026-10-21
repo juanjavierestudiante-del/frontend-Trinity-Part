@@ -14,6 +14,7 @@ import {
   type CrearPedidoInput,
 } from '../services/public/carrito.api';
 import { useAuthStore } from '../store/auth.store';
+import { featureCarrito } from '../config/features';
 
 const carritoKey = (idUsuario?: number): unknown[] => ['carrito', idUsuario];
 const contadorKey = (idUsuario?: number): unknown[] => ['carrito', 'count', idUsuario];
@@ -42,7 +43,7 @@ export const useCarrito = () => {
   return useQuery({
     queryKey: carritoKey(idUsuario),
     queryFn: getCarrito,
-    enabled: !!idUsuario,
+    enabled: featureCarrito && !!idUsuario,
     staleTime: 30_000,
   });
 };
@@ -54,7 +55,7 @@ export const useContadorCarrito = () => {
   return useQuery({
     queryKey: contadorKey(idUsuario),
     queryFn: getContadorCarrito,
-    enabled: !!idUsuario,
+    enabled: featureCarrito && !!idUsuario,
     staleTime: 30_000,
   });
 };

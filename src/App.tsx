@@ -5,7 +5,9 @@ import { useAuthStore } from "./store/auth.store";
 
 import PublicLayout from "./components/layout/PublicLayout";
 import ErrorBoundary from "./components/ui/ErrorBoundary/ErrorBoundary";
+import EmptyFeature from "./components/ui/EmptyFeature/EmptyFeature";
 import Loader from "./components/ui/Loader/Loader";
+import { featureCarrito } from "./config/features";
 
 // ====================
 // Páginas (carga perezosa / code-splitting por ruta)
@@ -84,7 +86,16 @@ export default function App() {
               <Route path="/catalogo" element={<Catalogo />} />
               <Route path="/categoria/:slug" element={<Catalogo />} />
               <Route path="/productos/:slug" element={<PaginaProducto />} />
-              <Route path="/carrito" element={<Carrito />} />
+              <Route
+                path="/carrito"
+                element={
+                  featureCarrito ? (
+                    <Carrito />
+                  ) : (
+                    <EmptyFeature mensaje="El carrito estará disponible pronto." />
+                  )
+                }
+              />
               <Route path="/contactos" element={<Contacto />} />
               <Route path="/nosotros" element={<Nosotros />} />
               <Route path="/login" element={<Login />} />
