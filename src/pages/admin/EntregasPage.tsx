@@ -65,8 +65,9 @@ function FormularioConfiguracionDelivery({
 
   const guardar = (event: React.FormEvent) => {
     event.preventDefault();
-    const monto = Number(form.montoMinimoDelivery);
-    if (!Number.isFinite(monto) || monto < 0) {
+    const montoTexto = form.montoMinimoDelivery.trim();
+    const monto = Number(montoTexto);
+    if (!montoTexto || !Number.isFinite(monto) || monto < 0) {
       onError('El monto mínimo debe ser cero o mayor.');
       return;
     }
