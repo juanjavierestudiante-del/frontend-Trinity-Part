@@ -10,6 +10,7 @@ import {
   HiShoppingBag,
   HiTag,
   HiBookmark,
+  HiColorSwatch,
   HiCube,
   HiClipboardList,
   HiTruck,
@@ -97,6 +98,16 @@ export default function AdminLayout({ children }: Props) {
               onClick={() => setSidebarOpen(false)}
             >
               Marcas
+            </SidebarItem>
+
+            <SidebarItem
+              as={Link}
+              to="/admin/atributos"
+              icon={HiColorSwatch}
+              active={isActive('/admin/atributos')}
+              onClick={() => setSidebarOpen(false)}
+            >
+              Atributos
             </SidebarItem>
 
             <SidebarItem
