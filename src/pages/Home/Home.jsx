@@ -3,6 +3,7 @@ import Categories from "../../components/home/Categories"
 import FeaturedProducts from "../../components/home/FeaturedProducts";
 import Promotions from "../../components/home/Promotions";
 import Seo from "../../components/seo/Seo";
+import { featureCatalogo } from "../../config/features";
 
 export default function Home() {
   return (
@@ -13,7 +14,7 @@ export default function Home() {
       />
       <Hero />
       <Categories />
-      <FeaturedProducts />
+      {featureCatalogo ? <FeaturedProducts /> : null}
       <Promotions />
     </div>
   );
