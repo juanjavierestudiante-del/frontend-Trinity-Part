@@ -12,6 +12,8 @@ import Button from '../../components/ui/Button/Button';
 import Badge from '../../components/ui/Badge/Badge';
 import Loader from '../../components/ui/Loader/Loader';
 import ConfirmDialog from '../../components/ui/ConfirmDialog/ConfirmDialog';
+import Alert from '../../components/ui/Alert/Alert';
+import { mensajeErrorApi } from '../../utils/apiError';
 import type { CategoriaAdmin } from '../../types/catalogo.types';
 import Card from '../../components/ui/Card/Card';
 import { cloudinaryUrl } from '../../utils/cloudinary';
@@ -170,6 +172,7 @@ export default function CategoriasPage() {
   const { mutate: cambiarEstado } = useCambiarEstadoCategoria();
 
   const [expanded, setExpanded] = useState<Set<number>>(new Set());
+  const [errorAccion, setErrorAccion] = useState('');
   const [dialog, setDialog] = useState<{
     open: boolean;
     titulo: string;
@@ -207,6 +210,7 @@ export default function CategoriasPage() {
       ? `\n\nEsto también inactivará ${numHijos} subcategoría(s) hija(s) en cascada.`
       : '';
 
+    setErrorAccion('');
     setDialog({
       open: true,
       titulo: 'Inactivar categoría',
@@ -221,6 +225,10 @@ export default function CategoriasPage() {
                 alert(`Se inactivaron ${data.hijosInactivados} subcategorías en cascada.`);
               }
             },
+            onError: (err: unknown) => {
+              setDialog((d) => ({ ...d, open: false }));
+              setErrorAccion(mensajeErrorApi(err, 'No se pudo inactivar la categoría.'));
+            },
           }
         );
       },
@@ -228,6 +236,7 @@ export default function CategoriasPage() {
   };
 
   const handleReactivar = (cat: CategoriaAdmin) => {
+    setErrorAccion('');
     setDialog({
       open: true,
       titulo: 'Reactivar categoría',
@@ -235,7 +244,13 @@ export default function CategoriasPage() {
       onConfirm: () => {
         cambiarEstado(
           { id: cat.idCategoria, estado: 'Activo' },
-          { onSuccess: () => setDialog((d) => ({ ...d, open: false })) }
+          {
+            onSuccess: () => setDialog((d) => ({ ...d, open: false })),
+            onError: (err: unknown) => {
+              setDialog((d) => ({ ...d, open: false }));
+              setErrorAccion(mensajeErrorApi(err, 'No se pudo reactivar la categoría.'));
+            },
+          }
         );
       },
     });
@@ -270,6 +285,12 @@ export default function CategoriasPage() {
           )}
         </div>
       </div>
+
+      {errorAccion && (
+        <Alert type="danger" className="mb-4" onDismiss={() => setErrorAccion('')}>
+          {errorAccion}
+        </Alert>
+      )}
 
       {/* Árbol de categorías */}
       <Card variant="admin" padding="none" className="overflow-hidden">

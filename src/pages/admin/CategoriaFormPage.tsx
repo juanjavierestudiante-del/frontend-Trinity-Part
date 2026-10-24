@@ -1,11 +1,8 @@
-// Formulario de crear/editar categoría con subida de imagen.
-// Usa ZonaSubidaImagenes para paste, drag&drop, validación y previews.
-// La imagen se sube junto con el form (autoUpload=false).
+// Formulario de crear/editar categoría.
 
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { isAxiosError } from 'axios';
-import type { CategoriaAdmin, EstadoCategoriaAdmin } from '../../types/catalogo.types';
+import type { CategoriaAdmin } from '../../types/catalogo.types';
 
 import {
   useCategoriaAdmin,
@@ -20,10 +17,10 @@ import Textarea from '../../components/ui/Textarea/Textarea';
 import Label from '../../components/ui/Label/Label';
 import Loader from '../../components/ui/Loader/Loader';
 import SelectCategoriaJerarquico from '../../components/admin/SelectCategoriaJerarquico';
-import ZonaSubidaImagenes from '../../components/admin/ZonaSubidaImagenes';
 import Card from '../../components/ui/Card/Card';
 import Alert from '../../components/ui/Alert/Alert';
-import type { CategoriaErrorBody, CategoriaPayload, CategoriaUpdatePayload } from '../../services/admin/categoria.api';
+import { mensajeErrorApi } from '../../utils/apiError';
+import type { CategoriaPayload } from '../../services/admin/categoria.api';
 
 interface CategoriaFormularioProps {
   id?: string;
@@ -53,12 +50,6 @@ function CategoriaFormulario({ id, categoriaExistente, categorias }: CategoriaFo
   // FORM
   // ==============================
 
-  // ==============================
-  // IMAGEN
-  // ==============================
-
-  const [imagenNueva, setImagenNueva] = useState<File | null>(null);
-  const [eliminarImagenPendiente, setEliminarImagenPendiente] = useState(false);
   const [error, setError] = useState('');
 
   const [form, setForm] = useState(() => ({
@@ -66,22 +57,7 @@ function CategoriaFormulario({ id, categoriaExistente, categorias }: CategoriaFo
     idCategoriaPadre: categoriaExistente?.idCategoriaPadre ?? null,
     descripcion: categoriaExistente?.descripcion || '',
     orden: categoriaExistente?.orden || 0,
-    estado: categoriaExistente?.estado || 'Activo',
   }));
-
-  // ==============================
-  // IMAGEN: callbacks para ZonaSubidaImagenes
-  // ==============================
-
-  const handleFilesSelected = (files: File[]) => {
-    setImagenNueva(files[0] || null);
-    setEliminarImagenPendiente(false);
-  };
-
-  const handleRemoveExistingImage = () => {
-    setEliminarImagenPendiente(true);
-    setImagenNueva(null);
-  };
 
   // ==============================
   // SUBMIT
@@ -97,23 +73,14 @@ function CategoriaFormulario({ id, categoriaExistente, categorias }: CategoriaFo
       return;
     }
 
-    const body: CategoriaPayload & Pick<CategoriaUpdatePayload, 'eliminarImagen'> = {
+    const body: CategoriaPayload = {
       nombre: form.nombre.trim(),
       descripcion: form.descripcion || null,
       orden: form.orden,
-      estado: form.estado,
     };
 
     if (form.idCategoriaPadre !== null) {
       body.idCategoriaPadre = form.idCategoriaPadre;
-    }
-
-    if (imagenNueva) {
-      body.imagen = imagenNueva;
-    }
-
-    if (eliminarImagenPendiente) {
-      body.eliminarImagen = true;
     }
 
     if (esEdicion) {
@@ -122,8 +89,7 @@ function CategoriaFormulario({ id, categoriaExistente, categorias }: CategoriaFo
         {
           onSuccess: () => navigate('/admin/categorias'),
           onError: (err: unknown) => {
-            const message = isAxiosError<CategoriaErrorBody>(err) ? err.response?.data?.error ?? err.response?.data?.message : undefined;
-            setError(message || 'Error al actualizar la categoría');
+            setError(mensajeErrorApi(err, 'Error al actualizar la categoría'));
           },
         }
       );
@@ -133,21 +99,12 @@ function CategoriaFormulario({ id, categoriaExistente, categorias }: CategoriaFo
     crear(body, {
       onSuccess: () => navigate('/admin/categorias'),
       onError: (err: unknown) => {
-        const message = isAxiosError<CategoriaErrorBody>(err) ? err.response?.data?.error ?? err.response?.data?.message : undefined;
-        setError(message || 'Error al crear la categoría');
+        setError(mensajeErrorApi(err, 'Error al crear la categoría'));
       },
     });
   };
 
   const isPending = creando || actualizando;
-
-  // ==============================
-  // IMAGEN EXISTENTE (para ZonaSubidaImagenes)
-  // ==============================
-
-  const imagenExistente = esEdicion && categoriaExistente?.imagenUrl && !eliminarImagenPendiente
-    ? [{ id: 0, url: categoriaExistente.imagenUrl, principal: true }]
-    : [];
 
   // ==============================
   // UI
@@ -221,35 +178,6 @@ function CategoriaFormulario({ id, categoriaExistente, categorias }: CategoriaFo
                 setForm({ ...form, orden: Number(e.target.value) })
               }
               dark
-            />
-          </div>
-
-          {/* ESTADO */}
-          <div>
-            <Label htmlFor="estado" dark>Estado</Label>
-            <select
-              id="estado"
-              value={form.estado}
-              onChange={(e) => setForm({ ...form, estado: e.target.value as EstadoCategoriaAdmin })}
-              className="block w-full px-3 py-2 text-sm text-white bg-gray-700 border border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
-            >
-              <option value="Activo">Activo</option>
-              <option value="Inactivo">Inactivo</option>
-            </select>
-          </div>
-
-          {/* IMAGEN */}
-          <div>
-            <Label dark>Imagen de la categoría</Label>
-            <ZonaSubidaImagenes
-              onUpload={() => {}}
-              autoUpload={false}
-              onFilesSelected={handleFilesSelected}
-              multiple={false}
-              existingImages={imagenExistente}
-              onRemoveExisting={handleRemoveExistingImage}
-              emptyMessage="Sin imagen"
-              uploadLabel="Seleccionar imagen"
             />
           </div>
 

@@ -1,7 +1,7 @@
 // Select jerárquico para elegir categoría padre.
 // Muestra el árbol indentado con sangría visual.
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { Categoria } from '../../types/catalogo.types';
 
 interface Props {
@@ -12,12 +12,19 @@ interface Props {
   dark?: boolean;
 }
 
+const recolectarSubarbol = (nodos: Categoria[], acumulado: Set<number>) => {
+  nodos.forEach((nodo) => {
+    acumulado.add(nodo.idCategoria);
+    if (nodo.subcategorias?.length) recolectarSubarbol(nodo.subcategorias, acumulado);
+  });
+};
+
 function OpcionArbol({
   categoria,
   nivel,
   value,
   onChange,
-  excludeId,
+  idsExcluidos,
   expanded,
   onToggle,
 }: {
@@ -25,12 +32,12 @@ function OpcionArbol({
   nivel: number;
   value: number | null;
   onChange: (value: number | null) => void;
-  excludeId?: number;
+  idsExcluidos: Set<number>;
   expanded: Set<number>;
   onToggle: (id: number) => void;
 }) {
   const esSeleccionada = value === categoria.idCategoria;
-  const esExcluida = excludeId === categoria.idCategoria;
+  const esExcluida = idsExcluidos.has(categoria.idCategoria);
   const tieneHijos = categoria.subcategorias && categoria.subcategorias.length > 0;
   const estaExpandido = expanded.has(categoria.idCategoria);
 
@@ -84,7 +91,7 @@ function OpcionArbol({
               nivel={nivel + 1}
               value={value}
               onChange={onChange}
-              excludeId={excludeId}
+              idsExcluidos={idsExcluidos}
               expanded={expanded}
               onToggle={onToggle}
             />
@@ -103,6 +110,24 @@ export default function SelectCategoriaJerarquico({
   dark = true,
 }: Props) {
   const [expanded, setExpanded] = useState<Set<number>>(new Set());
+
+  const idsExcluidos = useMemo(() => {
+    const set = new Set<number>();
+    if (excludeId === undefined) return set;
+    set.add(excludeId);
+    const buscar = (nodos: Categoria[]): boolean => {
+      for (const nodo of nodos) {
+        if (nodo.idCategoria === excludeId) {
+          if (nodo.subcategorias?.length) recolectarSubarbol(nodo.subcategorias, set);
+          return true;
+        }
+        if (nodo.subcategorias?.length && buscar(nodo.subcategorias)) return true;
+      }
+      return false;
+    };
+    buscar(categorias);
+    return set;
+  }, [categorias, excludeId]);
 
   const toggle = (id: number) => {
     setExpanded((prev) => {
@@ -147,7 +172,7 @@ export default function SelectCategoriaJerarquico({
             nivel={0}
             value={value}
             onChange={onChange}
-            excludeId={excludeId}
+            idsExcluidos={idsExcluidos}
             expanded={expanded}
             onToggle={toggle}
           />
