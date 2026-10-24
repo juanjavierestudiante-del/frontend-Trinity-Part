@@ -46,6 +46,7 @@ const ProductosPage = lazy(() => import("./pages/admin/ProductosPage"));
 const ProductoDetallePage = lazy(() => import("./pages/admin/ProductoDetallePage"));
 const CategoriasPage = lazy(() => import("./pages/admin/CategoriasPage"));
 const CategoriaFormPage = lazy(() => import("./pages/admin/CategoriaFormPage"));
+const MarcasPage = lazy(() => import("./pages/admin/MarcasPage"));
 const InventarioPage = lazy(() => import("./pages/admin/InventarioPage"));
 const PedidosPage = lazy(() => import("./pages/admin/PedidosPage"));
 const EntregasPage = lazy(() => import("./pages/admin/EntregasPage"));
@@ -169,6 +170,10 @@ export default function App() {
               <Route
                 path="categorias/:id/editar"
                 element={<ProtectedRoute roles={["ADMIN"]}><CategoriaFormPage /></ProtectedRoute>}
+              />
+              <Route
+                path="marcas"
+                element={<ProtectedRoute roles={["ADMIN", "EMPLEADO"]}><MarcasPage /></ProtectedRoute>}
               />
               <Route
                 path="entregas"

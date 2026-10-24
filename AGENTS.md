@@ -166,4 +166,5 @@ npm run type-check   # tsc --noEmit
 - Código mixto JS/TS — la migración no está completa.
 - `App.css` está vacío; estilos en Tailwind e `index.css`.
 - Carrito y contador usan claves distintas; invalidar `[carrito, id]` no alcanza `[carrito, count, id]`. Pendiente de código.
+- `getMarcas` (selects de variantes) limita a 50 marcas hasta que exista `GET /admin/marcas/opciones`.
 - Este módulo tiene Git propio y está ignorado por el padre.

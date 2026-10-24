@@ -7,8 +7,8 @@ export interface Marca { idMarca: number; nombre: string; }
 export interface UnidadMedida { idUnidad: number; nombre: string; abreviatura: string; }
 
 export const getMarcas = async (): Promise<Marca[]> => {
-  const { data } = await adminApi.get('/admin/marcas');
-  return data;
+  const { data } = await adminApi.get('/admin/marcas', { params: { limit: 50 } });
+  return data.data;
 };
 
 export const getUnidades = async (): Promise<UnidadMedida[]> => {

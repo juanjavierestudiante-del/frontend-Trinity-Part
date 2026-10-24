@@ -9,6 +9,7 @@ import {
   HiChartPie,
   HiShoppingBag,
   HiTag,
+  HiBookmark,
   HiCube,
   HiClipboardList,
   HiTruck,
@@ -86,6 +87,16 @@ export default function AdminLayout({ children }: Props) {
               onClick={() => setSidebarOpen(false)}
             >
               Categorías
+            </SidebarItem>
+
+            <SidebarItem
+              as={Link}
+              to="/admin/marcas"
+              icon={HiBookmark}
+              active={isActive('/admin/marcas')}
+              onClick={() => setSidebarOpen(false)}
+            >
+              Marcas
             </SidebarItem>
 
             <SidebarItem
