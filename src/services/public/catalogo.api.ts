@@ -9,7 +9,8 @@ import type { Categoria, Producto, ResultadoPaginado } from '../../types/catalog
 // Trae el árbol completo de categorías para el menú de navegación
 export const getCategorias = async (): Promise<Categoria[]> => {
   const { data } = await publicApi.get('/categorias');
-  return data;
+  if (Array.isArray(data?.data)) return data.data;
+  return [];
 };
 
 // GET /api/productos
