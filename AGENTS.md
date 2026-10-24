@@ -161,6 +161,12 @@ npm run type-check   # tsc --noEmit
 4. Las rutas admin de gestión deben estar dentro de AdminLayout y ProtectedRoute; login y unauthorized son externas.
 5. No inventar componentes o funcionalidades que no existan actualmente.
 
+## Pendientes
+
+1. Actualizar `tests/e2e/home-loading-skeleton.spec.ts`: intercepta `**/api/**`, pero la API ya no lleva prefijo `/api` (sus fixtures nunca aplican y el spec falla en baseline).
+2. Unificar `CATALOGO_EN_MIGRACION` (hardcodeado en `PaginaCatalogo`) y `VITE_FEATURE_CATALOGO` en un solo flag en la Fase 5.
+3. El menú de categorías no se monta en `/catalogo` mientras `CATALOGO_EN_MIGRACION` sea `true`: decidir si se muestra el árbol de categorías sin productos.
+
 ## Inconsistencias conocidas
 
 - `data/products.js` es código muerto (dataset legacy, no se importa en ningún lugar).
