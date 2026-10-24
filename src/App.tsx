@@ -162,7 +162,7 @@ export default function App() {
               />
               <Route
                 path="categorias"
-                element={<ProtectedRoute roles={["ADMIN"]}><CategoriasPage /></ProtectedRoute>}
+                element={<ProtectedRoute roles={["ADMIN", "EMPLEADO"]}><CategoriasPage /></ProtectedRoute>}
               />
               <Route
                 path="categorias/nueva"
