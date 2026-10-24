@@ -151,6 +151,7 @@ npm run type-check   # tsc --noEmit
 - El logo grande que sobresale del Navbar es intencional; no reducirlo ni tratarlo como overflow accidental.
 - Pricing, stock y cantidad se expresan en **presentaciones vendibles**, no en unidades internas.
 - Conservar el comportamiento del selector de atributo principal y variantes, incluidas sus combinaciones y visualizaciones.
+- Los puntos públicos de entrega se piden con `limit=50` (máximo del backend); no paginar más allá de ese límite en la tienda.
 
 ## Restricciones
 

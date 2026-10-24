@@ -18,11 +18,11 @@ export interface ConfiguracionEntregaPublica {
 }
 
 export const obtenerPuntosEntrega = async (): Promise<PuntoEntregaPublico[]> => {
-  const { data } = await publicApi.get('/entrega/puntos');
-  return data;
+  const { data } = await publicApi.get('/entrega/puntos', { params: { limit: 50 } });
+  return data.data;
 };
 
 export const obtenerConfiguracionEntrega = async (): Promise<ConfiguracionEntregaPublica> => {
   const { data } = await publicApi.get('/entrega/configuracion');
-  return data;
+  return data.data;
 };
