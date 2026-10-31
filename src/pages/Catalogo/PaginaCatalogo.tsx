@@ -8,34 +8,18 @@ import MenuCategorias from "../../components/catalogo/MenuCategorias";
 import BuscadorProductos from "../../components/catalogo/BuscadorProductos";
 import StatusMessage from "../../components/ui/StatusMessage/StatusMessage";
 import Button from "../../components/ui/Button/Button";
+import EmptyFeature from "../../components/ui/EmptyFeature/EmptyFeature";
 import Seo from "../../components/seo/Seo";
+import { featureCatalogo } from "../../config/features";
 
 function getSafePage(value: string | null) {
   const page = Number(value);
   return Number.isFinite(page) && page > 0 ? Math.floor(page) : 1;
 }
 
-const CATALOGO_EN_MIGRACION = true;
-
 export default function Catalogo() {
-  if (CATALOGO_EN_MIGRACION) {
-    return (
-      <div className="min-h-screen px-4 py-7 sm:py-10">
-        <Seo
-          title={"Catálogo | Trinity Party & Events"}
-          description="Descubre todos nuestros productos: decoraciones, regalos, cotillones y artículos para fiestas y celebraciones."
-        />
-        <div className="mx-auto max-w-3xl">
-          <header className="mb-7 space-y-4 text-center sm:mb-10">
-            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-primary sm:text-sm sm:tracking-[0.3em]">Catálogo</p>
-            <h1 className="text-3xl font-black text-gray-900 font-display sm:text-4xl">Nuestros productos</h1>
-          </header>
-          <div className="rounded-card border border-white/45 bg-white/25 px-4 py-6">
-            <StatusMessage status="empty" message="Catálogo en migración" className="py-8" />
-          </div>
-        </div>
-      </div>
-    );
+  if (!featureCatalogo) {
+    return <EmptyFeature mensaje="El catálogo estará disponible pronto." />;
   }
   return <CatalogoContenido />;
 }
