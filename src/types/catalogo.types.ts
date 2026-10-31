@@ -116,3 +116,86 @@ export interface Producto {
   precioDesde: string | null;
   tieneVariacionPrecio: boolean;
 }
+
+export interface PaginacionMetaPublica {
+  page: number;
+  limit: number;
+  total: number;
+}
+
+export interface CategoriaProductoPublica {
+  idCategoria: number;
+  nombre: string;
+  slug: string;
+}
+
+export interface ImagenPublica {
+  idImagen: number;
+  url: string;
+  principal: boolean;
+  orden: number;
+}
+
+export interface PresentacionProductoPublica {
+  idPresentacion: number;
+  nombre: string;
+  unidadesReferencia: number;
+  salto: number;
+  minimo: number;
+  principal: boolean;
+  orden: number;
+}
+
+export interface ValorVariantePublico {
+  idValor: number;
+  valor: string;
+  visualValue: string | null;
+}
+
+export interface VarianteProductoPublica {
+  idVariante: number;
+  sku: string;
+  idListaPrecio: number;
+  valor: ValorVariantePublico | null;
+  stockActual: number;
+  imagenes: ImagenPublica[];
+}
+
+export interface PrecioPresentacionPublica {
+  idPresentacion: number;
+  precioUnitario: string | null;
+  precioReferencia: string | null;
+  disponible: boolean;
+}
+
+export interface ListaPrecioProductoPublica {
+  idListaPrecio: number;
+  nombre: string;
+  orden: number;
+  esPrincipal: boolean;
+  precios: PrecioPresentacionPublica[];
+}
+
+export interface ProductoPublicoListado {
+  idProducto: number;
+  slug: string;
+  nombre: string;
+  descripcionCorta: string | null;
+  destacado: boolean;
+  rating: string | null;
+  categoria: CategoriaProductoPublica;
+  imagenes: ImagenPublica[];
+  presentaciones: PresentacionProductoPublica[];
+  precioUnitarioDesde: string | null;
+}
+
+export interface ProductoPublicoDetalle extends ProductoPublicoListado {
+  descripcion: string | null;
+  variantes: VarianteProductoPublica[];
+  listasPrecio: ListaPrecioProductoPublica[];
+}
+
+export interface PaginaProductosPublicos {
+  data: ProductoPublicoListado[];
+  meta: PaginacionMetaPublica;
+}
