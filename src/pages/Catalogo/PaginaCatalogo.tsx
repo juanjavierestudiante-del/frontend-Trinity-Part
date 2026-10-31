@@ -47,11 +47,12 @@ function CatalogoContenido() {
   const page = getSafePage(searchParams.get("page"));
   const productos = useProductos({
     categoria: slug,
-    q: busqueda || undefined,
+    busqueda: busqueda || undefined,
     page: page > 1 ? page : undefined,
   });
-  const items = productos.data?.items ?? [];
-  const totalPages = productos.data?.totalPages ?? 1;
+  const items = productos.data?.data ?? [];
+  const total = productos.data?.meta.total ?? 0;
+  const totalPages = Math.max(1, Math.ceil(total / (productos.data?.meta.limit || 1)));
 
   const updateSearch = (query: string) => {
     const next = new URLSearchParams(searchParams);
@@ -111,10 +112,10 @@ function CatalogoContenido() {
           <div className="max-w-xl"><BuscadorProductos key={busqueda} initialValue={busqueda} onBuscar={updateSearch} /></div>
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-primary/10 pt-4">
             <p className="text-sm text-muted" aria-live="polite">
-              {productos.data ? productos.data.total + " productos" : "Explorando productos"}
+              {productos.data ? total + " productos" : "Explorando productos"}
               {busqueda && <> para <span className="font-semibold text-ink">“{busqueda}”</span></>}
             </p>
-            <div className="flex items-center gap-2 text-sm text-muted"><span className="hidden sm:inline">Orden: relevancia</span><span className="rounded-full border border-primary/10 bg-white/35 px-3 py-2 sm:hidden">Relevancia</span></div>
+            <div className="flex items-center gap-2 text-sm text-muted"><span className="hidden sm:inline">Orden: destacados primero</span><span className="rounded-full border border-primary/10 bg-white/35 px-3 py-2 sm:hidden">Destacados</span></div>
           </div>
         </header>
 

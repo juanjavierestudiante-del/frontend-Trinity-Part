@@ -8,7 +8,6 @@ import type {
   PaginaProductosPublicos,
   Producto,
   ProductoPublicoDetalle,
-  ResultadoPaginado,
 } from '../../types/catalogo.types';
 
 // GET /api/categorias  
@@ -17,17 +16,6 @@ export const getCategorias = async (): Promise<Categoria[]> => {
   const { data } = await publicApi.get('/categorias');
   if (Array.isArray(data?.data)) return data.data;
   return [];
-};
-
-// GET /api/productos
-// Trae lista de productos activos, con filtros opcionales
-export const getProductos = async (params?: {
-  categoria?: string; // slug de la categoría (ej: "globos")
-  q?: string;         // texto de búsqueda (ej: "globo rojo")
-  page?: number;       // página solicitada cuando el API devuelve resultados paginados
-}): Promise<ResultadoPaginado<Producto>> => {
-  const { data } = await publicApi.get('/productos', { params });
-  return data;
 };
 
 export interface FiltrosProductosPublicos {

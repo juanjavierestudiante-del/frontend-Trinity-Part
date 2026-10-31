@@ -10,9 +10,11 @@ export default function FeaturedProducts() {
     data,
     isLoading,
     isError,
-  } = useProductos();
+  } = useProductos({ limit: 50 });
 
-  const featured = (data?.items ?? []).slice(0, 3);
+  const featured = (data?.data ?? []).filter((producto) => producto.destacado).slice(0, 3);
+
+  if (!isLoading && !isError && featured.length === 0) return null;
 
   return (
     <section className="px-4 py-16 mx-auto max-w-7xl" aria-busy={isLoading}>
@@ -28,7 +30,7 @@ export default function FeaturedProducts() {
       ) : !isError ? (
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {featured.map((producto) => (
-            <ProductCard key={producto.idProducto} producto={producto} featured />
+            <ProductCard key={producto.idProducto} producto={producto} />
           ))}
         </div>
       ) : null}

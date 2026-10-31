@@ -3,7 +3,13 @@
 // Los componentes llaman a ESTOS hooks, nunca a los servicios directamente.
 
 import { useQuery } from '@tanstack/react-query';
-import { getCategorias, getProductos, getProductoPorSlug, previsualizarPrecioProducto } from '../services/public/catalogo.api';
+import {
+  getCategorias,
+  getProductoPorSlug,
+  getProductosPublicos,
+  previsualizarPrecioProducto,
+  type FiltrosProductosPublicos,
+} from '../services/public/catalogo.api';
 
 // ─── Categorías ───────────────────────────────────────────────────────────────
 
@@ -17,25 +23,19 @@ export const useCategorias = () => {
 
 // ─── Lista de productos ───────────────────────────────────────────────────────
 
-interface FiltrosProductos {
-  categoria?: string;
-  q?: string; // búsqueda en tiempo real
-  page?: number;
-}
-
-export const useProductos = (filtros?: FiltrosProductos) => {
+export const useProductos = (filtros?: FiltrosProductosPublicos) => {
   return useQuery({
     // La queryKey incluye los filtros: si cambia la categoría o el texto,
     // TanStack Query hace una nueva petición automáticamente
     queryKey: ['productos', filtros],
-    queryFn: () => getProductos(filtros),
+    queryFn: () => getProductosPublicos(filtros),
 
     // Considera los datos frescos por 5 minutos (el catálogo cambia poco)
     staleTime: 1000 * 60 * 5,
 
     // Solo hace la petición si la búsqueda tiene al menos 2 caracteres
     // (evita peticiones innecesarias mientras el usuario escribe)
-    enabled: !filtros?.q || filtros.q.length >= 2,
+    enabled: !filtros?.busqueda || filtros.busqueda.length >= 2,
   });
 };
 

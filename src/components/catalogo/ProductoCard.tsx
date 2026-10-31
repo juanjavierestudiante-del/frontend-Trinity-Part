@@ -1,61 +1,24 @@
 import { Link } from 'react-router-dom';
-import { ShoppingCart, Image as ImageIcon } from 'lucide-react';
-import type { Producto } from '../../types/catalogo.types';
-import Button from '../ui/Button/Button';
+import { Image as ImageIcon } from 'lucide-react';
+import type { ProductoPublicoListado } from '../../types/catalogo.types';
 import Card from '../ui/Card/Card';
 import { cloudinaryUrl } from '../../utils/cloudinary';
 
 interface Props {
-  producto: Producto;
-  featured?: boolean;
-  badge?: string;
-  onAddToCart?: (producto: Producto) => void;
+  producto: ProductoPublicoListado;
 }
 
-function getStockBadge(producto: Producto): { label: string; variant: string } | null {
-  const variantesActivas = (producto.variantes ?? []).filter((v) => v.estado === 'Activo');
-  if (variantesActivas.length === 0) return null;
-
-  const todoAgotado = variantesActivas.every(
-    (v) => (v.inventario?.stockActual ?? 0) === 0
-  );
-  if (todoAgotado) return { label: 'Sin stock', variant: 'danger' };
-
-  if (producto.destacado) return { label: 'Nuevo', variant: 'secondary' };
-
-  return null;
-}
-
-const BADGE_STYLES: Record<string, string> = {
-  primary: 'bg-primary text-white',
-  secondary: 'bg-secondary text-white',
-  danger: 'bg-red-500 text-white',
-}
-
-export default function ProductoCard({ producto, badge: externalBadge, onAddToCart }: Props) {
+export default function ProductoCard({ producto }: Props) {
   const imagen = (producto.imagenes ?? []).find((i) => i.principal) ?? producto.imagenes?.[0];
-  const precioDesde = producto.precioDesde;
-
-  const autoBadge = getStockBadge(producto);
-  const badgeLabel = externalBadge ?? autoBadge?.label;
-  const badgeVariant = autoBadge?.variant ?? 'primary';
-
-  const handleAddToCart = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    onAddToCart?.(producto);
-  };
 
   return (
     <Card variant="interactive" padding="none" className="group overflow-hidden">
-      {/* Badge */}
-      {badgeLabel && (
-        <span className={`absolute top-3 left-3 z-10 px-2.5 py-1 text-xs font-bold rounded-md backdrop-blur-sm ${BADGE_STYLES[badgeVariant] || BADGE_STYLES.primary}`}>
-          {badgeLabel}
+      {producto.destacado && (
+        <span className="absolute top-3 left-3 z-10 px-2.5 py-1 text-xs font-bold rounded-md backdrop-blur-sm bg-secondary text-white">
+          Destacado
         </span>
       )}
 
-      {/* Imagen */}
       <Link to={`/productos/${producto.slug}`} className="block overflow-hidden">
         <div className="aspect-[4/5] overflow-hidden">
           {imagen ? (
@@ -75,7 +38,6 @@ export default function ProductoCard({ producto, badge: externalBadge, onAddToCa
         </div>
       </Link>
 
-      {/* Contenido */}
       <div className="min-w-0 p-3 sm:p-4">
         <Link to={`/productos/${producto.slug}`} className="block">
           <h3 className="min-w-0 text-sm font-extrabold sm:text-base text-ink font-display leading-tight line-clamp-2">
@@ -88,26 +50,11 @@ export default function ProductoCard({ producto, badge: externalBadge, onAddToCa
           )}
         </Link>
 
-        <div className="flex items-end justify-between mt-3 gap-2">
-          <div>
-            {precioDesde != null && (
-              <p className="text-base font-black sm:text-lg tracking-tight text-primary font-display">
-                {producto.tieneVariacionPrecio ? 'Desde ' : ''}Bs. {Number(precioDesde).toFixed(2)}
-              </p>
-            )}
-          </div>
-
-          {onAddToCart && (
-            <Button
-              variant="primary"
-              size="sm"
-              icon={ShoppingCart}
-              onClick={handleAddToCart}
-              aria-label={`Agregar ${producto.nombre} al carrito`}
-              className="shrink-0"
-            >
-              Agregar
-            </Button>
+        <div className="mt-3">
+          {producto.precioUnitarioDesde != null && (
+            <p className="text-base font-black sm:text-lg tracking-tight text-primary font-display">
+              Desde Bs. {producto.precioUnitarioDesde}
+            </p>
           )}
         </div>
       </div>
