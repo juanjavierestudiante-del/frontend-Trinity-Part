@@ -1,28 +1,30 @@
 import { expect, test } from 'playwright/test';
 
+const API = 'http://localhost:3000';
+
 const categorias = [
   { idCategoria: 1, nombre: 'Globos', slug: 'globos', imagenUrl: null, subcategorias: [] },
   { idCategoria: 2, nombre: 'Cotillón', slug: 'cotillon', imagenUrl: null, subcategorias: [] },
 ];
 
 const productos = {
-  items: [
+  data: [
     {
       idProducto: 1,
       nombre: 'Producto destacado',
       slug: 'producto-destacado',
       descripcionCorta: 'Producto para fixture de Home.',
+      destacado: true,
+      rating: null,
+      categoria: categorias[0],
       imagenes: [],
-      variantes: [],
-      precioDesde: '12.00',
-      tieneVariacionPrecio: false,
-      estado: 'Activo',
+      presentaciones: [
+        { idPresentacion: 1, nombre: 'Unidad', unidadesReferencia: 1, salto: 1, minimo: 1, principal: true, orden: 1 },
+      ],
+      precioUnitarioDesde: '12.00',
     },
   ],
-  total: 1,
-  page: 1,
-  limit: 20,
-  totalPages: 1,
+  meta: { page: 1, limit: 50, total: 1 },
 };
 
 test('Home reserva skeletons y resuelve categorías y destacados de forma independiente', async ({ page }) => {
@@ -36,16 +38,16 @@ test('Home reserva skeletons y resuelve categorías y destacados de forma indepe
   const categoriasIniciadas = new Promise<void>((resolve) => { categoriasSolicitadas = resolve; });
   const productosIniciados = new Promise<void>((resolve) => { productosSolicitados = resolve; });
 
-  await page.route('**/api/**', async (route) => {
+  await page.route(`${API}/**`, async (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
 
-    if (path.endsWith('/auth/me')) return route.fulfill({ status: 401, json: { error: 'Sin sesión' } });
+    if (path.endsWith('/auth/refresh')) return route.fulfill({ status: 401, json: { message: 'Sin sesión' } });
     if (path.endsWith('/carrito/count')) return route.fulfill({ json: { items: 0 } });
     if (path.endsWith('/categorias')) {
       categoriasSolicitadas();
       await categoriasPendientes;
-      return route.fulfill({ json: categorias });
+      return route.fulfill({ json: { data: categorias } });
     }
     if (path.endsWith('/productos') && request.method() === 'GET') {
       productosSolicitados();
@@ -76,9 +78,8 @@ test('Home reserva skeletons y resuelve categorías y destacados de forma indepe
   await expect(seccionCategorias).toHaveAttribute('aria-busy', 'false');
   await expect(seccionProductos).toHaveAttribute('aria-busy', 'true');
 
-
   liberarProductos();
-  await expect(seccionProductos.getByRole("heading", { name: "Producto destacado", level: 3 })).toBeVisible();
-  await expect(seccionProductos).toHaveAttribute("aria-busy", "false");
+  await expect(seccionProductos.getByRole('heading', { name: 'Producto destacado', level: 3 })).toBeVisible();
+  await expect(seccionProductos).toHaveAttribute('aria-busy', 'false');
   await expect(page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).resolves.toBe(true);
 });
