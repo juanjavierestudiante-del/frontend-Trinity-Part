@@ -4,7 +4,6 @@ import {
   useVariantesPorProducto,
   useCrearVariante,
   useActualizarVariante,
-  useEliminarVariante,
 } from "../../hooks/admin/useVariantes"
 import { useAuthStore } from "../../store/auth.store"
 import type { Variante } from "../../types/catalogo.types"
@@ -34,10 +33,9 @@ export default function VarianteEditor({ idProducto }: Props) {
   const usuario = useAuthStore((state) => state.user)
   const isAdmin = usuario?.rol === 'ADMIN'
   const { data: variantes, isLoading } = useVariantesPorProducto(idProducto)
-  const { mutate: crear, isPending: creando } = useCrearVariante()
+  const { mutate: crear, isPending: creando } = useCrearVariante(idProducto)
   const { mutate: actualizar, isPending: actualizando } =
     useActualizarVariante(idProducto)
-  const { mutate: eliminar } = useEliminarVariante(idProducto)
 
   const [formAbierto, setFormAbierto] = useState<"nuevo" | number | null>(null)
 
@@ -139,10 +137,9 @@ export default function VarianteEditor({ idProducto }: Props) {
                     aria-label={`Eliminar variante ${variante.sku}`}
                     className="min-h-11 min-w-11 sm:h-8 sm:w-8 sm:min-h-0 sm:min-w-0"
                     onClick={() => {
-                      if (confirm(`¿Eliminar variante ${variante.sku}?`))
-                        eliminar(variante.idVariante)
+                      alert(`Gestión de variantes en NestJS: usa el cambio de estado en lugar de eliminación física.`);
                     }}
-                    title="Eliminar"
+                    title="Eliminar deshabilitado"
                   >
                     <HiTrash className="w-3 h-3" />
                   </Button>
@@ -161,12 +158,12 @@ export default function VarianteEditor({ idProducto }: Props) {
               <div className="mt-3">
                 <VarianteForm
                   idProducto={idProducto}
-                  inicial={variante}
+                  inicial={{ ...variante, idListaPrecio: variante.idListaPrecio ?? undefined }}
                   guardando={actualizando}
                   onCancelar={() => setFormAbierto(null)}
                   onGuardar={(data) => {
                     actualizar(
-                      { id: variante.idVariante, body: data },
+                      { idVariante: variante.idVariante, body: data },
                       { onSuccess: () => setFormAbierto(null) },
                     )
                   }}

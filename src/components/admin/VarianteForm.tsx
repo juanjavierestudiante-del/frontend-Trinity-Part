@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useMarcas, useUnidades } from '../../hooks/admin/useAuxiliares'
+import { useMarcas } from '../../hooks/admin/useAuxiliares'
 import type { VarianteBody } from '../../services/admin/variante.api'
 import Button from '../ui/Button/Button'
 import Input from '../ui/Input/Input'
@@ -15,21 +15,21 @@ interface Props {
   guardando: boolean
 }
 
-const formVacio = (idProducto: number): VarianteBody => ({
-  idProducto,
-  sku: '',
-  cantidadContenido: 1,
-  estado: 'Activo',
+const formVacio = (): VarianteBody => ({
+  codigoBarras: '',
+  peso: '',
+  idMarca: null,
+  idListaPrecio: undefined,
+  idValor: null,
 })
 
 export default function VarianteForm({
-  idProducto, inicial, onGuardar, onCancelar, guardando
+  inicial, onGuardar, onCancelar, guardando
 }: Props) {
   const { data: marcas } = useMarcas()
-  const { data: unidades } = useUnidades()
 
   const [form, setForm] = useState<VarianteBody>(
-    inicial ? { ...formVacio(idProducto), ...inicial } : formVacio(idProducto)
+    inicial ? { ...formVacio(), ...inicial } : formVacio()
   )
 
   const set = <K extends keyof VarianteBody>(campo: K, valor: VarianteBody[K]) =>
@@ -43,18 +43,6 @@ export default function VarianteForm({
   return (
     <Card as="form" onSubmit={handleSubmit} variant="admin" padding="md" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <div>
-        <Label className="block mb-1 text-base !text-primary-light" dark>SKU</Label>
-        <Input
-          sizing="sm"
-          value={form.sku}
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) => set('sku', e.target.value )}
-          placeholder="GLB-LAT-ROJ-50"
-          required
-          dark
-        />
-      </div>
-
-      <div>
         <Label className="block mb-1 text-base !text-primary-light" dark>Código de barras</Label>
         <Input
           sizing="sm"
@@ -65,8 +53,19 @@ export default function VarianteForm({
         />
       </div>
 
+      <div>
+        <Label className="block mb-1 text-base !text-primary-light" dark>Peso</Label>
+        <Input
+          sizing="sm"
+          value={form.peso || ''}
+          onChange={(e: React.ChangeEvent<HTMLInputElement>) => set('peso', e.target.value)}
+          placeholder="ej: 1.25"
+          dark
+        />
+      </div>
+
       <div className="col-span-2 rounded-lg border border-primary/20 bg-primary/10 px-3 py-2 text-sm text-gray-200">
-        Los precios se administran desde <span className="font-semibold text-primary-light">Precios por cantidad</span>.
+        Los precios y listas se administran desde <span className="font-semibold text-primary-light">Precios por cantidad</span> y el SKU se genera automáticamente.
       </div>
 
       <div>
@@ -81,48 +80,6 @@ export default function VarianteForm({
           {marcas?.map((m) => (
             <option key={m.idMarca} value={m.idMarca}>{m.nombre}</option>
           ))}
-        </Select>
-      </div>
-
-      <div>
-        <Label className="block mb-1 text-base !text-primary-light" dark>Unidad</Label>
-        <Select
-          sizing="sm"
-          value={form.idUnidad || ''}
-          onChange={(e: React.ChangeEvent<HTMLSelectElement>) => set('idUnidad', e.target.value ? Number(e.target.value) : undefined)}
-          dark
-        >
-          <option value="">Sin unidad</option>
-          {unidades?.map((u) => (
-            <option key={u.idUnidad} value={u.idUnidad}>
-              {u.nombre} ({u.abreviatura})
-            </option>
-          ))}
-        </Select>
-      </div>
-
-      <div>
-        <Label className="block mb-1 text-base !text-primary-light" dark>Cantidad contenido</Label>
-        <Input
-          sizing="sm"
-          type="number"
-          value={form.cantidadContenido}
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) => set('cantidadContenido', Number(e.target.value))}
-          placeholder="ej: 50"
-          dark
-        />
-      </div>
-
-      <div>
-        <Label className="block mb-1 text-base !text-primary-light" dark>Estado</Label>
-        <Select
-          sizing="sm"
-          value={form.estado}
-          onChange={(e: React.ChangeEvent<HTMLSelectElement>) => set('estado', e.target.value as 'Activo' | 'Inactivo')}
-          dark
-        >
-          <option value="Activo">Activo</option>
-          <option value="Inactivo">Inactivo</option>
         </Select>
       </div>
 
