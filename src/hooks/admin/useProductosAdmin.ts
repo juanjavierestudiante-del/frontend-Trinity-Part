@@ -4,7 +4,9 @@ import {
   getProductoAdmin,
   crearProducto,
   actualizarProducto,
-  eliminarProducto,
+  cambiarEstadoProducto,
+  type ProductoAdminBody,
+  type CambiarEstadoProductoBody,
 } from '../../services/admin/producto.api';
 
 export const useProductosAdmin = () =>
@@ -28,7 +30,7 @@ export const useCrearProducto = () => {
 export const useActualizarProducto = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, body }: { id: number; body: Parameters<typeof actualizarProducto>[1] }) => actualizarProducto(id, body),
+    mutationFn: ({ id, body }: { id: number; body: Partial<ProductoAdminBody> }) => actualizarProducto(id, body),
     onSuccess: (_data, variables) => {
       qc.invalidateQueries({ queryKey: ['admin', 'productos'] });
       qc.invalidateQueries({ queryKey: ['admin', 'producto', variables.id] });
@@ -36,11 +38,13 @@ export const useActualizarProducto = () => {
   });
 };
 
-export const useEliminarProducto = () => {
+export const useCambiarEstadoProducto = (idProducto: number) => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: eliminarProducto,
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'productos'] }),
+    mutationFn: (body: CambiarEstadoProductoBody) => cambiarEstadoProducto(idProducto, body),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin', 'productos'] });
+      qc.invalidateQueries({ queryKey: ['admin', 'producto', idProducto] });
+    },
   });
 };
-

@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
-import { HiPlus, HiPencil, HiTrash } from 'react-icons/hi'
-import { useProductosAdmin, useEliminarProducto } from '../../hooks/admin/useProductosAdmin'
+import { HiPlus, HiPencil } from 'react-icons/hi'
+import { useProductosAdmin, useCambiarEstadoProducto } from '../../hooks/admin/useProductosAdmin'
 import { useAuthStore } from '../../store/auth.store'
 import Table from '../../components/ui/Table/Table'
 import TableHead from '../../components/ui/Table/TableHead'
@@ -23,12 +23,10 @@ export default function ProductosPage() {
   const navigate = useNavigate()
   const usuario = useAuthStore((state) => state.user)
   const isAdmin = usuario?.rol === 'ADMIN'
-  const { data: productos, isLoading, isError } = useProductosAdmin()
-  const { mutate: eliminar } = useEliminarProducto()
-
-  const handleEliminar = (id: number, nombre: string) => {
-    if (confirm(`¿Eliminar "${nombre}"?`)) eliminar(id)
-  }
+  const { data: productosRes, isLoading, isError } = useProductosAdmin()
+  const productos = productosRes?.data ?? []
+  const { mutate: cambiarEstado } = useCambiarEstadoProducto(0)
+  void cambiarEstado
 
   if (isLoading) return (
     <div className="flex items-center justify-center h-64">
@@ -92,19 +90,6 @@ export default function ProductosPage() {
                   >
                     <span className="hidden sm:inline">Editar</span>
                   </Button>
-                  {isAdmin && (
-                    <Button
-                      size="icon"
-                      variant="danger"
-                      icon={HiTrash}
-                      aria-label={"Eliminar " + producto.nombre}
-                      className="min-h-11 min-w-11 sm:h-9 sm:w-auto sm:min-h-0 sm:min-w-0 sm:px-3"
-                      onClick={() => handleEliminar(producto.idProducto, producto.nombre)}
-                      title="Eliminar"
-                    >
-                      <span className="hidden sm:inline">Eliminar</span>
-                    </Button>
-                  )}
                 </div>
               </TableCell>
             </TableRow>

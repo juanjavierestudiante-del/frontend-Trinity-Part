@@ -10,7 +10,7 @@ export default function DashboardPage() {
   const { data: inventario } = useInventario()
   const { data: alertas } = useAlertasInventario()
 
-  const productosActivos = productos?.filter((p) => p.estado === 'Activo').length ?? null
+  const productosActivos = productos?.data?.filter((p) => p.estado === 'Activo').length ?? null
   const variantesEnStock = inventario?.items.filter((f) => f.stockActual > 0).length ?? null
   const bajoStock = alertas?.length ?? null
 

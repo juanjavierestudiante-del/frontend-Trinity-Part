@@ -1,34 +1,33 @@
-// Peticiones CRUD de variantes para el admin.
-
 import adminApi from '../axios.admin';
 
 export interface VarianteBody {
-  idProducto: number;
-  idMarca?: number;
-  idUnidad?: number;
-  cantidadContenido?: number;
-  sku: string;
-  codigoBarras?: string;
-  peso?: number;
-  estado?: 'Activo' | 'Inactivo';
+  idValor?: number | null;
+  idListaPrecio?: number;
+  idMarca?: number | null;
+  codigoBarras?: string | null;
+  peso?: string | null;
+}
+
+export interface CambiarEstadoVarianteBody {
+  estado: 'Activo' | 'Inactivo';
 }
 
 export const getVariantesPorProducto = async (idProducto: number) => {
-  const { data } = await adminApi.get(`/admin/variantes/producto/${idProducto}`);
-  return data;
+  const { data } = await adminApi.get(`/admin/productos/${idProducto}/variantes`);
+  return data.data;
 };
 
-export const crearVariante = async (body: VarianteBody) => {
-  const { data } = await adminApi.post('/admin/variantes', body);
-  return data;
+export const crearVariante = async (idProducto: number, body: VarianteBody) => {
+  const { data } = await adminApi.post(`/admin/productos/${idProducto}/variantes`, body);
+  return data.data;
 };
 
-export const actualizarVariante = async (id: number, body: Partial<VarianteBody>) => {
-  const { data } = await adminApi.put(`/admin/variantes/${id}`, body);
-  return data;
+export const actualizarVariante = async (idProducto: number, idVariante: number, body: Partial<VarianteBody>) => {
+  const { data } = await adminApi.patch(`/admin/productos/${idProducto}/variantes/${idVariante}`, body);
+  return data.data;
 };
 
-export const eliminarVariante = async (id: number): Promise<void> => {
-  await adminApi.delete(`/admin/variantes/${id}`);
+export const cambiarEstadoVariante = async (idProducto: number, idVariante: number, body: CambiarEstadoVarianteBody) => {
+  const { data } = await adminApi.patch(`/admin/productos/${idProducto}/variantes/${idVariante}/estado`, body);
+  return data.data;
 };
-

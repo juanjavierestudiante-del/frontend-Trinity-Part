@@ -5,37 +5,45 @@ export interface ProductoAdminBody {
   idCategoria: number;
   idAtributoPrincipal?: number | null;
   nombre: string;
-  descripcionCorta?: string;
-  descripcion?: string;
+  descripcionCorta?: string | null;
+  descripcion?: string | null;
   destacado?: boolean;
-  estado?: string;
-  rating?: number;
+  metaTitulo?: string | null;
+  metaDescripcion?: string | null;
 }
 
-export const getProductosAdmin = async (): Promise<Producto[]> => {
+export interface CambiarEstadoProductoBody {
+  estado: 'Borrador' | 'Activo' | 'Inactivo' | 'Descontinuado';
+  motivo?: string | null;
+}
+
+export const getProductosAdmin = async (): Promise<{ data: Producto[]; meta: { page: number; limit: number; total: number } }> => {
   const { data } = await adminApi.get('/admin/productos');
   return data;
 };
 
 export const getProductoAdmin = async (id: number): Promise<Producto> => {
   const { data } = await adminApi.get(`/admin/productos/${id}`);
-  return data;
+  return data.data;
 };
 
 export const crearProducto = async (body: ProductoAdminBody): Promise<Producto> => {
   const { data } = await adminApi.post('/admin/productos', body);
-  return data;
+  return data.data;
 };
 
 export const actualizarProducto = async (
   id: number,
   body: Partial<ProductoAdminBody>
 ): Promise<Producto> => {
-  const { data } = await adminApi.put(`/admin/productos/${id}`, body);
-  return data;
+  const { data } = await adminApi.patch(`/admin/productos/${id}`, body);
+  return data.data;
 };
 
-export const eliminarProducto = async (id: number): Promise<void> => {
-  await adminApi.delete(`/admin/productos/${id}`);
+export const cambiarEstadoProducto = async (
+  id: number,
+  body: CambiarEstadoProductoBody
+): Promise<Producto> => {
+  const { data } = await adminApi.patch(`/admin/productos/${id}/estado`, body);
+  return data.data;
 };
-

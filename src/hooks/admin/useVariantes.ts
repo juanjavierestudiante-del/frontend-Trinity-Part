@@ -3,8 +3,9 @@ import {
   getVariantesPorProducto,
   crearVariante,
   actualizarVariante,
-  eliminarVariante,
+  cambiarEstadoVariante,
   type VarianteBody,
+  type CambiarEstadoVarianteBody,
 } from '../../services/admin/variante.api';
 
 export const useVariantesPorProducto = (idProducto: number) =>
@@ -14,31 +15,31 @@ export const useVariantesPorProducto = (idProducto: number) =>
     enabled: !!idProducto,
   });
 
-export const useCrearVariante = () => {
+export const useCrearVariante = (idProducto: number) => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: crearVariante,
-    onSuccess: (_, vars) =>
-      qc.invalidateQueries({ queryKey: ['admin', 'variantes', vars.idProducto] }),
+    mutationFn: (body: VarianteBody) => crearVariante(idProducto, body),
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: ['admin', 'variantes', idProducto] }),
   });
 };
 
 export const useActualizarVariante = (idProducto: number) => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, body }: { id: number; body: Partial<VarianteBody> }) =>
-      actualizarVariante(id, body),
+    mutationFn: ({ idVariante, body }: { idVariante: number; body: Partial<VarianteBody> }) =>
+      actualizarVariante(idProducto, idVariante, body),
     onSuccess: () =>
       qc.invalidateQueries({ queryKey: ['admin', 'variantes', idProducto] }),
   });
 };
 
-export const useEliminarVariante = (idProducto: number) => {
+export const useCambiarEstadoVariante = (idProducto: number) => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: eliminarVariante,
+    mutationFn: ({ idVariante, body }: { idVariante: number; body: CambiarEstadoVarianteBody }) =>
+      cambiarEstadoVariante(idProducto, idVariante, body),
     onSuccess: () =>
       qc.invalidateQueries({ queryKey: ['admin', 'variantes', idProducto] }),
   });
 };
-
