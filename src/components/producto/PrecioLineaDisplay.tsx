@@ -31,6 +31,11 @@ export default function PrecioLineaDisplay({
   }
 
   const total = calcularTotalLinea(precio.precioUnitario, cantidad);
+  const referencia = precio.precioReferencia;
+  const mostrarReferencia =
+    referencia != null &&
+    presentacion != null &&
+    Number(referencia) !== Number(precio.precioUnitario);
 
   if (compacto) {
     return (
@@ -39,9 +44,9 @@ export default function PrecioLineaDisplay({
           {formatearBs(precio.precioUnitario)}
         </p>
         <p className="text-xs font-medium text-muted">por unidad</p>
-        {precio.precioReferencia != null && presentacion ? (
+        {mostrarReferencia && referencia != null && presentacion ? (
           <p className="text-sm font-semibold text-ink">
-            {formatearBs(precio.precioReferencia)} por {presentacion.nombre}
+            {formatearBs(referencia)} por {presentacion.nombre}
           </p>
         ) : null}
         {total != null ? (
@@ -62,9 +67,9 @@ export default function PrecioLineaDisplay({
           </p>
           <span className="pb-0.5 text-sm font-medium text-muted">por unidad</span>
         </div>
-        {precio.precioReferencia != null && presentacion ? (
+        {mostrarReferencia && referencia != null && presentacion ? (
           <p className="text-sm font-semibold text-ink">
-            {formatearBs(precio.precioReferencia)} por {presentacion.nombre}
+            {formatearBs(referencia)} por {presentacion.nombre}
             {presentacion.unidadesReferencia > 1
               ? ` (${presentacion.unidadesReferencia} unidades)`
               : ''}

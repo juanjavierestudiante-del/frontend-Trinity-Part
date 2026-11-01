@@ -6,7 +6,6 @@ import publicApi from '../axios';
 import type {
   Categoria,
   PaginaProductosPublicos,
-  Producto,
   ProductoPublicoDetalle,
 } from '../../types/catalogo.types';
 
@@ -44,34 +43,4 @@ export const getProductoPublicoPorSlug = async (
 ): Promise<ProductoPublicoDetalle> => {
   const { data } = await publicApi.get(`/productos/${slug}`);
   return data?.data ?? data;
-};
-
-// GET /api/productos/:slug
-// Trae UN producto completo con todas sus variantes, atributos, imágenes y stock
-export const getProductoPorSlug = async (slug: string): Promise<Producto> => {
-  const { data } = await publicApi.get(`/productos/${slug}`);
-  return data;
-};
-
-export interface PrecioProductoPreview {
-  lineas: Array<{
-    idVariante: number;
-    cantidad: number;
-    idListaPrecioEfectiva: number;
-    cantidadMinimaAplicada: number;
-    precioPorPresentacion: string;
-    subtotal: string;
-  }>;
-  total: string;
-}
-
-export const previsualizarPrecioProducto = async (
-  idProducto: number,
-  idVariante: number,
-  cantidad: number
-): Promise<PrecioProductoPreview> => {
-  const { data } = await publicApi.post(`/productos/${idProducto}/precio`, {
-    lineas: [{ idVariante, cantidad }],
-  });
-  return data;
 };

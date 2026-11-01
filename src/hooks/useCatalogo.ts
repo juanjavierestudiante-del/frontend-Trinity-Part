@@ -5,11 +5,11 @@
 import { useQuery } from '@tanstack/react-query';
 import {
   getCategorias,
-  getProductoPorSlug,
+  getProductoPublicoPorSlug,
   getProductosPublicos,
-  previsualizarPrecioProducto,
   type FiltrosProductosPublicos,
 } from '../services/public/catalogo.api';
+import type { ProductoPublicoDetalle } from '../types/catalogo.types';
 
 // ─── Categorías ───────────────────────────────────────────────────────────────
 
@@ -42,19 +42,10 @@ export const useProductos = (filtros?: FiltrosProductosPublicos) => {
 // ─── Detalle de producto ──────────────────────────────────────────────────────
 
 export const useProducto = (slug: string) => {
-  return useQuery({
+  return useQuery<ProductoPublicoDetalle>({
     queryKey: ['producto', slug],   // caché por slug — cada producto tiene su propia entrada
-    queryFn: () => getProductoPorSlug(slug),
+    queryFn: () => getProductoPublicoPorSlug(slug),
     enabled: !!slug,                // solo hace la petición si hay slug
     staleTime: 1000 * 60 * 5,     // frescos por 5 minutos (el detalle cambia poco)
-  });
-};
-
-export const usePrecioProducto = (idProducto?: number, idVariante?: number, cantidad?: number) => {
-  return useQuery({
-    queryKey: ['precio-producto', idProducto, idVariante, cantidad],
-    queryFn: () => previsualizarPrecioProducto(idProducto!, idVariante!, cantidad!),
-    enabled: Boolean(idProducto && idVariante && cantidad && cantidad > 0),
-    staleTime: 15_000,
   });
 };

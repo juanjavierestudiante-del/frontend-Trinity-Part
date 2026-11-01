@@ -62,7 +62,7 @@ export default function SelectorCantidad({
 
   return (
     <div>
-      <label htmlFor={inputId} className="text-sm font-bold text-ink">
+      <label htmlFor={inputId} className="block text-sm font-bold text-ink">
         Cantidad (unidades físicas)
       </label>
       <div className="mt-2 inline-flex max-w-full items-center rounded-md border border-white/50 bg-white/30 p-1 shadow-sm">

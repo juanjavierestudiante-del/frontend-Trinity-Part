@@ -31,6 +31,11 @@ export default function SelectorColor({
         {variantes.map((variante) => {
           const activa = variante.idVariante === seleccionada?.idVariante;
           const sinStock = variante.stockActual < Math.max(1, minimoRequerido);
+          const estado = variante.stockActual === 0
+            ? 'Agotado'
+            : sinStock
+              ? 'Stock insuficiente'
+              : null;
           const nombre = variante.valor?.valor ?? 'Presentación única';
 
           return (
@@ -39,10 +44,9 @@ export default function SelectorColor({
               type="button"
               role="radio"
               aria-checked={activa}
-              aria-label={`${nombre}${sinStock ? ' (agotado)' : ''}`}
+              aria-label={`${nombre}${estado ? ` (${estado})` : ''}`}
               onClick={() => onSeleccionar(variante)}
-              disabled={sinStock}
-              className={`inline-flex min-h-11 max-w-full items-center gap-2 rounded-full border px-3 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${
+              className={`inline-flex min-h-11 max-w-full items-center gap-2 rounded-full border px-3 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${
                 activa
                   ? 'border-primary bg-primary text-white shadow-brand'
                   : 'border-white/60 bg-white/45 text-ink hover:border-primary/40 hover:bg-white/70'
@@ -58,7 +62,11 @@ export default function SelectorColor({
                 />
               ) : null}
               <span className="min-w-0 break-words text-left">{nombre}</span>
-              {sinStock ? <span className="text-xs font-bold">Agotado</span> : null}
+              {estado ? (
+                <span className={`text-xs font-bold ${activa ? 'text-white/80' : 'text-red-700'}`}>
+                  {estado}
+                </span>
+              ) : null}
             </button>
           );
         })}

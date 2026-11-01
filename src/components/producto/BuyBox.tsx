@@ -1,0 +1,189 @@
+import { useEffect, useState } from 'react';
+import { ChevronDown, ShoppingCart } from 'lucide-react';
+import type {
+  ListaPrecioProductoPublica,
+  PrecioPresentacionPublica,
+  PresentacionProductoPublica,
+  ProductoPublicoDetalle,
+  VarianteProductoPublica,
+} from '../../types/catalogo.types';
+import Button from '../ui/Button/Button';
+import Card from '../ui/Card/Card';
+import PrecioLineaDisplay from './PrecioLineaDisplay';
+import SelectorCantidad from './SelectorCantidad';
+import SelectorColor from './SelectorColor';
+import SelectorPresentacion from './SelectorPresentacion';
+
+interface ResumenProductoProps {
+  producto: ProductoPublicoDetalle;
+  variante: VarianteProductoPublica | null;
+  presentacion: PresentacionProductoPublica | null;
+  precio: PrecioPresentacionPublica | null;
+  cantidad: number;
+  compacto?: boolean;
+  mostrarTitulo?: boolean;
+}
+
+export function ResumenProducto({
+  producto,
+  variante,
+  presentacion,
+  precio,
+  cantidad,
+  compacto = false,
+  mostrarTitulo = true,
+}: ResumenProductoProps) {
+  return (
+    <div className={compacto ? 'flex flex-col gap-3' : 'space-y-3'}>
+      {mostrarTitulo ? (
+        <div>
+          <p className="mb-2 hidden text-xs font-bold uppercase tracking-[0.22em] text-primary-dark lg:block">
+            Producto
+          </p>
+          <h1 className={`font-black leading-tight text-ink ${compacto ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-4xl'}`}>
+            {producto.nombre}
+          </h1>
+          {!compacto && producto.descripcionCorta ? (
+            <p className="mt-2 text-sm leading-relaxed text-muted sm:mt-3 sm:text-base">
+              {producto.descripcionCorta}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+      <p className="text-sm font-medium text-ink">
+        {variante?.valor ? `Color: ${variante.valor.valor}` : 'Presentación única'}
+        {presentacion ? ` · ${presentacion.nombre}` : ''}
+      </p>
+      <PrecioLineaDisplay
+        precio={precio}
+        presentacion={presentacion}
+        cantidad={cantidad}
+        compacto={compacto}
+      />
+    </div>
+  );
+}
+
+interface BuyBoxProps {
+  producto: ProductoPublicoDetalle;
+  variante: VarianteProductoPublica | null;
+  lista: ListaPrecioProductoPublica | null;
+  presentacion: PresentacionProductoPublica | null;
+  precio: PrecioPresentacionPublica | null;
+  cantidad: number;
+  stock: number;
+  maximo: number;
+  etiquetaCompra: string;
+  compraDeshabilitada: boolean;
+  motivoCompra: string;
+  onSeleccionarVariante: (variante: VarianteProductoPublica) => void;
+  onSeleccionarPresentacion: (presentacion: PresentacionProductoPublica) => void;
+  onCantidadChange: (cantidad: number) => void;
+  ctaMovilRef: (elemento: HTMLDivElement | null) => void;
+}
+
+export default function BuyBox({
+  producto,
+  variante,
+  lista,
+  presentacion,
+  precio,
+  cantidad,
+  stock,
+  maximo,
+  etiquetaCompra,
+  compraDeshabilitada,
+  motivoCompra,
+  onSeleccionarVariante,
+  onSeleccionarPresentacion,
+  onCantidadChange,
+  ctaMovilRef,
+}: BuyBoxProps) {
+  const [esTelefono, setEsTelefono] = useState(() => window.matchMedia('(max-width: 767px)').matches);
+
+  useEffect(() => {
+    const consulta = window.matchMedia('(max-width: 767px)');
+    const actualizar = () => setEsTelefono(consulta.matches);
+    consulta.addEventListener('change', actualizar);
+    return () => consulta.removeEventListener('change', actualizar);
+  }, []);
+
+  const opciones = (
+    <div className="space-y-4">
+      <SelectorColor
+        variantes={producto.variantes}
+        seleccionada={variante}
+        onSeleccionar={onSeleccionarVariante}
+        minimoRequerido={presentacion?.minimo ?? 1}
+      />
+      <SelectorPresentacion
+        presentaciones={producto.presentaciones}
+        seleccionada={presentacion}
+        lista={lista}
+        onSeleccionar={onSeleccionarPresentacion}
+      />
+      <SelectorCantidad
+        cantidad={cantidad}
+        minimo={presentacion?.minimo ?? 1}
+        salto={presentacion?.salto ?? 1}
+        maximo={maximo}
+        onChange={onCantidadChange}
+        disabled={!precio?.disponible}
+      />
+      <div className="space-y-0.5 text-xs text-muted">
+        <p>Stock de este color: {stock} unidades</p>
+        <p>Máximo comprable: {maximo} unidades</p>
+        {lista ? <p>Lista de precios: {lista.nombre}</p> : null}
+      </div>
+    </div>
+  );
+
+  const cta = (
+    <div ref={ctaMovilRef} className="space-y-1.5">
+      <Button
+        variant="primary"
+        size="lg"
+        className="!h-auto min-h-12 w-full !whitespace-normal py-2 leading-tight shadow-brand-lg"
+        disabled={compraDeshabilitada}
+        icon={ShoppingCart}
+      >
+        {etiquetaCompra}
+      </Button>
+      {!motivoCompra ? (
+        <p className="text-center text-xs text-muted">Estamos preparando la compra en línea.</p>
+      ) : null}
+    </div>
+  );
+
+  return (
+    <Card variant="highlight" accent="brand" padding="md" className="overflow-hidden sm:p-4">
+      <div className="hidden space-y-4 lg:block">
+        <ResumenProducto
+          producto={producto}
+          variante={variante}
+          presentacion={presentacion}
+          precio={precio}
+          cantidad={cantidad}
+        />
+        <div className="space-y-4 border-t border-white/45 pt-4">{opciones}</div>
+        {cta}
+      </div>
+
+      <div className="space-y-3 lg:hidden">
+        {esTelefono ? cta : null}
+        <details className="group border-y border-white/55" data-mobile-options>
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-3 text-sm font-bold text-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset">
+            <span className="min-w-0 truncate">
+              Opciones
+              {variante?.valor ? ` · ${variante.valor.valor}` : ''}
+              {presentacion ? ` · ${presentacion.nombre}` : ''}
+            </span>
+            <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
+          </summary>
+          <div className="pb-4">{opciones}</div>
+        </details>
+        {!esTelefono ? cta : null}
+      </div>
+    </Card>
+  );
+}
