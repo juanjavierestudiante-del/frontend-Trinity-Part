@@ -4,7 +4,7 @@
 
 SPA pública + panel de administración para la tienda Trinity Party. Sirve catálogo, producto individual, carrito, checkout, historial y admin de productos/categorías/inventario/pedidos.
 
-Revisado el 2026-09-07 contra código local, incluidos cambios sin commit.
+Revisado el 2026-10-31 contra código local, incluidos cambios sin commit.
 
 ## Stack
 
@@ -12,9 +12,9 @@ Revisado el 2026-09-07 contra código local, incluidos cambios sin commit.
 - Vite 8 (config minimal, sin proxy ni path aliases)
 - Tailwind CSS 3 (colores custom: primary purple, secondary pink)
 - TanStack React Query 5 (retry: 1, refetchOnWindowFocus: false)
-- Zustand (solo auth admin)
+- Zustand (sesión única para tienda y admin)
 - React Router DOM v7 (BrowserRouter)
-- Axios (dos instancias separadas)
+- Axios (`publicApi` y `adminApi`)
 
 ## Estructura
 
@@ -25,11 +25,11 @@ src/
 │   ├── catalogo/      # Catálogo público (.tsx)
 │   ├── home/          # Secciones homepage (.jsx/.tsx)
 │   ├── layout/        # Navbar, Footer, Container (.jsx)
-│   ├── producto/      # Detalle producto (.jsx/.tsx)
+│   ├── producto/      # Detalle producto (.tsx; galería aún .jsx)
 │   ├── seo/           # Seo.tsx (title/meta/JSON-LD por ruta)
 │   ├── tienda/        # Carrito (.jsx)
 │   └── ui/            # Componentes reutilizables (Alert, Button, Card, Modal, Table, etc.)
-├── data/              # products.js (LEGACY/NO USADO — dataset hardcodeado sin importar)
+├── config/            # features.ts (flags de funcionalidad)
 ├── hooks/
 │   ├── useCatalogo.ts           # Queries catálogo público
 │   ├── useCarrito.ts            # Carrito, contador y mutaciones React Query
@@ -40,8 +40,9 @@ src/
 │   ├── axios.admin.ts # Reexport del mismo cliente para servicios admin
 │   ├── admin/         # Servicios admin (auth, productos, categorías, variantes, imágenes, inventario, pedidos)
 │   └── public/        # Servicios públicos (catálogo, carrito/pedidos, auth)
-├── store/             # Zustand auth store (admin)
-└── types/             # catalogo.types.ts
+├── store/             # Zustand auth store (tienda y admin)
+├── types/             # catalogo.types.ts, api.types.ts
+└── utils/             # dinero.ts (Decimal), apiError.ts, cloudinary.ts, pedidos.ts
 ```
 
 ## Variables de entorno
@@ -49,16 +50,19 @@ src/
 | Variable | Uso | Descripción |
 |----------|-----|-------------|
 | `VITE_API_URL` | `services/axios.ts`, `services/axios.admin.ts` | URL base del backend API NestJS, **sin** prefijo `/api` (ej. `http://localhost:3000`) |
+| `VITE_FEATURE_CARRITO` | `config/features.ts` | `'true'` habilita `/carrito` y `/checkout`; en cualquier otro valor se muestran `EmptyFeature`. |
+| `VITE_FEATURE_CATALOGO` | `config/features.ts` | `'true'` habilita `/catalogo`, `/categoria/:slug` y la sección de destacados de la Home. |
+| `VITE_FEATURE_COMPRA_PUBLICA` | `config/features.ts` | `'true'` habilita el CTA de compra del PDP; en `false` el botón muestra "Compra disponible próximamente" y queda deshabilitado (los selectores y el precio siguen visibles). |
 
-`.env.example` documenta las variables esperadas. El origen del frontend en dev es siempre `http://localhost:5173`.
+`.env.example` documenta las variables esperadas. Los flags se comparan contra el literal `'true'`; ausente o cualquier otro valor equivale a `false`. El origen del frontend en dev es siempre `http://localhost:5173`.
 
 ## Autenticación
 
 ### Sesión (Zustand + JWT Bearer + refresh cookie)
 - `auth.store.ts` gestiona `user`, `accessToken` (solo en memoria, sin persistencia) e `isLoading` para todos los roles.
 - Access token JWT (15 min) se envía en `Authorization: Bearer` vía interceptor de request en `services/axios.ts`.
-- Refresh token: cookie httpOnly `refresh_token` (path `/auth`); el frontend **no la lee**. Solo se usa `withCredentials` en llamadas a `/auth/*`.
-- `App.tsx` llama a `POST /auth/refresh` al arrancar para restaurar sesión; no se lee cookie ni localStorage.
+- Refresh token: cookie httpOnly `refresh_token` (path `/auth`); el frontend **no la lee**. Las instancias usan `withCredentials`, pero el navegador solo adjunta la cookie en rutas `/auth/*`.
+- `useAuthStore.initialize()` (invocado desde `App.tsx`) llama a `POST /auth/refresh` al arrancar para restaurar sesión; no se lee cookie ni localStorage.
 - Un 401 fuera de `/auth/*` intenta **un** refresh y reintenta la petición original; si el refresh falla, se limpia la sesión. Login/refresh no disparan otro refresh.
 - Login y logout actualizan el único store; no hay redirección global por 401.
 
@@ -90,6 +94,33 @@ src/
 **Rutas legacy** (sin AdminLayout) — **YA NO EXISTEN** en `App.tsx`. Todas las rutas admin
 de gestión están dentro de `AdminLayout` + `ProtectedRoute`; login y unauthorized quedan fuera. `App.tsx` no pasa la prop roles al guard. El login admin tampoco filtra rol; los permisos se aplican en API.
 
+## Contrato público del catálogo y producto
+
+Ambos endpoints responden con envoltura `{ data: ... }`; el listado añade `meta`.
+
+### Listado — `GET /productos`
+
+- Filtros: `categoria` (slug), `busqueda` (mínimo 2 caracteres), `page`, `limit` (la Home pide `limit=50`).
+- Respuesta: `{ data: ProductoPublicoListado[], meta: { page, limit, total } }`.
+- `ProductoPublicoListado`: `idProducto`, `slug`, `nombre`, `descripcionCorta`, `destacado`, `rating`, `categoria`, `imagenes`, `presentaciones`, `precioUnitarioDesde`.
+- La UI calcula `totalPages = ceil(meta.total / meta.limit)` y muestra `meta.total` productos; no infiere páginas del largo de `data`.
+
+### Detalle — `GET /productos/:slug`
+
+- Respuesta: `{ data: ProductoPublicoDetalle }`; el service tolera también el objeto sin envoltura.
+- Extiende el listado con `descripcion`, `variantes` y `listasPrecio`.
+
+### Reglas de presentación
+
+- `presentaciones` define `minimo`, `salto` y `unidadesReferencia` de cada presentación vendible. La cantidad se normaliza hacia arriba al múltiplo de `salto`, nunca por debajo de `minimo`, y se limita al máximo comprable (`floor(stock / salto) * salto`).
+- `variantes[].valor === null` representa color neutro: se muestra "Presentación única" y no se renderiza el selector de color. La variante inicial es la primera con stock (`obtenerVarianteInicial`).
+- La lista de precios efectiva es la de la variante seleccionada (`idListaPrecio`) si existe; si no, la `esPrincipal`; si no, la primera. La UI muestra "Lista de precios: <nombre>" y el precio de la presentación en esa lista.
+- Las imágenes de la variante reemplazan a las del producto en la galería cuando la variante tiene alguna; si no, se usan las del producto.
+- El total de línea usa `Decimal` y redondea **hacia arriba** a un decimal (`calcularTotalLinea`), con techo de redondeo `0.10` por línea: `1.13 × 6 = 6.78 → 6.80`.
+- `precio.disponible === false` o `precioUnitario === null` bloquea cantidad y CTA con el mensaje "No disponible para este color".
+- El CTA prioriza motivos en este orden: "Elige un color", "Agotado", "No disponible para este color", "Elige una presentación", "Stock insuficiente para esta presentación". Sin motivo, con `VITE_FEATURE_COMPRA_PUBLICA=false` muestra "Compra disponible próximamente"; con el flag activo, "Agregar al carrito".
+- El CTA visible se renderiza una sola vez: el bloque móvil decide entre CTA y `details` según `matchMedia`, y el de escritorio queda oculto por breakpoint. Los e2e fijan el viewport y usan locators acotados (`aside`, regiones) porque ambos bloques comparten DOM.
+
 ## SEO y Accesibilidad (tienda pública)
 
 - **SEO:** `index.html` (meta/OG/Twitter/canonical), `public/robots.txt`, `public/sitemap.xml`
@@ -119,6 +150,7 @@ npm run dev          # Desarrollo (puerto 5173)
 npm run build        # tsc --noEmit && vite build
 npm run lint         # ESLint
 npm run type-check   # tsc --noEmit
+npm run test:e2e     # Playwright (arranca Vite en 127.0.0.1:5175)
 ```
 
 ## Frontend quality gate
@@ -143,7 +175,7 @@ npm run type-check   # tsc --noEmit
 
 ## Fast Refresh y alcance de cambios
 
-- Evitar exportar helpers de lógica pura desde archivos de componentes cuando eso infrinja `react-refresh/only-export-components`. Ubicar los helpers reutilizados en archivos separados apropiados, como `src/components/producto/selectorAtributos.utils.ts`; no moverlos sin necesidad.
+- Evitar exportar helpers de lógica pura desde archivos de componentes cuando eso infrinja `react-refresh/only-export-components`. Ubicar los helpers reutilizados en archivos separados apropiados, como `src/components/producto/seleccionProducto.utils.ts`; no moverlos sin necesidad.
 - Una corrección de lint debe ser mínima, preservar comportamiento y apoyarse en un test focal cuando exista; no convertirla automáticamente en refactor. No alterar UI, API, schema, contratos runtime, pricing, navegación, carrito, inventario o variantes salvo que se detecte un bug real dentro del alcance solicitado.
 
 ## Decisiones de producto que preservar
@@ -163,13 +195,12 @@ npm run type-check   # tsc --noEmit
 
 ## Pendientes
 
-1. Actualizar `tests/e2e/home-loading-skeleton.spec.ts`: intercepta `**/api/**`, pero la API ya no lleva prefijo `/api` (sus fixtures nunca aplican y el spec falla en baseline).
-2. Unificar `CATALOGO_EN_MIGRACION` (hardcodeado en `PaginaCatalogo`) y `VITE_FEATURE_CATALOGO` en un solo flag en la Fase 5.
-3. El menú de categorías no se monta en `/catalogo` mientras `CATALOGO_EN_MIGRACION` sea `true`: decidir si se muestra el árbol de categorías sin productos.
+1. Migrar el resto de specs e2e (`admin-*`, `carrito.optimizations`, `checkout-logistica`, `navbar-auto-hide`, `perfil-profesional`, los tests restantes de `pricing-public`) de `**/api/**` al origen real (`http://localhost:3000/**`) y al contrato público actual. Solo `home-loading-skeleton` y `catalogo-publico` están al día.
+2. Activar `VITE_FEATURE_COMPRA_PUBLICA` cuando carrito y checkout estén listos en producción; hoy el PDP muestra el CTA bloqueado.
+3. Confirmar si el menú de categorías debe seguir duplicado (aside escritorio + `<details>` móvil) en `/catalogo`; hoy ambos se montan pero solo uno es visible por breakpoint.
 
 ## Inconsistencias conocidas
 
-- `data/products.js` es código muerto (dataset legacy, no se importa en ningún lugar).
 - Código mixto JS/TS — la migración no está completa.
 - `App.css` está vacío; estilos en Tailwind e `index.css`.
 - Carrito y contador usan claves distintas; invalidar `[carrito, id]` no alcanza `[carrito, count, id]`. Pendiente de código.
