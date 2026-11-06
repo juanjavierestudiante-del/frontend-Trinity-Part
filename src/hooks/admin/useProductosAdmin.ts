@@ -6,11 +6,15 @@ import {
   actualizarProducto,
   cambiarEstadoProducto,
   type ProductoAdminBody,
+  type ProductosAdminParams,
   type CambiarEstadoProductoBody,
 } from '../../services/admin/producto.api';
 
-export const useProductosAdmin = () =>
-  useQuery({ queryKey: ['admin', 'productos'], queryFn: getProductosAdmin });
+export const useProductosAdmin = (params: ProductosAdminParams = {}) =>
+  useQuery({
+    queryKey: ['admin', 'productos', params],
+    queryFn: () => getProductosAdmin(params),
+  });
 
 export const useProductoAdmin = (id: number) =>
   useQuery({
@@ -38,13 +42,14 @@ export const useActualizarProducto = () => {
   });
 };
 
-export const useCambiarEstadoProducto = (idProducto: number) => {
+export const useCambiarEstadoProducto = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: CambiarEstadoProductoBody) => cambiarEstadoProducto(idProducto, body),
-    onSuccess: () => {
+    mutationFn: ({ idProducto, body }: { idProducto: number; body: CambiarEstadoProductoBody }) =>
+      cambiarEstadoProducto(idProducto, body),
+    onSuccess: (_data, variables) => {
       qc.invalidateQueries({ queryKey: ['admin', 'productos'] });
-      qc.invalidateQueries({ queryKey: ['admin', 'producto', idProducto] });
+      qc.invalidateQueries({ queryKey: ['admin', 'producto', variables.idProducto] });
     },
   });
 };

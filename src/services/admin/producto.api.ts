@@ -1,6 +1,8 @@
 import adminApi from '../axios.admin';
 import type { Producto } from '../../types/catalogo.types';
 
+export type EstadoProductoAdmin = 'Borrador' | 'Activo' | 'Inactivo' | 'Descontinuado';
+
 export interface ProductoAdminBody {
   idCategoria: number;
   idAtributoPrincipal?: number | null;
@@ -13,12 +15,58 @@ export interface ProductoAdminBody {
 }
 
 export interface CambiarEstadoProductoBody {
-  estado: 'Borrador' | 'Activo' | 'Inactivo' | 'Descontinuado';
+  estado: EstadoProductoAdmin;
   motivo?: string | null;
 }
 
-export const getProductosAdmin = async (): Promise<{ data: Producto[]; meta: { page: number; limit: number; total: number } }> => {
-  const { data } = await adminApi.get('/admin/productos');
+export interface ProductosAdminParams {
+  page?: number;
+  limit?: number;
+  idCategoria?: number;
+  estado?: EstadoProductoAdmin;
+  busqueda?: string;
+}
+
+export interface ProductoAdminListadoItem {
+  idProducto: number;
+  idCategoria: number;
+  idAtributoPrincipal: number | null;
+  idListaPrincipal: number | null;
+  nombre: string;
+  slug: string;
+  descripcionCorta: string | null;
+  descripcion: string | null;
+  destacado: boolean;
+  rating: string | null;
+  metaTitulo: string | null;
+  metaDescripcion: string | null;
+  estado: EstadoProductoAdmin;
+  motivoDesactivacion: string | null;
+  idUsuarioDesactivo: number | null;
+  fechaDesactivacion: string | null;
+  fechaRegistro: string;
+  fechaActualizacion: string;
+  fechaPublicacion: string | null;
+  categoria: { idCategoria: number; nombre: string; slug: string };
+  atributoPrincipal: {
+    idAtributo: number;
+    nombre: string;
+    tipo: string;
+    tipoVisualizacion: string;
+  } | null;
+}
+
+export interface ProductoAdminListadoRespuesta {
+  data: ProductoAdminListadoItem[];
+  meta: { page: number; limit: number; total: number };
+}
+
+export const getProductosAdmin = async (
+  params: ProductosAdminParams = {}
+): Promise<ProductoAdminListadoRespuesta> => {
+  const { data } = await adminApi.get<ProductoAdminListadoRespuesta>('/admin/productos', {
+    params,
+  });
   return data;
 };
 
