@@ -21,10 +21,10 @@ const invalidarValores = (qc: ReturnType<typeof useQueryClient>, idAtributo: num
   void qc.invalidateQueries({ queryKey: ['admin', 'atributos-admin', idAtributo, 'valores'] });
 };
 
-export const useAtributosAdmin = (page = 1) =>
+export const useAtributosAdmin = (page = 1, limit = 20) =>
   useQuery({
-    queryKey: ['admin', 'atributos-admin', page],
-    queryFn: () => getAtributosAdmin(page, 20),
+    queryKey: ['admin', 'atributos-admin', page, limit],
+    queryFn: () => getAtributosAdmin(page, limit),
     placeholderData: keepPreviousData,
   });
 

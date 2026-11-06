@@ -105,6 +105,8 @@ export interface Producto {
   categoria: Categoria;
   estado: 'Activo' | 'Inactivo' | 'Borrador' | 'Descontinuado';
   rating:number // agregamos rating
+  metaTitulo?: string | null;
+  metaDescripcion?: string | null;
   precioDesde: string | null;
   tieneVariacionPrecio: boolean;
 }
