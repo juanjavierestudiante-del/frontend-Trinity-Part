@@ -1,11 +1,12 @@
 import { useParams } from 'react-router-dom'
-import { HiInformationCircle, HiPhotograph, HiCube, HiTag, HiShoppingBag, HiCurrencyDollar } from 'react-icons/hi'
+import { HiInformationCircle, HiPhotograph, HiCube, HiTag, HiShoppingBag, HiCurrencyDollar, HiCollection } from 'react-icons/hi'
 import { useProductoAdmin } from '../../hooks/admin/useProductosAdmin'
 import ImagenEditor from '../../components/admin/ImagenEditor'
 import VarianteEditor from '../../components/admin/VarianteEditor'
 import AtributosProductoTab from '../../components/admin/AtributosProductoTab'
 import MarketplaceProductoTab from '../../components/admin/MarketplaceProductoTab'
 import PreciosCantidadEditor from '../../components/admin/PreciosCantidadEditor'
+import PresentacionEditor from '../../components/admin/PresentacionEditor'
 import ProductoFormPage from './ProductoFormPage'
 import Tabs, { TabItem } from '../../components/ui/Tabs/Tabs'
 import Loader from '../../components/ui/Loader/Loader'
@@ -49,6 +50,10 @@ export default function ProductoDetallePage() {
 
         <TabItem title="Precios por cantidad" icon={HiCurrencyDollar}>
           <PreciosCantidadEditor idProducto={producto.idProducto} />
+        </TabItem>
+
+        <TabItem title="Presentaciones" icon={HiCollection}>
+          <PresentacionEditor idProducto={producto.idProducto} />
         </TabItem>
 
         <TabItem title="Atributos" icon={HiTag}>
