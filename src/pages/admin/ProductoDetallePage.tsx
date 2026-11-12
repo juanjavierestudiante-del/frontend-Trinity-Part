@@ -44,7 +44,11 @@ export default function ProductoDetallePage() {
 
         <TabItem title="Variantes" icon={HiCube}>
           <div className="mt-4">
-            <VarianteEditor idProducto={producto.idProducto} />
+            <VarianteEditor
+              idProducto={producto.idProducto}
+              idAtributoPrincipal={producto.idAtributoPrincipal}
+              tipoVisualizacion={producto.atributoPrincipal?.tipoVisualizacion ?? null}
+            />
           </div>
         </TabItem>
 

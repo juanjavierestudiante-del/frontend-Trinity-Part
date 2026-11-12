@@ -1,7 +1,31 @@
 import adminApi from '../axios.admin';
 
-export interface VarianteBody {
-  idValor?: number | null;
+export type EstadoVariante = 'Activo' | 'Inactivo';
+
+export interface VarianteAdmin {
+  idVariante: number;
+  idProducto: number;
+  idValor: number | null;
+  valor: string | null;
+  idListaPrecio: number;
+  listaPrecioNombre: string;
+  idMarca: number | null;
+  marcaNombre: string | null;
+  sku: string;
+  codigoBarras: string | null;
+  peso: string | null;
+  estado: EstadoVariante;
+}
+
+export interface CrearVarianteBody {
+  idValor: number;
+  idListaPrecio?: number;
+  idMarca?: number | null;
+  codigoBarras?: string | null;
+  peso?: string | null;
+}
+
+export interface ActualizarVarianteBody {
   idListaPrecio?: number;
   idMarca?: number | null;
   codigoBarras?: string | null;
@@ -9,25 +33,38 @@ export interface VarianteBody {
 }
 
 export interface CambiarEstadoVarianteBody {
-  estado: 'Activo' | 'Inactivo';
+  estado: EstadoVariante;
 }
 
-export const getVariantesPorProducto = async (idProducto: number) => {
-  const { data } = await adminApi.get(`/admin/productos/${idProducto}/variantes`);
+const base = (idProducto: number) => `/admin/productos/${idProducto}/variantes`;
+
+export const getVariantesAdmin = async (idProducto: number): Promise<VarianteAdmin[]> => {
+  const { data } = await adminApi.get(base(idProducto));
   return data.data;
 };
 
-export const crearVariante = async (idProducto: number, body: VarianteBody) => {
-  const { data } = await adminApi.post(`/admin/productos/${idProducto}/variantes`, body);
+export const crearVariante = async (
+  idProducto: number,
+  body: CrearVarianteBody,
+): Promise<VarianteAdmin> => {
+  const { data } = await adminApi.post(base(idProducto), body);
   return data.data;
 };
 
-export const actualizarVariante = async (idProducto: number, idVariante: number, body: Partial<VarianteBody>) => {
-  const { data } = await adminApi.patch(`/admin/productos/${idProducto}/variantes/${idVariante}`, body);
+export const actualizarVariante = async (
+  idProducto: number,
+  idVariante: number,
+  body: ActualizarVarianteBody,
+): Promise<VarianteAdmin> => {
+  const { data } = await adminApi.patch(`${base(idProducto)}/${idVariante}`, body);
   return data.data;
 };
 
-export const cambiarEstadoVariante = async (idProducto: number, idVariante: number, body: CambiarEstadoVarianteBody) => {
-  const { data } = await adminApi.patch(`/admin/productos/${idProducto}/variantes/${idVariante}/estado`, body);
+export const cambiarEstadoVariante = async (
+  idProducto: number,
+  idVariante: number,
+  body: CambiarEstadoVarianteBody,
+): Promise<VarianteAdmin> => {
+  const { data } = await adminApi.patch(`${base(idProducto)}/${idVariante}/estado`, body);
   return data.data;
 };

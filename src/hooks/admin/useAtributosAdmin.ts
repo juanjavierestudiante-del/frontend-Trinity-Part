@@ -28,10 +28,10 @@ export const useAtributosAdmin = (page = 1, limit = 20) =>
     placeholderData: keepPreviousData,
   });
 
-export const useValoresAtributoAdmin = (idAtributo: number, page = 1) =>
+export const useValoresAtributoAdmin = (idAtributo: number, page = 1, limit = 20) =>
   useQuery({
-    queryKey: ['admin', 'atributos-admin', idAtributo, 'valores', page],
-    queryFn: () => getValoresAtributoAdmin(idAtributo, page, 20),
+    queryKey: ['admin', 'atributos-admin', idAtributo, 'valores', page, limit],
+    queryFn: () => getValoresAtributoAdmin(idAtributo, page, limit),
     enabled: idAtributo > 0,
     placeholderData: keepPreviousData,
   });
