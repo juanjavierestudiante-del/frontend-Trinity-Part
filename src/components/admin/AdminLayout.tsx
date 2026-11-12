@@ -42,7 +42,7 @@ export default function AdminLayout({ children }: Props) {
 
   const handleLogout = () => {
     void logout()
-    navigate('/admin/login')
+    navigate('/login')
   }
 
   return (

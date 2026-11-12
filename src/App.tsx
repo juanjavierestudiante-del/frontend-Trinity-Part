@@ -36,7 +36,6 @@ const PaginaProducto = lazy(() => import("./pages/Producto/PaginaProducto"));
 // Administración
 // ====================
 
-const LoginPage = lazy(() => import("./pages/admin/LoginPage"));
 const UnauthorizedPage = lazy(() => import("./pages/admin/UnauthorizedPage"));
 const DashboardPage = lazy(() => import("./pages/admin/DashboardPage"));
 import ProtectedRoute from "./components/admin/ProtectedRoute";
@@ -127,7 +126,7 @@ export default function App() {
               <Route path="*" element={<NotFound />} />
             </Route>
 
-            <Route path="/admin/login" element={<LoginPage />} />
+            <Route path="/admin/login" element={<Navigate to="/login" replace />} />
             <Route path="/admin/unauthorized" element={<AdminLayout><UnauthorizedPage /></AdminLayout>} />
 
             {/* Admin: rutas de gestión (ADMIN + EMPLEADO en layout; permisos por ruta) */}

@@ -8,7 +8,6 @@ import {
   refrescarSesion,
   registrarUsuario,
 } from "../services/public/auth.api";
-import { loginAdmin } from "../services/admin/auth.api";
 
 export interface AuthUser {
   id_usuario: number;
@@ -33,7 +32,6 @@ interface AuthState {
   clearSession: () => void;
   initialize: () => Promise<void>;
   login: (email: string, password: string) => Promise<AuthUser>;
-  loginAdmin: (email: string, password: string) => Promise<AuthUser>;
   register: (input: {
     nombre: string;
     apellido: string;
@@ -86,16 +84,6 @@ export const useAuthStore = create<AuthState>((set) => ({
   login: async (email, password) => {
     const { usuario, accessToken } = await loginPublico(email, password);
     set({ user: usuario, accessToken, isAuthenticated: true, isLoading: false });
-    return usuario;
-  },
-  loginAdmin: async (email, password) => {
-    const { usuario, accessToken } = await loginAdmin(email, password);
-    set({
-      user: usuario as AuthUser,
-      accessToken,
-      isAuthenticated: true,
-      isLoading: false,
-    });
     return usuario;
   },
   register: async (input) => {

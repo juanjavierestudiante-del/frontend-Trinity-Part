@@ -65,6 +65,7 @@ src/
 - `useAuthStore.initialize()` (invocado desde `App.tsx`) llama a `POST /auth/refresh` al arrancar para restaurar sesión; no se lee cookie ni localStorage.
 - Un 401 fuera de `/auth/*` intenta **un** refresh y reintenta la petición original; si el refresh falla, se limpia la sesión. Login/refresh no disparan otro refresh.
 - Login y logout actualizan el único store; no hay redirección global por 401.
+- Hay un **único login** en `/login` para CLIENTE, ADMIN y EMPLEADO. Tras autenticar se redirige por rol: ADMIN → `/admin/dashboard`, EMPLEADO → `/admin/pedidos`, resto → `/perfil`. `/admin/login` solo redirige a `/login`.
 
 ### Instancias Axios
 - `publicApi` y `adminApi` usan `withCredentials` (necesario para la cookie de refresh en `/auth/*`) y comparten el interceptor de sesión.
@@ -81,18 +82,18 @@ src/
 | `/checkout` | Checkout | Contacto y creación de pedido |
 | `/checkout/confirmacion` | Confirmacion | Resultado por estado de navegación |
 | `/perfil` | Perfil | Cuenta e historial propio |
-| `/login`, `/registro` | Login, Registro | Auth pública |
+| `/login`, `/registro` | Login, Registro | Auth única para tienda y admin; redirección por rol |
 | `/nosotros`, `/contactos` | Nosotros, Contacto | Información |
 | `/admin/unauthorized` | UnauthorizedPage | Fuera de ProtectedRoute |
 | `/admin/pedidos` | PedidosPage | ADMIN o EMPLEADO |
-| `/admin/login` | LoginPage | Fuera de ProtectedRoute |
+| `/admin/login` | — | Redirige a `/login` |
 | `/admin/dashboard` | DashboardPage | Protegido |
 | `/admin/productos` | ProductosPage | Protegido |
 | `/admin/categorias` | CategoriasPage | Protegido |
 | `/admin/inventario` | InventarioPage | ADMIN o EMPLEADO |
 
 **Rutas legacy** (sin AdminLayout) — **YA NO EXISTEN** en `App.tsx`. Todas las rutas admin
-de gestión están dentro de `AdminLayout` + `ProtectedRoute`; login y unauthorized quedan fuera. `App.tsx` no pasa la prop roles al guard. El login admin tampoco filtra rol; los permisos se aplican en API.
+de gestión están dentro de `AdminLayout` + `ProtectedRoute`; `/admin/unauthorized` queda fuera. No hay login de admin separado: se usa `/login` y los permisos se aplican en el guard y en la API.
 
 ## Contrato público del catálogo y producto
 

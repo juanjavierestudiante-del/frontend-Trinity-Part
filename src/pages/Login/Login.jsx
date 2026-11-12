@@ -29,7 +29,11 @@ export default function Login() {
 
     setLoading(true);
     login(email, password)
-      .then(() => navigate("/perfil"))
+      .then((usuario) => {
+        if (usuario.rol === "ADMIN") navigate("/admin/dashboard");
+        else if (usuario.rol === "EMPLEADO") navigate("/admin/pedidos");
+        else navigate("/perfil");
+      })
       .catch((err) => setError(mensajeErrorApi(err, "No se pudo iniciar sesión.")))
       .finally(() => setLoading(false));
   };
@@ -38,7 +42,7 @@ export default function Login() {
     <AuthShell
       compact
       title="Inicia sesión"
-      badge="Acceso de clientes"
+      badge="Acceso a tu cuenta"
       description="Entra a tu cuenta para revisar pedidos, retomar carritos y comprar más rápido."
       highlights={[
         "Consulta tus pedidos y direcciones guardadas sin perder el contexto.",
