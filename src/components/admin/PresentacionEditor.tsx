@@ -8,6 +8,7 @@ import {
 } from '../../hooks/admin/usePresentacionesAdmin'
 import type { PresentacionAdmin } from '../../services/admin/presentacion.api'
 import { mensajeErrorApi } from '../../utils/apiError'
+import { precioPositivoValido } from '../../utils/precio'
 import Badge from '../ui/Badge/Badge'
 import Button from '../ui/Button/Button'
 import Input from '../ui/Input/Input'
@@ -15,8 +16,6 @@ import Label from '../ui/Label/Label'
 import Loader from '../ui/Loader/Loader'
 import Modal from '../ui/Modal/Modal'
 import Alert from '../ui/Alert/Alert'
-
-const PRECIO_POSITIVO = /^\d{1,8}(\.\d{1,4})?$/
 
 interface Props {
   idProducto: number
@@ -51,12 +50,6 @@ const formDesde = (p: PresentacionAdmin): Formulario => ({
   orden: String(p.orden),
   precioPrincipal: p.precioPrincipal ?? '',
 })
-
-const precioValido = (valor: string) => {
-  const limpio = valor.trim()
-  if (!PRECIO_POSITIVO.test(limpio)) return false
-  return Number(limpio) > 0
-}
 
 const enteroValido = (valor: string, minimo = 1) => {
   const n = Number(valor)
@@ -109,7 +102,7 @@ export default function PresentacionEditor({ idProducto }: Props) {
     if (requierePrecio && !form.precioPrincipal.trim()) {
       return 'El precio principal es obligatorio para crear una presentación.'
     }
-    if (form.precioPrincipal.trim() && !precioValido(form.precioPrincipal)) {
+    if (form.precioPrincipal.trim() && !precioPositivoValido(form.precioPrincipal)) {
       return 'precioPrincipal debe ser un decimal positivo con hasta 8 enteros y 4 decimales.'
     }
     return null
@@ -183,7 +176,7 @@ export default function PresentacionEditor({ idProducto }: Props) {
 
   const confirmarReactivar = () => {
     if (!reactivar) return
-    if (!precioValido(precioReactivar)) {
+    if (!precioPositivoValido(precioReactivar)) {
       setErrorReactivar('precioPrincipal debe ser un decimal positivo con hasta 8 enteros y 4 decimales.')
       return
     }

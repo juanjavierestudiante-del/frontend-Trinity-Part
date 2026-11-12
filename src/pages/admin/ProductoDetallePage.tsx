@@ -5,7 +5,7 @@ import ImagenEditor from '../../components/admin/ImagenEditor'
 import VarianteEditor from '../../components/admin/VarianteEditor'
 import AtributosProductoTab from '../../components/admin/AtributosProductoTab'
 import MarketplaceProductoTab from '../../components/admin/MarketplaceProductoTab'
-import PreciosCantidadEditor from '../../components/admin/PreciosCantidadEditor'
+import ListaPrecioEditor from '../../components/admin/ListaPrecioEditor'
 import PresentacionEditor from '../../components/admin/PresentacionEditor'
 import ProductoFormPage from './ProductoFormPage'
 import Tabs, { TabItem } from '../../components/ui/Tabs/Tabs'
@@ -48,8 +48,8 @@ export default function ProductoDetallePage() {
           </div>
         </TabItem>
 
-        <TabItem title="Precios por cantidad" icon={HiCurrencyDollar}>
-          <PreciosCantidadEditor idProducto={producto.idProducto} />
+        <TabItem title="Listas de precios" icon={HiCurrencyDollar}>
+          <ListaPrecioEditor idProducto={producto.idProducto} />
         </TabItem>
 
         <TabItem title="Presentaciones" icon={HiCollection}>
