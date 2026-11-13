@@ -56,6 +56,15 @@ export interface ProductoAdminListadoItem {
   } | null;
 }
 
+export interface ProductoAdminDetalle extends Producto {
+  motivoDesactivacion: string | null;
+  idUsuarioDesactivo: number | null;
+  fechaDesactivacion: string | null;
+  fechaRegistro: string;
+  fechaActualizacion: string;
+  fechaPublicacion: string | null;
+}
+
 export interface ProductoAdminListadoRespuesta {
   data: ProductoAdminListadoItem[];
   meta: { page: number; limit: number; total: number };
@@ -70,12 +79,12 @@ export const getProductosAdmin = async (
   return data;
 };
 
-export const getProductoAdmin = async (id: number): Promise<Producto> => {
+export const getProductoAdmin = async (id: number): Promise<ProductoAdminDetalle> => {
   const { data } = await adminApi.get(`/admin/productos/${id}`);
   return data.data;
 };
 
-export const crearProducto = async (body: ProductoAdminBody): Promise<Producto> => {
+export const crearProducto = async (body: ProductoAdminBody): Promise<ProductoAdminDetalle> => {
   const { data } = await adminApi.post('/admin/productos', body);
   return data.data;
 };
@@ -83,7 +92,7 @@ export const crearProducto = async (body: ProductoAdminBody): Promise<Producto> 
 export const actualizarProducto = async (
   id: number,
   body: Partial<ProductoAdminBody>
-): Promise<Producto> => {
+): Promise<ProductoAdminDetalle> => {
   const { data } = await adminApi.patch(`/admin/productos/${id}`, body);
   return data.data;
 };
@@ -91,7 +100,7 @@ export const actualizarProducto = async (
 export const cambiarEstadoProducto = async (
   id: number,
   body: CambiarEstadoProductoBody
-): Promise<Producto> => {
+): Promise<ProductoAdminDetalle> => {
   const { data } = await adminApi.patch(`/admin/productos/${id}/estado`, body);
   return data.data;
 };

@@ -50,6 +50,14 @@ export const useCambiarEstadoProducto = () => {
     onSuccess: (_data, variables) => {
       qc.invalidateQueries({ queryKey: ['admin', 'productos'] });
       qc.invalidateQueries({ queryKey: ['admin', 'producto', variables.idProducto] });
+      qc.invalidateQueries({ queryKey: ['admin', 'variantes', variables.idProducto] });
+      qc.invalidateQueries({ queryKey: ['admin', 'presentaciones', variables.idProducto] });
+      qc.invalidateQueries({ queryKey: ['admin', 'listas-precio', variables.idProducto] });
+      qc.invalidateQueries({ queryKey: ['admin', 'lista-precio', variables.idProducto] });
+      qc.invalidateQueries({
+        queryKey: ['admin', 'producto', variables.idProducto, 'atributos'],
+      });
+      qc.invalidateQueries({ queryKey: ['admin', 'stock'] });
     },
   });
 };
