@@ -8,23 +8,18 @@ import {
   useMarcarImagenPrincipalProducto,
 } from "../../hooks/admin/useImagenes"
 import { useAuthStore } from "../../store/auth.store"
+import type { ImagenProducto } from "../../types/catalogo.types"
 import ZonaSubidaImagenes from "./ZonaSubidaImagenes"
-
-interface ImagenProducto {
-  idImagen: number
-  url: string
-  principal: boolean
-}
 
 interface Props {
   idProducto: number
-  imagenes: ImagenProducto[]
+  imagenes?: ImagenProducto[]
 }
 
-export default function ImagenEditor({ idProducto, imagenes }: Props) {
+export default function ImagenEditor({ idProducto, imagenes = [] }: Props) {
   const usuario = useAuthStore((state) => state.user)
   const isAdmin = usuario?.rol === 'ADMIN'
-  const { mutate: subirMultiples } = useSubirMultiplesImagenesProducto(idProducto)
+  const { mutateAsync: subirMultiples } = useSubirMultiplesImagenesProducto(idProducto)
   const { mutate: eliminar } = useEliminarImagenProducto(idProducto)
   const { mutate: marcarPrincipal } = useMarcarImagenPrincipalProducto(idProducto)
 
@@ -35,14 +30,17 @@ export default function ImagenEditor({ idProducto, imagenes }: Props) {
       </p>
 
       <ZonaSubidaImagenes
-        onUpload={(files) => subirMultiples({ archivos: files })}
+        onUpload={async (files) => {
+          const resultado = await subirMultiples({ archivos: files })
+          return resultado.fallidas
+        }}
         existingImages={imagenes.map((img) => ({
           id: img.idImagen,
           url: img.url,
           principal: img.principal,
         }))}
         onRemoveExisting={isAdmin ? (id) => eliminar(id) : undefined}
-        onMarkPrincipal={(id) => marcarPrincipal(id)}
+        onMarkPrincipal={isAdmin ? (id) => marcarPrincipal(id) : undefined}
         showPrincipalBadge
         emptyMessage="Sin imágenes todavía"
         uploadLabel="Agregar imagen"

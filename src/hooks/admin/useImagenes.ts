@@ -8,6 +8,8 @@ import {
   marcarImagenPrincipal,
   subirMultiplesImagenesProducto,
   marcarImagenPrincipalProducto,
+  subirImagenCategoria,
+  eliminarImagenCategoria,
 } from '../../services/admin/imagen.api';
 
 // Imágenes de producto
@@ -82,6 +84,30 @@ export const useMarcarImagenPrincipal = (idProducto: number) => {
   return useMutation({
     mutationFn: (idImagen: number) => marcarImagenPrincipal(idImagen),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'variantes', idProducto] }),
+  });
+};
+
+// Imágenes de categoría
+export const useSubirImagenCategoria = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ idCategoria, archivo }: { idCategoria: number; archivo: File }) =>
+      subirImagenCategoria(idCategoria, archivo),
+    onSuccess: (_data, variables) => {
+      qc.invalidateQueries({ queryKey: ['admin', 'categorias'] });
+      qc.invalidateQueries({ queryKey: ['admin', 'categoria', variables.idCategoria] });
+    },
+  });
+};
+
+export const useEliminarImagenCategoria = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (idCategoria: number) => eliminarImagenCategoria(idCategoria),
+    onSuccess: (_data, idCategoria) => {
+      qc.invalidateQueries({ queryKey: ['admin', 'categorias'] });
+      qc.invalidateQueries({ queryKey: ['admin', 'categoria', idCategoria] });
+    },
   });
 };
 

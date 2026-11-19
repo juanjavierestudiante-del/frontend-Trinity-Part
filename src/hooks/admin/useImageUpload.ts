@@ -7,6 +7,7 @@
 // - Cleanup automático de blob URLs
 
 import { useRef, useState, useEffect, useCallback } from "react"
+import { mensajeErrorApi } from "../../utils/apiError"
 
 export interface PreviewFile {
   file: File
@@ -21,9 +22,10 @@ export interface UploadError {
 
 interface UseImageUploadOptions {
   maxFiles?: number
+  initialCount?: number
   maxSizeMB?: number
   acceptedTypes?: string[]
-  onUpload: (archivos: File[]) => Promise<unknown> | void
+  onUpload: (archivos: File[]) => Promise<UploadError[] | void> | void
   autoUpload?: boolean
   onFilesSelected?: (archivos: File[]) => void
 }
@@ -37,6 +39,7 @@ const nextId = () => `preview-${++idCounter}-${Date.now()}`
 
 export function useImageUpload({
   maxFiles = DEFAULT_MAX_FILES,
+  initialCount = 0,
   maxSizeMB = DEFAULT_MAX_SIZE_MB,
   acceptedTypes = DEFAULT_ACCEPTED_TYPES,
   onUpload,
@@ -49,14 +52,30 @@ export function useImageUpload({
   const clearErrorsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const [previews, setPreviews] = useState<PreviewFile[]>([])
+  const previewsRef = useRef<PreviewFile[]>([])
   const [isUploading, setIsUploading] = useState(false)
   const [errors, setErrors] = useState<UploadError[]>([])
   const [isDragging, setIsDragging] = useState(false)
   const dragCounterRef = useRef(0)
 
   useEffect(() => {
+    previewsRef.current = previews
+  }, [previews])
+
+  useEffect(() => {
     mountedRef.current = true
     return () => { mountedRef.current = false }
+  }, [])
+
+  // ── Errores ─────────────────────────────────────────────────────
+
+  const mostrarErrores = useCallback((nuevos: UploadError[]) => {
+    setErrors((prev) => [...prev, ...nuevos])
+    if (clearErrorsTimerRef.current) clearTimeout(clearErrorsTimerRef.current)
+    clearErrorsTimerRef.current = setTimeout(() => {
+      if (mountedRef.current) setErrors([])
+      clearErrorsTimerRef.current = null
+    }, 8000)
   }, [])
 
   // ── Validación ──────────────────────────────────────────────────
@@ -81,7 +100,7 @@ export function useImageUpload({
           })
           continue
         }
-        if (previews.length + validos.length >= maxFiles) {
+        if (initialCount + previews.length + validos.length >= maxFiles) {
           errores.push({
             archivo: file.name,
             error: `Límite de ${maxFiles} imágenes alcanzado`,
@@ -93,8 +112,21 @@ export function useImageUpload({
 
       return { validos, errores }
     },
-    [acceptedTypes, maxSizeMB, maxFiles, previews.length]
+    [acceptedTypes, maxSizeMB, maxFiles, initialCount, previews.length]
   )
+
+  // ── Previews ────────────────────────────────────────────────────
+
+  const descartarPreviews = useCallback((ids: Set<string>) => {
+    setPreviews((prev) => {
+      const restantes: PreviewFile[] = []
+      for (const preview of prev) {
+        if (ids.has(preview.id)) URL.revokeObjectURL(preview.previewUrl)
+        else restantes.push(preview)
+      }
+      return restantes
+    })
+  }, [])
 
   // ── Agregar archivos ────────────────────────────────────────────
 
@@ -105,14 +137,7 @@ export function useImageUpload({
 
       const { validos, errores } = validateFiles(files)
 
-      if (errores.length > 0) {
-        setErrors(errores)
-        if (clearErrorsTimerRef.current) clearTimeout(clearErrorsTimerRef.current)
-        clearErrorsTimerRef.current = setTimeout(() => {
-          if (mountedRef.current) setErrors([])
-          clearErrorsTimerRef.current = null
-        }, 5000)
-      }
+      if (errores.length > 0) mostrarErrores(errores)
 
       if (validos.length === 0) return
 
@@ -124,18 +149,43 @@ export function useImageUpload({
 
       setPreviews((prev) => [...prev, ...newPreviews])
 
-      if (autoUpload) {
-        setIsUploading(true)
-        try {
-          await onUpload(validos)
-        } finally {
-          if (mountedRef.current) setIsUploading(false)
-        }
-      } else if (onFilesSelected) {
-        onFilesSelected(validos)
+      if (!autoUpload) {
+        if (onFilesSelected) onFilesSelected(validos)
+        return
+      }
+
+      setIsUploading(true)
+      try {
+        const fallidas = (await onUpload(validos)) ?? []
+        if (!mountedRef.current) return
+
+        const nombresFallidos = new Set(fallidas.map((fallida) => fallida.archivo))
+        const idsSubidos = new Set(
+          newPreviews
+            .filter((_preview, indice) => !nombresFallidos.has(validos[indice].name))
+            .map((preview) => preview.id)
+        )
+        if (idsSubidos.size > 0) descartarPreviews(idsSubidos)
+        if (fallidas.length > 0) mostrarErrores(fallidas)
+      } catch (error) {
+        if (!mountedRef.current) return
+        const mensaje = mensajeErrorApi(
+          error,
+          "No se pudieron subir las imágenes. Intenta de nuevo."
+        )
+        mostrarErrores(validos.map((file) => ({ archivo: file.name, error: mensaje })))
+      } finally {
+        if (mountedRef.current) setIsUploading(false)
       }
     },
-    [validateFiles, onUpload, autoUpload, onFilesSelected]
+    [
+      validateFiles,
+      mostrarErrores,
+      descartarPreviews,
+      onUpload,
+      autoUpload,
+      onFilesSelected,
+    ]
   )
 
   // ── Remover preview ─────────────────────────────────────────────
@@ -162,10 +212,9 @@ export function useImageUpload({
   useEffect(() => {
     return () => {
       if (clearErrorsTimerRef.current) clearTimeout(clearErrorsTimerRef.current)
-      setPreviews((prev) => {
-        prev.forEach((p) => URL.revokeObjectURL(p.previewUrl))
-        return []
-      })
+      previewsRef.current.forEach((preview) =>
+        URL.revokeObjectURL(preview.previewUrl)
+      )
     }
   }, [])
 

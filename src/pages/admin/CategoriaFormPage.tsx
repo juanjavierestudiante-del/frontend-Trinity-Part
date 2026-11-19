@@ -10,6 +10,12 @@ import {
   useActualizarCategoria,
   useCategoriasAdmin,
 } from '../../hooks/admin/useCategoriasAdmin';
+import {
+  useSubirImagenCategoria,
+  useEliminarImagenCategoria,
+} from '../../hooks/admin/useImagenes';
+import { useAuthStore } from '../../store/auth.store';
+import ZonaSubidaImagenes from '../../components/admin/ZonaSubidaImagenes';
 
 import Button from '../../components/ui/Button/Button';
 import Input from '../../components/ui/Input/Input';
@@ -45,6 +51,11 @@ function CategoriaFormulario({ id, categoriaExistente, categorias }: CategoriaFo
     mutate: actualizar,
     isPending: actualizando,
   } = useActualizarCategoria();
+
+  const usuario = useAuthStore((state) => state.user);
+  const isAdmin = usuario?.rol === 'ADMIN';
+  const { mutateAsync: subirImagen } = useSubirImagenCategoria();
+  const { mutate: eliminarImagen } = useEliminarImagenCategoria();
 
   // ==============================
   // FORM
@@ -180,6 +191,40 @@ function CategoriaFormulario({ id, categoriaExistente, categorias }: CategoriaFo
               dark
             />
           </div>
+
+          {/* IMAGEN DE CATEGORÍA */}
+          {esEdicion && (
+            <div>
+              <Label dark>Imagen de la categoría</Label>
+              <ZonaSubidaImagenes
+                multiple={false}
+                maxFiles={1}
+                emptyMessage="Sin imagen"
+                uploadLabel="Agregar imagen"
+                existingImages={
+                  categoriaExistente?.imagenUrl
+                    ? [
+                        {
+                          id: categoriaExistente.idCategoria,
+                          url: categoriaExistente.imagenUrl,
+                        },
+                      ]
+                    : []
+                }
+                onUpload={async (files) => {
+                  const archivo = files[0];
+                  if (archivo) {
+                    await subirImagen({ idCategoria: Number(id), archivo });
+                  }
+                }}
+                onRemoveExisting={
+                  isAdmin && categoriaExistente?.imagenUrl
+                    ? () => eliminarImagen(Number(id))
+                    : undefined
+                }
+              />
+            </div>
+          )}
 
           {/* BOTONES */}
           <div className="mt-2 flex flex-col-reverse gap-3 sm:flex-row">

@@ -4,6 +4,7 @@
 
 import { HiPlus, HiTrash, HiCheck, HiPhotograph } from "react-icons/hi"
 import { useImageUpload, type PreviewFile } from "../../hooks/admin/useImageUpload"
+import { cloudinaryUrl } from "../../utils/cloudinary"
 import Button from "../ui/Button/Button"
 import ConfirmDialog from "../ui/ConfirmDialog/ConfirmDialog"
 import { useState } from "react"
@@ -60,6 +61,7 @@ export default function ZonaSubidaImagenes({
     onMouseLeave,
   } = useImageUpload({
     maxFiles,
+    initialCount: existingImages.length,
     maxSizeMB,
     onUpload,
     autoUpload,
@@ -88,7 +90,7 @@ export default function ZonaSubidaImagenes({
               className="relative w-24 h-24 group rounded-lg overflow-hidden border border-gray-600"
             >
               <img
-                src={img.url}
+                src={cloudinaryUrl(img.url, "w_240,q_auto,f_auto")}
                 alt={showPrincipalBadge && img.principal ? "Imagen principal del producto" : "Imagen del producto"}
                 className="object-cover w-full h-full"
               />

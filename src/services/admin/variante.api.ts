@@ -1,4 +1,5 @@
 import adminApi from '../axios.admin';
+import type { ImagenVariante } from '../../types/catalogo.types';
 
 export type EstadoVariante = 'Activo' | 'Inactivo';
 
@@ -15,6 +16,7 @@ export interface VarianteAdmin {
   codigoBarras: string | null;
   peso: string | null;
   estado: EstadoVariante;
+  imagenes: ImagenVariante[];
 }
 
 export interface CrearVarianteBody {

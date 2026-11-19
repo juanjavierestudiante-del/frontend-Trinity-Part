@@ -405,6 +405,10 @@ Todas las subidas usan `FormData` y `Content-Type: multipart/form-data`.
 
 La subida múltiple devuelve un resultado con `imagenes`, `fallidas`, `totalExitosas` y `totalFallidas`.
 
+`GET /admin/productos/:id` y `GET /admin/productos/:idProducto/variantes` incluyen `imagenes`
+(`idImagen`, `url`, `principal`, `ordenImagen`), ordenadas por principal y luego por orden.
+Si se elimina la imagen principal, el backend promueve la siguiente imagen disponible.
+
 ## Inventario
 
 | Método | Ruta | Uso |

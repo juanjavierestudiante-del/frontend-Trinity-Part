@@ -23,6 +23,7 @@ import TableHead from '../ui/Table/TableHead'
 import TableHeadCell from '../ui/Table/TableHeadCell'
 import TableRow from '../ui/Table/TableRow'
 import VarianteFormulario from './VarianteFormulario'
+import VarianteImagenes from './VarianteImagenes'
 import VarianteStock from './VarianteStock'
 
 interface Props {
@@ -275,6 +276,11 @@ export default function VarianteEditor({
                               },
                             )
                           }}
+                        />
+                        <VarianteImagenes
+                          idVariante={variante.idVariante}
+                          idProducto={idProducto}
+                          imagenes={variante.imagenes ?? []}
                         />
                       </td>
                     </tr>

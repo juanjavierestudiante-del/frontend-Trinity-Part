@@ -105,3 +105,24 @@ export const marcarImagenPrincipal = async (idImagen: number): Promise<unknown> 
   return data;
 };
 
+// Sube imagen de una categoría
+export const subirImagenCategoria = async (
+  idCategoria: number,
+  archivo: File
+): Promise<{ idCategoria: number; imagenUrl: string | null }> => {
+  const form = new FormData();
+  form.append('imagen', archivo);
+
+  const { data } = await adminApi.post(
+    `/admin/imagenes/categoria/${idCategoria}`,
+    form,
+    { headers: { 'Content-Type': 'multipart/form-data' } }
+  );
+  return data;
+};
+
+// Borra imagen de categoría por su id
+export const eliminarImagenCategoria = async (idCategoria: number): Promise<void> => {
+  await adminApi.delete(`/admin/imagenes/categoria/${idCategoria}`);
+};
+

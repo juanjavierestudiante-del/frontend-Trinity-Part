@@ -20,21 +20,25 @@ interface Props {
 export default function VarianteImagenes({ idVariante, idProducto, imagenes }: Props) {
   const usuario = useAuthStore((state) => state.user)
   const isAdmin = usuario?.rol === 'ADMIN'
-  const { mutate: subirMultiples } = useSubirMultiplesImagenesVariante(idProducto)
+  const { mutateAsync: subirMultiples } = useSubirMultiplesImagenesVariante(idProducto)
   const { mutate: eliminar } = useEliminarImagenVariante(idProducto)
   const { mutate: marcarPrincipal } = useMarcarImagenPrincipal(idProducto)
 
   return (
     <div className="mt-2">
+      <p className="mb-2 text-sm font-medium text-gray-300">Imágenes de la variante</p>
       <ZonaSubidaImagenes
-        onUpload={(files) => subirMultiples({ idVariante, archivos: files })}
+        onUpload={async (files) => {
+          const resultado = await subirMultiples({ idVariante, archivos: files })
+          return resultado.fallidas
+        }}
         existingImages={imagenes.map((img) => ({
           id: img.idImagen,
           url: img.url,
           principal: img.principal,
         }))}
         onRemoveExisting={isAdmin ? (id) => eliminar(id) : undefined}
-        onMarkPrincipal={(id) => marcarPrincipal(id)}
+        onMarkPrincipal={isAdmin ? (id) => marcarPrincipal(id) : undefined}
         showPrincipalBadge
         emptyMessage="Sin imágenes"
         uploadLabel="Agregar imagen"
