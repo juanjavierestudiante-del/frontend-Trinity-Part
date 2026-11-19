@@ -2,41 +2,65 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuthStore } from "../../store/auth.store";
 import Button from "../ui/Button/Button";
 import Card from "../ui/Card/Card";
+import { formatearBs } from "../../utils/dinero";
 
-export default function CartSummary({ total, sincronizando = false }) {
-  const subtotal = total;
+export default function CartSummary({
+  total,
+  lineas,
+  unidades,
+  hayBloqueadas,
+  actualizando = false,
+}) {
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
 
   const handleCheckout = () => {
     if (!user) {
-      navigate('/login');
+      navigate('/login', { state: { from: '/carrito' } });
       return;
     }
     navigate('/checkout');
   };
+
+  const deshabilitado = actualizando || lineas === 0 || hayBloqueadas;
 
   return (
     <Card variant="highlight" padding="lg" className="h-fit p-4 sm:p-6 lg:sticky lg:top-24">
       <h3 className="mb-4 text-xl font-bold sm:mb-6 sm:text-2xl font-display">RESUMEN</h3>
       <div className="mb-5 space-y-3 border-b pb-5 sm:mb-6 sm:space-y-4 sm:pb-6">
         <div className="flex justify-between text-gray-700">
-          <span>Subtotal:</span>
-          <span>Bs. {subtotal.toFixed(2)}</span>
+          <span>Líneas:</span>
+          <span>{lineas}</span>
         </div>
         <div className="flex justify-between text-gray-700">
-          <span>Envío:</span>
-          <span>Bs. 0.00</span>
+          <span>Unidades:</span>
+          <span>{unidades}</span>
         </div>
       </div>
       <div className="flex justify-between mb-5 text-xl font-black sm:mb-6 sm:text-2xl">
         <span>TOTAL:</span>
-        <span className="text-primary">Bs. {subtotal.toFixed(2)}</span>
+        <span className="text-primary">{formatearBs(total ?? '0')}</span>
       </div>
-      <Button onClick={handleCheckout} disabled={sincronizando} aria-describedby={sincronizando ? 'carrito-sincronizando' : undefined} className="w-full mb-3" variant="primary" size="lg">
+      {hayBloqueadas ? (
+        <p className="mb-3 text-sm font-medium text-red-700">
+          Hay líneas no disponibles o sin stock. Ajusta o elimina esas líneas para continuar.
+        </p>
+      ) : null}
+      <Button
+        onClick={handleCheckout}
+        disabled={deshabilitado}
+        aria-describedby={actualizando ? 'carrito-sincronizando' : undefined}
+        className="w-full mb-3"
+        variant="primary"
+        size="lg"
+      >
         Proceder al pago
       </Button>
-      {sincronizando ? <p id="carrito-sincronizando" role="status" className="mb-3 text-sm text-muted">Actualizando carrito…</p> : null}
+      {actualizando ? (
+        <p id="carrito-sincronizando" role="status" className="mb-3 text-sm text-muted">
+          Actualizando carrito…
+        </p>
+      ) : null}
       <Button
         as={Link}
         to="/catalogo"

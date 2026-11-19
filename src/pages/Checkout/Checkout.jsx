@@ -126,11 +126,11 @@ export default function Checkout() {
   });
   const items = (data?.items || []).map((detalle) => ({
     id: detalle.idDetalle,
-    idVariante: detalle.idVariante,
-    nombre: detalle.producto?.nombre || detalle.sku || "Producto",
-    cantidad: detalle.cantidad || 1,
-    precio: Number(detalle.precioPorPresentacion) || 0,
-    subtotal: Number(detalle.subtotal) || 0,
+    idVariante: detalle.variante.idVariante,
+    nombre: detalle.producto.nombre,
+    cantidad: detalle.cantidad,
+    precio: Number(detalle.precioUnitario) || 0,
+    subtotal: Number(detalle.totalLinea) || 0,
   }));
   const carritoSincronizando = (data?.items || []).some(
     (detalle) => typeof detalle.idDetalle !== "number",

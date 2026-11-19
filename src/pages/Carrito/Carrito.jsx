@@ -1,5 +1,5 @@
-import { useMemo, useState, useSyncExternalStore } from "react";
-import { Link } from "react-router-dom";
+import { useState, useSyncExternalStore } from "react";
+import { Link, useLocation } from "react-router-dom";
 import CartItem from "../../components/tienda/CartItem";
 import CartSummary from "../../components/tienda/CartSummary";
 import { useAuthStore } from "../../store/auth.store";
@@ -7,10 +7,13 @@ import {
   useCarrito,
   useEliminarDelCarrito,
   useActualizarCantidadCarrito,
+  useVaciarCarrito,
 } from "../../hooks/useCarrito";
 import Card from "../../components/ui/Card/Card";
 import StatusMessage from "../../components/ui/StatusMessage/StatusMessage";
 import Alert from "../../components/ui/Alert/Alert";
+import Button from "../../components/ui/Button/Button";
+import { mensajeErrorApi } from "../../utils/apiError";
 
 const subscribeDesktop = (callback) => {
   const media = window.matchMedia("(min-width: 1024px)");
@@ -22,71 +25,141 @@ const getServerDesktopSnapshot = () => true;
 
 export default function Carrito() {
   const user = useAuthStore((state) => state.user);
-  const { data, isLoading, isError } = useCarrito();
+  const location = useLocation();
+  const { data, isLoading, isError, error } = useCarrito();
   const eliminarMutation = useEliminarDelCarrito();
   const actualizarMutation = useActualizarCantidadCarrito();
-  const [error, setError] = useState("");
+  const vaciarMutation = useVaciarCarrito();
+  const [errorAccion, setErrorAccion] = useState("");
+  const [confirmandoVaciar, setConfirmandoVaciar] = useState(false);
   const esDesktop = useSyncExternalStore(subscribeDesktop, getDesktopSnapshot, getServerDesktopSnapshot);
 
-  const itemsCarrito = useMemo(
-    () =>
-      (data?.items || []).map((d) => ({
-        id: d.idDetalle,
-        idVariante: d.idVariante,
-        nombre: d.producto?.nombre || d.sku || "Producto",
-        cantidad: d.cantidad || 1,
-        precio: Number(d.precioPorPresentacion) || 0,
-        subtotal: Number(d.subtotal) || 0,
-        imagen: d.producto?.imagen,
-        sku: d.sku,
-        raw: d,
-      })),
-    [data]
-  );
+  const items = data?.items ?? [];
+  const hayBloqueadas = items.some((item) => !item.disponible || !item.stockSuficiente);
+  const actualizando =
+    actualizarMutation.isPending || eliminarMutation.isPending || vaciarMutation.isPending;
 
-  const eliminarDetalle = (id_detalle) => {
-    eliminarMutation.mutate(
-      { idDetalle: id_detalle },
-      { onError: () => setError("No se pudo eliminar el artículo") }
-    );
-  };
-
-  const cambiarCantidad = (id, delta) => {
-    const item = data?.items?.find((detalle) => detalle.idDetalle === id);
-    if (delta < 0 && item?.cantidad <= 1) {
-      eliminarDetalle(id);
-      return;
-    }
+  const cambiarCantidad = (item, delta) => {
+    const { salto, minimo } = item.presentacion;
+    const maximo = Math.floor(item.stockActual / salto) * salto;
+    const siguiente = item.cantidad + delta * salto;
+    if (siguiente < minimo || siguiente > maximo) return;
     actualizarMutation.mutate(
-      { idDetalle: id, delta },
-      { onError: () => setError("No se pudo actualizar la cantidad") }
+      { idDetalle: item.idDetalle, cantidad: siguiente },
+      { onError: (err) => setErrorAccion(mensajeErrorApi(err, "No se pudo actualizar la cantidad")) }
     );
   };
 
-  const total = Number(data?.total) || 0;
-  const gruposConPrecioCombinado = (data?.gruposPrecio || []).filter((grupo) =>
-    grupo.idsVariantes?.length > 1 && grupo.cantidadMinimaAplicada > 1
-  );
+  const eliminarDetalle = (idDetalle) => {
+    eliminarMutation.mutate(
+      { idDetalle },
+      { onError: (err) => setErrorAccion(mensajeErrorApi(err, "No se pudo eliminar el artículo")) }
+    );
+  };
+
+  const vaciar = () => {
+    vaciarMutation.mutate(undefined, {
+      onSuccess: () => setConfirmandoVaciar(false),
+      onError: (err) => setErrorAccion(mensajeErrorApi(err, "No se pudo vaciar el carrito")),
+    });
+  };
+
+  if (!user) {
+    return (
+      <div className="min-h-screen">
+        <div className="max-w-6xl px-4 py-6 sm:py-8 mx-auto">
+          <Card variant="default" padding={false} className="p-6 text-center sm:p-12">
+            <p className="mb-4 text-2xl text-gray-600">Debes iniciar sesión para ver tu carrito</p>
+            <Link
+              to="/login"
+              state={{ from: location.pathname }}
+              className="text-lg font-bold text-primary hover:underline"
+            >
+              Iniciar sesión
+            </Link>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
+  if (user.rol !== "CLIENTE") {
+    return (
+      <div className="min-h-screen">
+        <div className="max-w-6xl px-4 py-6 sm:py-8 mx-auto">
+          <Card variant="default" padding={false} className="p-6 text-center sm:p-12">
+            <p className="mb-2 text-2xl text-gray-700">El carrito es exclusivo para clientes</p>
+            <p className="mb-4 text-gray-600">
+              Tu sesión es de {user.rol === "ADMIN" ? "administrador" : "empleado"}. Desde el panel puedes gestionar la tienda.
+            </p>
+            <Link
+              to={user.rol === "ADMIN" ? "/admin/dashboard" : "/admin/pedidos"}
+              className="text-lg font-bold text-primary hover:underline"
+            >
+              Ir al panel
+            </Link>
+          </Card>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen">
       <div className="max-w-6xl px-4 py-6 sm:py-8 mx-auto">
-        <h1 className="mb-6 text-3xl font-black text-ink font-display sm:mb-8 sm:text-4xl">MI CARRITO</h1>
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 sm:mb-8">
+          <h1 className="text-3xl font-black text-ink font-display sm:text-4xl">MI CARRITO</h1>
+          {items.length > 0 ? (
+            confirmandoVaciar ? (
+              <div
+                role="alertdialog"
+                aria-labelledby="vaciar-titulo"
+                className="flex flex-wrap items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-3"
+              >
+                <p id="vaciar-titulo" className="text-sm font-semibold text-red-800">
+                  ¿Vaciar el carrito?
+                </p>
+                <Button
+                  size="sm"
+                  variant="danger"
+                  onClick={vaciar}
+                  loading={vaciarMutation.isPending}
+                >
+                  Sí, vaciar
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setConfirmandoVaciar(false)}
+                  disabled={vaciarMutation.isPending}
+                >
+                  Cancelar
+                </Button>
+              </div>
+            ) : (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setConfirmandoVaciar(true)}
+                disabled={actualizando}
+              >
+                Vaciar carrito
+              </Button>
+            )
+          ) : null}
+        </div>
 
-        {!user ? (
-          <Card variant="default" padding={false} className="p-6 text-center sm:p-12">
-            <p className="mb-4 text-2xl text-gray-600">Debes iniciar sesión para ver tu carrito</p>
-            <Link to="/login" className="text-lg font-bold text-primary hover:underline">
-              Iniciar sesión
-            </Link>
-          </Card>
-        ) : isLoading ? (
+        {errorAccion ? (
+          <Alert type="danger" className="mb-4" onDismiss={() => setErrorAccion("")}>
+            {errorAccion}
+          </Alert>
+        ) : null}
+
+        {isLoading ? (
           <StatusMessage status="loading" message="Cargando carrito..." />
         ) : isError ? (
-          <Alert type="danger">No se pudo cargar el carrito</Alert>
-        ) : error ? (
-          <Alert type="danger">{error}</Alert>
-        ) : itemsCarrito.length === 0 ? (
+          <Alert type="danger">{mensajeErrorApi(error, "No se pudo cargar el carrito")}</Alert>
+        ) : items.length === 0 ? (
           <Card variant="default" padding={false} className="p-6 text-center sm:p-12">
             <p className="mb-4 text-2xl text-gray-600">Tu carrito está vacío</p>
             <Link to="/catalogo" className="text-lg font-bold text-primary hover:underline">
@@ -94,44 +167,66 @@ export default function Carrito() {
             </Link>
           </Card>
         ) : (
-          <div className="grid min-w-0 grid-cols-1 gap-8 lg:grid-cols-3">
-            <div className="space-y-3 lg:col-span-2">
-              {!esDesktop ? <div className="space-y-3">
-                {itemsCarrito.map((item) => (
-                  <CartItem
-                    key={item.id}
-                    mobile
-                    item={{ id: item.id, name: item.nombre, quantity: item.cantidad, price: item.precio, subtotal: item.subtotal, image: item.imagen, raw: item.raw }}
-                    pending={typeof item.id !== "number"}
-                    onRemove={eliminarDetalle}
-                    onQuantityChange={cambiarCantidad}
-                  />
-                ))}
-              </div> : null}
-              {esDesktop ? <Card variant="elevated" padding="none" className="overflow-hidden">
-                <div className="overflow-x-auto">
-                  <table className="w-full">
-                    <thead className="border-b bg-gray-100"><tr><th className="px-6 py-3 font-bold text-left">Producto</th><th className="px-6 py-3 font-bold text-center">Cantidad</th><th className="px-6 py-3 font-bold text-right">Precio</th><th className="px-6 py-3 font-bold text-center">Acción</th></tr></thead>
-                    <tbody>{itemsCarrito.map((item) => (
-                      <CartItem key={item.id} item={{ id: item.id, name: item.nombre, quantity: item.cantidad, price: item.precio, subtotal: item.subtotal, image: item.imagen, raw: item.raw }} pending={typeof item.id !== "number"} onRemove={eliminarDetalle} onQuantityChange={cambiarCantidad} />
-                    ))}</tbody>
-                  </table>
-                </div>
-              </Card> : null}
-              {gruposConPrecioCombinado.length > 0 ? (
-                <div className="space-y-2 border-t border-primary/10 bg-primary-light/15 px-5 py-4 text-sm text-primary-dark">
-                  {gruposConPrecioCombinado.map((grupo) => (
-                    <p key={`${grupo.idProducto}-${grupo.idListaPrecioEfectiva}`}>
-                      <span className="font-semibold">Precio por cantidad aplicado:</span>{' '}
-                      {grupo.cantidadTotalGrupo} presentaciones combinadas. Desde {grupo.cantidadMinimaAplicada}: Bs. {Number(grupo.precioPorPresentacion).toFixed(2)} c/u.
-                    </p>
-                  ))}
-                </div>
-              ) : null}
-            </div>
+          <>
+            {hayBloqueadas ? (
+              <Alert type="warning" className="mb-4">
+                Hay líneas no disponibles o sin stock. Ajusta o elimina esas líneas para continuar.
+              </Alert>
+            ) : null}
+            <div className="grid min-w-0 grid-cols-1 gap-8 lg:grid-cols-3">
+              <div className="space-y-3 lg:col-span-2">
+                {!esDesktop ? (
+                  <div className="space-y-3">
+                    {items.map((item) => (
+                      <CartItem
+                        key={item.idDetalle}
+                        mobile
+                        item={item}
+                        pending={actualizando}
+                        onRemove={eliminarDetalle}
+                        onQuantityChange={cambiarCantidad}
+                      />
+                    ))}
+                  </div>
+                ) : null}
+                {esDesktop ? (
+                  <Card variant="elevated" padding="none" className="overflow-hidden">
+                    <div className="overflow-x-auto">
+                      <table className="w-full">
+                        <thead className="border-b bg-gray-100">
+                          <tr>
+                            <th className="px-6 py-3 font-bold text-left">Producto</th>
+                            <th className="px-6 py-3 font-bold text-center">Cantidad</th>
+                            <th className="px-6 py-3 font-bold text-right">Precio</th>
+                            <th className="px-6 py-3 font-bold text-center">Acción</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {items.map((item) => (
+                            <CartItem
+                              key={item.idDetalle}
+                              item={item}
+                              pending={actualizando}
+                              onRemove={eliminarDetalle}
+                              onQuantityChange={cambiarCantidad}
+                            />
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </Card>
+                ) : null}
+              </div>
 
-            <CartSummary total={total} sincronizando={itemsCarrito.some((item) => typeof item.id !== "number")} />
-          </div>
+              <CartSummary
+                total={data?.total ?? "0"}
+                lineas={data?.lineas ?? 0}
+                unidades={data?.unidades ?? 0}
+                hayBloqueadas={hayBloqueadas}
+                actualizando={actualizando}
+              />
+            </div>
+          </>
         )}
       </div>
     </div>
