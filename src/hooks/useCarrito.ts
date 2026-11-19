@@ -77,8 +77,8 @@ export const useAgregarAlCarrito = () => {
   const qc = useQueryClient();
   const user = useAuthStore((state) => state.user);
   return useMutation({
-    mutationFn: ({ idVariante, cantidad = 1 }: { idVariante: number; cantidad?: number; optimisticItem?: ItemCarrito }) =>
-      agregarAlCarrito(idVariante, cantidad),
+    mutationFn: ({ idVariante, idPresentacion, cantidad = 1 }: { idVariante: number; idPresentacion: number; cantidad?: number; optimisticItem?: ItemCarrito }) =>
+      agregarAlCarrito({ idVariante, idPresentacion, cantidad }),
     onMutate: async ({ idVariante, cantidad = 1, optimisticItem }) => {
       const idUsuario = user?.id_usuario;
       await qc.cancelQueries({ queryKey: carritoKey(idUsuario) });
@@ -125,18 +125,11 @@ export const useAgregarAlCarrito = () => {
         qc.removeQueries({ queryKey: contadorKey(user?.id_usuario), exact: true });
       }
     },
-    onSuccess: (resultado, variables) => {
-      // Una línea creada desde la PDP tiene un id temporal sólo mientras el
-      // POST está pendiente. Al confirmar, se reemplaza sin refetch ni cambio
-      // visual perceptible.
-      qc.setQueryData<CarritoData>(carritoKey(user?.id_usuario), (carrito) => {
-        if (!carrito?.items) return carrito;
-        return {
-          ...carrito,
-          items: carrito.items.map((item) => item.idVariante === variables.idVariante && typeof item.idDetalle === 'string'
-            ? { ...item, idDetalle: resultado.idDetalle }
-            : item),
-        };
+    onSuccess: (resultado) => {
+      qc.setQueryData(carritoKey(user?.id_usuario), resultado);
+      qc.setQueryData(contadorKey(user?.id_usuario), {
+        count: resultado.lineas,
+        unidades: resultado.unidades,
       });
     },
   });
