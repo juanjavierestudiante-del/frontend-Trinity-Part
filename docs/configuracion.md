@@ -1,0 +1,222 @@
+# Configuración
+
+Este documento describe las variables, herramientas y decisiones de configuración que afectan al build y al comportamiento de la SPA.
+
+## Variables de entorno
+
+Vite expone al cliente solo las variables que empiezan por `VITE_`. Su valor se incorpora en tiempo de compilación, no se lee en tiempo de ejecución. Cambiar una variable requiere reiniciar el servidor de desarrollo o reconstruir la aplicación.
+
+| Variable | Obligatoria | Valor esperado | Uso |
+|---|---|---|---|
+| `VITE_API_URL` | Sí | Base del backend sin `/api` | `baseURL` de `publicApi` y `adminApi`. |
+| `VITE_FEATURE_CATALOGO` | No | `'true'` o cualquier otro valor | Catálogo, categorías y destacados de la Home. |
+| `VITE_FEATURE_CARRITO` | No | `'true'` o cualquier otro valor | Carrito, checkout y confirmación. |
+| `VITE_FEATURE_COMPRA_PUBLICA` | No | `'true'` o cualquier otro valor | CTA de compra del detalle de producto. |
+| `VITE_GOOGLE_CLIENT_ID` | No | Client ID de Google | Leída por `GoogleButton`; el botón no está montado actualmente. |
+| `VITE_MARKETPLACE_AGENT_URL` | No | URL HTTP del agente | Pestaña Marketplace del detalle de producto. Por defecto `http://127.0.0.1:3031`. |
+
+### `VITE_API_URL`
+
+Debe incluir esquema y host, sin el prefijo `/api`:
+
+```dotenv
+VITE_API_URL=http://localhost:3000
+```
+
+Si la API real está en `https://api.ejemplo.com/productos`, el valor correcto es `https://api.ejemplo.com`.
+
+No hay proxy de Vite. La URL se usa directamente en el navegador, así que el backend debe permitir el origen del frontend, incluidas las peticiones con credenciales.
+
+### Flags de funcionalidad
+
+`src/config/features.ts` contiene:
+
+```ts
+export const featureCarrito = import.meta.env.VITE_FEATURE_CARRITO === 'true';
+export const featureCatalogo = import.meta.env.VITE_FEATURE_CATALOGO === 'true';
+export const featureCompraPublica = import.meta.env.VITE_FEATURE_COMPRA_PUBLICA === 'true';
+```
+
+La comparación es estricta contra el literal `'true'`. Valores como `TRUE`, `1`, `yes` o una variable ausente equivalen a `false`.
+
+Efectos:
+
+- `featureCatalogo`: `PaginaCatalogo` muestra `EmptyFeature` si está desactivado; la Home no renderiza `FeaturedProducts`.
+- `featureCarrito`: `/carrito`, `/checkout` y `/checkout/confirmacion` muestran `EmptyFeature` si está desactivado. Las queries del carrito tampoco se habilitan.
+- `featureCompraPublica`: el CTA del producto muestra "Compra disponible próximamente" y queda deshabilitado si está desactivado. Los selectores y el precio siguen visibles.
+
+### `VITE_GOOGLE_CLIENT_ID`
+
+`src/components/ui/GoogleButton/GoogleButton.jsx` lee esta variable y no renderiza nada si falta. Sin embargo, el componente no está importado en ninguna página, por lo que el login con Google no forma parte del flujo actual de la UI.
+
+### `VITE_MARKETPLACE_AGENT_URL`
+
+`src/services/admin/marketplaceAgent.api.ts` usa:
+
+```ts
+const agentUrl =
+  (import.meta.env.VITE_MARKETPLACE_AGENT_URL ?? 'http://127.0.0.1:3031')
+    .replace(/\/$/, '');
+```
+
+Es una integración independiente del backend NestJS. La variable no aparece en `.env.example`; agregarla allí es una tarea pendiente de documentación.
+
+<!-- TODO: agregar VITE_MARKETPLACE_AGENT_URL a .env.example y documentar su valor por entorno. -->
+
+## Archivo `.env` local
+
+`.env.example` contiene:
+
+```dotenv
+VITE_API_URL=http://localhost:3000
+VITE_GOOGLE_CLIENT_ID=your-google-oauth-web-client-id.apps.googleusercontent.com
+VITE_FEATURE_CARRITO=false
+VITE_FEATURE_CATALOGO=true
+VITE_FEATURE_COMPRA_PUBLICA=false
+```
+
+Para desarrollo, copia el archivo y ajusta los valores:
+
+```bash
+cp .env.example .env
+```
+
+No publiques el `.env` real. `.gitignore` ignora `node_modules`, `dist` y `.env`. Revisa también cualquier archivo `.env.*` o `.env.*.bak` antes de hacer commit, porque no todos están cubiertos por esa regla.
+
+## Vite
+
+`vite.config.js` es mínimo:
+
+```js
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+
+export default defineConfig({
+  plugins: [react()],
+})
+```
+
+No hay:
+
+- proxy de desarrollo;
+- path aliases;
+- configuración de `server.port` (el puerto se pasa por script);
+- configuración de build personalizada.
+
+`npm run dev` ejecuta `vite --port 5173 --strictPort`. El origen esperado es `http://localhost:5173`.
+
+## TypeScript
+
+`tsconfig.json` usa, entre otras opciones:
+
+- `target: "ESNext"`;
+- `module: "ESNext"`;
+- `moduleResolution: "bundler"`;
+- `jsx: "react-jsx"`;
+- `strict: true`;
+- `allowJs: true`;
+- `checkJs: false`;
+- `noEmit: true`;
+- `include: ["src"]`.
+
+El proyecto permite archivos `.js` y `.jsx`, pero no verifica tipos dentro de ellos. `npm run build` ejecuta `tsc --noEmit` antes de compilar con Vite.
+
+## ESLint
+
+`eslint.config.js` combina:
+
+- `@eslint/js` recomendado;
+- `typescript-eslint` recomendado;
+- `eslint-plugin-react-hooks`;
+- `eslint-plugin-react-refresh`.
+
+Ignora globalmente `dist`, `.agents`, `.gemini` y `.opencode`. `npm run lint` ejecuta `eslint .`, por lo que también analiza `tests/`.
+
+El baseline esperado es **0 errores y 0 warnings**. No se deben ocultar diagnósticos con `eslint-disable` ni cambiar reglas para obtener un cero artificial.
+
+## Tailwind CSS
+
+`tailwind.config.js` define el tema visual:
+
+```js
+colors: {
+  primary: {
+    DEFAULT: '#863bff',
+    dark: '#5b1fb8',
+    light: '#ede6ff',
+  },
+  secondary: '#ff5fa3',
+  background: '#faf8ff',
+  surface: '#ffffff',
+  ink: '#1a0b2e',
+  muted: '#6b5fa0',
+},
+borderRadius: {
+  DEFAULT: '0.5rem',
+  card: '1rem',
+},
+boxShadow: {
+  brand: '0 4px 24px -4px rgba(134, 59, 255, 0.12)',
+  'brand-lg': '0 8px 32px -4px rgba(134, 59, 255, 0.18)',
+},
+fontFamily: {
+  display: ['"Bricolage Grotesque"', 'sans-serif'],
+  body: ['"DM Sans"', 'sans-serif'],
+},
+```
+
+El contenido escaneado es `index.html` y `src/**/*.{js,ts,jsx,tsx}`.
+
+`src/index.css` define estilos base, el fondo global, el anillo de foco visible y la reducción de movimiento para `prefers-reduced-motion`.
+
+## Playwright
+
+`playwright.config.ts`:
+
+- `testDir: './tests/e2e'`;
+- `timeout: 30_000`;
+- `baseURL: 'http://127.0.0.1:5175'`;
+- `headless: true`;
+- arranca `npm run dev -- --host 127.0.0.1 --port 5175`;
+- reutiliza el servidor existente si no está definida `CI`.
+
+El estado de los mocks E2E no es uniforme. `catalogo-publico.spec.ts` y `home-loading-skeleton.spec.ts` interceptan `http://localhost:3000/**`, el origen real de desarrollo. Los otros diez specs siguen usando `**/api/**`, que no coincide con `VITE_API_URL` sin prefijo `/api`; hasta que se migren pueden no interceptar las peticiones y depender del backend real o fallar.
+
+## Docker
+
+El `Dockerfile` tiene dos etapas:
+
+1. `node:22-alpine` instala dependencias con `npm ci` y ejecuta `npm run build`.
+2. `nginx:alpine` sirve `dist` en el puerto 80.
+
+Solo se declara un build arg:
+
+```dockerfile
+ARG VITE_API_URL
+ENV VITE_API_URL=$VITE_API_URL
+```
+
+Consecuencia: al construir con Docker, `VITE_FEATURE_CATALOGO`, `VITE_FEATURE_CARRITO`, `VITE_FEATURE_COMPRA_PUBLICA`, `VITE_GOOGLE_CLIENT_ID` y `VITE_MARKETPLACE_AGENT_URL` no se pasan al build y quedan como `undefined`. Los flags se evalúan como `false`.
+
+Para un despliegue con flags activos hay que ampliar el Dockerfile o construir fuera de Docker con las variables presentes en el entorno. Ver [Despliegue](despliegue.md).
+
+## CORS y cookies
+
+El frontend usa `withCredentials: true` en `publicApi` y `adminApi`. El backend debe:
+
+- permitir el origen exacto del frontend;
+- permitir credenciales;
+- aceptar el header `Authorization`;
+- emitir la cookie `refresh_token` con las propiedades adecuadas para el entorno.
+
+En desarrollo, el origen es `http://localhost:5173`. En producción, el origen real del sitio.
+
+## Seguridad operativa
+
+Antes de un despliegue:
+
+- eliminar credenciales y usuarios de prueba de los `.env` del frontend y del backend;
+- borrar archivos `.env.*.bak`;
+- rotar cualquier contraseña expuesta;
+- confirmar que `VITE_API_URL` apunta al backend correcto;
+- confirmar que los flags públicos reflejan el estado real de la tienda.

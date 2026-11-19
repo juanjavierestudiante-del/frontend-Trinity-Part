@@ -4,7 +4,7 @@
 
 SPA pública + panel de administración para la tienda Trinity Party. Sirve catálogo, producto individual, carrito, checkout, historial y admin de productos/categorías/inventario/pedidos.
 
-Revisado el 2026-10-31 contra código local, incluidos cambios sin commit.
+Revisado el 2026-11-18 contra código local.
 
 ## Stack
 
@@ -18,7 +18,7 @@ Revisado el 2026-10-31 contra código local, incluidos cambios sin commit.
 
 ## Estructura
 
-```
+```text
 src/
 ├── components/
 │   ├── admin/         # Componentes panel admin (.tsx)
@@ -26,7 +26,7 @@ src/
 │   ├── home/          # Secciones homepage (.jsx/.tsx)
 │   ├── layout/        # Navbar, Footer, Container (.jsx)
 │   ├── producto/      # Detalle producto (.tsx; galería aún .jsx)
-│   ├── seo/           # Seo.tsx (title/meta/JSON-LD por ruta)
+│   ├── seo/           # Seo.tsx (title/meta y JSON-LD donde se usa)
 │   ├── tienda/        # Carrito (.jsx)
 │   └── ui/            # Componentes reutilizables (Alert, Button, Card, Modal, Table, etc.)
 ├── config/            # features.ts (flags de funcionalidad)
@@ -38,7 +38,7 @@ src/
 ├── services/
 │   ├── axios.ts       # Cliente Axios con cookies/credentials
 │   ├── axios.admin.ts # Reexport del mismo cliente para servicios admin
-│   ├── admin/         # Servicios admin (auth, productos, categorías, variantes, imágenes, inventario, pedidos)
+│   ├── admin/         # Servicios admin (productos, categorías, variantes, imágenes, inventario, pedidos, entregas)
 │   └── public/        # Servicios públicos (catálogo, carrito/pedidos, auth)
 ├── store/             # Zustand auth store (tienda y admin)
 ├── types/             # catalogo.types.ts, api.types.ts
@@ -53,15 +53,17 @@ src/
 | `VITE_FEATURE_CARRITO` | `config/features.ts` | `'true'` habilita `/carrito` y `/checkout`; en cualquier otro valor se muestran `EmptyFeature`. |
 | `VITE_FEATURE_CATALOGO` | `config/features.ts` | `'true'` habilita `/catalogo`, `/categoria/:slug` y la sección de destacados de la Home. |
 | `VITE_FEATURE_COMPRA_PUBLICA` | `config/features.ts` | `'true'` habilita el CTA de compra del PDP; en `false` el botón muestra "Compra disponible próximamente" y queda deshabilitado (los selectores y el precio siguen visibles). |
+| `VITE_GOOGLE_CLIENT_ID` | `components/ui/GoogleButton/GoogleButton.jsx` | Client ID de Google. El componente no está montado en ninguna página, así que el login con Google no está disponible en la UI actual. |
+| `VITE_MARKETPLACE_AGENT_URL` | `services/admin/marketplaceAgent.api.ts` | URL del agente Marketplace; por defecto `http://127.0.0.1:3031`. No aparece en `.env.example`. |
 
-`.env.example` documenta las variables esperadas. Los flags se comparan contra el literal `'true'`; ausente o cualquier otro valor equivale a `false`. El origen del frontend en dev es siempre `http://localhost:5173`.
+`.env.example` documenta las variables esperadas, excepto `VITE_MARKETPLACE_AGENT_URL`. Los flags se comparan contra el literal `'true'`; ausente o cualquier otro valor equivale a `false`. El origen del frontend en dev es siempre `http://localhost:5173`. El Dockerfile actual solo incorpora `VITE_API_URL` como build arg; el resto de las variables no llega al build.
 
 ## Autenticación
 
 ### Sesión (Zustand + JWT Bearer + refresh cookie)
 - `auth.store.ts` gestiona `user`, `accessToken` (solo en memoria, sin persistencia) e `isLoading` para todos los roles.
-- Access token JWT (15 min) se envía en `Authorization: Bearer` vía interceptor de request en `services/axios.ts`.
-- Refresh token: cookie httpOnly `refresh_token` (path `/auth`); el frontend **no la lee**. Las instancias usan `withCredentials`, pero el navegador solo adjunta la cookie en rutas `/auth/*`.
+- Access token JWT de corta duración (la expiración la define el backend) se envía en `Authorization: Bearer` vía interceptor de request en `services/axios.ts`.
+- Según el contrato del backend, el refresh token es una cookie httpOnly `refresh_token` (path `/auth`); el frontend **no la lee**. Las instancias usan `withCredentials`, pero el navegador solo adjunta la cookie en rutas `/auth/*`.
 - `useAuthStore.initialize()` (invocado desde `App.tsx`) llama a `POST /auth/refresh` al arrancar para restaurar sesión; no se lee cookie ni localStorage.
 - Un 401 fuera de `/auth/*` intenta **un** refresh y reintenta la petición original; si el refresh falla, se limpia la sesión. Login/refresh no disparan otro refresh.
 - Login y logout actualizan el único store; no hay redirección global por 401.
@@ -74,23 +76,33 @@ src/
 
 | Ruta | Componente | Notas |
 |------|-----------|-------|
-| `/` | Home | |
-| `/catalogo` | PaginaCatalogo | Catálogo público |
-| `/categoria/:slug` | PaginaCatalogo | Filtrado por categoría |
-| `/productos/:slug` | PaginaProducto | Detalle producto |
-| `/carrito` | Carrito | |
-| `/checkout` | Checkout | Contacto y creación de pedido |
-| `/checkout/confirmacion` | Confirmacion | Resultado por estado de navegación |
-| `/perfil` | Perfil | Cuenta e historial propio |
-| `/login`, `/registro` | Login, Registro | Auth única para tienda y admin; redirección por rol |
-| `/nosotros`, `/contactos` | Nosotros, Contacto | Información |
-| `/admin/unauthorized` | UnauthorizedPage | Fuera de ProtectedRoute |
-| `/admin/pedidos` | PedidosPage | ADMIN o EMPLEADO |
-| `/admin/login` | — | Redirige a `/login` |
-| `/admin/dashboard` | DashboardPage | Protegido |
-| `/admin/productos` | ProductosPage | Protegido |
-| `/admin/categorias` | CategoriasPage | Protegido |
-| `/admin/inventario` | InventarioPage | ADMIN o EMPLEADO |
+| `/` | Home | Destacados visibles solo con `VITE_FEATURE_CATALOGO='true'`. |
+| `/catalogo` | PaginaCatalogo | Catálogo público; `EmptyFeature` si el flag está desactivado. |
+| `/categoria/:slug` | PaginaCatalogo | Filtrado por categoría; mismo gate que `/catalogo`. |
+| `/productos/:slug` | PaginaProducto | Detalle producto. |
+| `/carrito` | Carrito | Gate por `VITE_FEATURE_CARRITO`. |
+| `/checkout` | Checkout | Contacto y creación de pedido; gate por carrito. |
+| `/checkout/confirmacion` | Confirmacion | Resultado por estado de navegación; gate por carrito. |
+| `/completar-cuenta` | CompletarCuenta | Completar teléfono. |
+| `/perfil` | Perfil | Cuenta e historial propio. |
+| `/login`, `/registro` | Login, Registro | Auth única para tienda y admin; redirección por rol. |
+| `/nosotros`, `/contactos` | Nosotros, Contacto | Información. |
+| `/admin/login` | — | Redirige a `/login`. |
+| `/admin/unauthorized` | UnauthorizedPage | Dentro de AdminLayout y fuera de ProtectedRoute. |
+| `/admin` | AdminIndexRedirect | ADMIN → `/admin/dashboard`; EMPLEADO → `/admin/pedidos`. |
+| `/admin/dashboard` | DashboardPage | Solo ADMIN. |
+| `/admin/productos` | ProductosPage | Solo ADMIN. |
+| `/admin/productos/nuevo` | ProductoFormPage | Solo ADMIN. |
+| `/admin/productos/:id` | ProductoDetallePage | Solo ADMIN. |
+| `/admin/productos/:id/editar` | ProductoDetallePage | Solo ADMIN. |
+| `/admin/categorias` | CategoriasPage | ADMIN o EMPLEADO; lectura para EMPLEADO. |
+| `/admin/categorias/nueva` | CategoriaFormPage | Solo ADMIN. |
+| `/admin/categorias/:id/editar` | CategoriaFormPage | Solo ADMIN. |
+| `/admin/marcas` | MarcasPage | ADMIN o EMPLEADO; lectura para EMPLEADO. |
+| `/admin/atributos` | AtributosPage | ADMIN o EMPLEADO; lectura para EMPLEADO. |
+| `/admin/entregas` | EntregasPage | ADMIN o EMPLEADO; lectura para EMPLEADO. |
+| `/admin/inventario` | InventarioPage | ADMIN o EMPLEADO. |
+| `/admin/pedidos` | PedidosPage | ADMIN o EMPLEADO. |
 
 **Rutas legacy** (sin AdminLayout) — **YA NO EXISTEN** en `App.tsx`. Todas las rutas admin
 de gestión están dentro de `AdminLayout` + `ProtectedRoute`; `/admin/unauthorized` queda fuera. No hay login de admin separado: se usa `/login` y los permisos se aplican en el guard y en la API.
@@ -125,15 +137,15 @@ Ambos endpoints responden con envoltura `{ data: ... }`; el listado añade `meta
 ## SEO y Accesibilidad (tienda pública)
 
 - **SEO:** `index.html` (meta/OG/Twitter/canonical), `public/robots.txt`, `public/sitemap.xml`
-  y el componente `components/seo/Seo.tsx` (title/meta description/JSON-LD por ruta).
+  y el componente `components/seo/Seo.tsx` (title/meta description y JSON-LD en catálogo y producto).
   - `Product` en `PaginaProducto.tsx`, `ItemList` en `PaginaCatalogo.tsx`.
   - **Limitación:** SPA sin SSR → SEO dinámico no garantizado para crawlers estáticos
-    (ver `../docs/seo.md`).
+    (ver `docs/seo.md`).
 - **Accesibilidad (WCAG 2.2):** mejoras aplicadas en `Navbar`, `Footer`, `ProductoCard`,
   `BuscadorProductos`, `Carousel` (aria-live manual, roles de carrusel), `focus-visible`
-  global y `prefers-reduced-motion` (ver `../docs/accessibility.md`).
+  global y `prefers-reduced-motion` (ver `docs/accesibilidad.md`).
 - **Diseño:** estética "glass lilac"; tipografía Bricolage Grotesque (display) + DM Sans (body)
-  (ver `../docs/ui-guide.md`).
+  (ver `docs/ui.md`).
 
 ## Convenciones
 
@@ -200,6 +212,7 @@ npm run test:e2e     # Playwright (arranca Vite en 127.0.0.1:5175)
 2. Activar `VITE_FEATURE_COMPRA_PUBLICA` cuando carrito y checkout estén listos en producción; hoy el PDP muestra el CTA bloqueado.
 3. Confirmar si el menú de categorías debe seguir duplicado (aside escritorio + `<details>` móvil) en `/catalogo`; hoy ambos se montan pero solo uno es visible por breakpoint.
 4. Antes del deploy: borrar `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `USERNAME`, `PASSWORD` y `USER_ADMIN_*` de los `.env` del frontend y del backend; desactivar el usuario 5 en dev2; rotar la contraseña de `neondb_owner`; borrar los `.env.*.bak`.
+5. Añadir `VITE_MARKETPLACE_AGENT_URL` a `.env.example` y ampliar el Dockerfile para recibir los flags públicos (`VITE_FEATURE_CATALOGO`, `VITE_FEATURE_CARRITO`, `VITE_FEATURE_COMPRA_PUBLICA`) si se despliega con Docker.
 
 ## Inconsistencias conocidas
 

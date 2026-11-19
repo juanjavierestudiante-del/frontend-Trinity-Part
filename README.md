@@ -1,53 +1,129 @@
 # Trinity Party — Frontend
 
-Tienda pública y panel administrativo en React 19, React Router DOM 7, Vite 8 y Tailwind CSS 3. Mezcla TypeScript/TSX con JavaScript/JSX; React Query 5 para consultas y Zustand para la sesión (auth unificada).
+SPA de la tienda pública y del panel administrativo de Trinity Party. Incluye catálogo, detalle de producto, carrito, checkout, historial de pedidos y gestión administrativa de productos, categorías, variantes, precios, inventario, entregas y pedidos.
 
-Revisión: 2026-10-31, código local incluidos cambios sin commit.
+Revisión de esta documentación: **2026-11-18**, contrastada con el código local.
 
-## Desarrollo
+## Stack
 
-Desde `frontend/`, instalar dependencias con `npm install` y configurar `VITE_API_URL` con la base del backend NestJS **sin** prefijo `/api` (ejemplo local: `http://localhost:3000`). Ver `.env.example`. No hay proxy Vite configurado; el origen del frontend en dev es `http://localhost:5173`.
+- React 19 con JavaScript/JSX y TypeScript/TSX en migración progresiva.
+- Vite 8.
+- Tailwind CSS 3.
+- TanStack React Query 5 para datos remotos.
+- Zustand para la sesión.
+- React Router DOM 7 con `BrowserRouter`.
+- Axios mediante `publicApi` y `adminApi`.
+- Decimal.js para cálculos monetarios.
+- Playwright para pruebas end-to-end.
+
+## Requisitos
+
+- Node.js 22 LTS (la imagen Docker usa `node:22-alpine`).
+- npm.
+- Backend NestJS accesible desde el navegador.
+- Navegadores de Playwright instalados solo si se ejecutan las pruebas E2E.
+
+No hay proxy de Vite. El frontend llama directamente a la URL configurada en `VITE_API_URL`, por lo que el backend debe permitir CORS desde el origen de desarrollo (`http://localhost:5173`) y aceptar credenciales.
+
+## Inicio rápido
 
 ```bash
-npm run dev         # Vite, puerto predeterminado 5173
-npm run type-check  # tsc --noEmit
-npm run lint        # eslint .
-npm run build       # tsc --noEmit && vite build
-npm run preview     # vista local del build
-npm run test:e2e    # Playwright (Vite en 127.0.0.1:5175)
+cp .env.example .env
+npm install
+npm run dev
 ```
 
-## Flags de funcionalidad
+Configuración mínima de `.env` para desarrollo:
 
-`src/config/features.ts` compara contra el literal `'true'`; ausente o cualquier otro valor equivale a `false`.
+```dotenv
+VITE_API_URL=http://localhost:3000
+VITE_FEATURE_CATALOGO=true
+VITE_FEATURE_CARRITO=false
+VITE_FEATURE_COMPRA_PUBLICA=false
+```
 
-- `VITE_FEATURE_CATALOGO`: catálogo, filtro por categoría y destacados de la Home.
-- `VITE_FEATURE_CARRITO`: carrito, checkout y confirmación.
-- `VITE_FEATURE_COMPRA_PUBLICA`: CTA de compra del PDP. En `false` el botón muestra "Compra disponible próximamente" y queda deshabilitado; el precio, color, presentación y cantidad siguen visibles.
+`VITE_API_URL` debe ser la base del backend **sin** el prefijo `/api`. Por ejemplo, si el endpoint real es `http://localhost:3000/productos`, el valor correcto es `http://localhost:3000`.
 
-Contrato público: `GET /productos` responde `{ data, meta: { page, limit, total } }` y `GET /productos/:slug` responde `{ data }` con `variantes`, `presentaciones` y `listasPrecio`. Reglas de color neutro, lista de precios efectiva, stock, cantidad y redondeo en `AGENTS.md`.
+La aplicación queda disponible en `http://localhost:5173`. El puerto es fijo (`--strictPort`).
+
+## Scripts
+
+| Comando | Qué hace |
+|---|---|
+| `npm run dev` | Inicia Vite en el puerto 5173 con `--strictPort`. |
+| `npm run build` | Ejecuta `tsc --noEmit` y después `vite build`. |
+| `npm run type-check` | Verifica tipos con `tsc --noEmit`. |
+| `npm run lint` | Ejecuta ESLint sobre el proyecto. |
+| `npm run preview` | Sirve localmente el resultado del build. |
+| `npm run test:e2e` | Ejecuta Playwright; Vite se levanta en `127.0.0.1:5175`. |
 
 ## Funcionalidades
 
-- Catálogo público paginado con búsqueda (desde 2 caracteres) y detalle con color, presentación y cantidad; precio por lista de precios y stock por variante.
-- Total por línea con `Decimal`, redondeado hacia arriba a la décima (techo `0.10`).
-- Login/registro, carrito autenticado, checkout con contacto, confirmación e historial propio.
-- Admin de productos, categorías, variantes, imágenes, inventario y pedidos (pedidos e inventario: ADMIN o EMPLEADO).
-- Axios `publicApi`/`adminApi`; hooks de carrito en `src/hooks/useCarrito.ts`.
-- UI pública glass lilac, Bricolage Grotesque y DM Sans. Card admin usa variante solid donde se indica.
+- **Tienda pública:** Home, catálogo paginado con búsqueda desde 2 caracteres, filtro por categoría y detalle de producto por slug.
+- **Producto:** selección de color, presentación y cantidad; precio según lista de precios efectiva; stock por variante; total por línea con redondeo hacia arriba a la décima.
+- **Cuenta:** registro, login único para todos los roles, recuperación de sesión, perfil editable e historial de pedidos propios.
+- **Carrito y checkout:** carrito autenticado con actualizaciones optimistas, contador en el Navbar, puntos de entrega, recojo en tienda y delivery según configuración del backend.
+- **Administración:** dashboard, productos, categorías, marcas, atributos, variantes, presentaciones, listas de precios, imágenes, inventario, pedidos y entregas.
+- **Marketplace:** pestaña de preparación de publicaciones que consume un agente externo configurable mediante `VITE_MARKETPLACE_AGENT_URL`.
+- **SEO y accesibilidad:** metadatos base, `robots.txt`, `sitemap.xml`, JSON-LD en catálogo y detalle de producto, enlaces de salto, foco visible y soporte de `prefers-reduced-motion`.
 
-Las rutas de gestión admin usan AdminLayout y ProtectedRoute. La sesión usa access token JWT en memoria (`Authorization: Bearer`) y refresh por cookie httpOnly en `/auth/*`; ver `AGENTS.md`.
+## Estructura
 
-## Build y documentación
+```text
+src/
+├── components/
+│   ├── admin/         # Componentes del panel administrativo
+│   ├── catalogo/      # Tarjetas, buscador y menú de categorías
+│   ├── home/          # Secciones de la Home
+│   ├── layout/        # PublicLayout, Navbar, Footer y Container
+│   ├── pedidos/       # Filas de detalle de pedido
+│   ├── producto/      # Galería, selectores y bloque de compra
+│   ├── seo/           # Componente Seo
+│   ├── tienda/        # Componentes del carrito
+│   └── ui/            # Componentes reutilizables
+├── config/            # Flags de funcionalidad
+├── hooks/             # Hooks públicos y hooks admin
+├── pages/             # Páginas y rutas
+├── services/          # Clientes y servicios de API
+├── store/             # Store de autenticación con Zustand
+├── types/             # Tipos de dominio y de API
+└── utils/             # Dinero, errores, Cloudinary y pedidos
+```
 
-Docker compila con Node 22 Alpine y sirve mediante Nginx con fallback SPA. VITE_API_URL se incorpora en build, por lo que cambiarla requiere reconstrucción. No hay SSR/SSG configurado.
+## Variables de entorno
 
-- [Instrucciones del módulo](AGENTS.md)
-- [Arquitectura](../docs/architecture.md)
-- [API](../docs/api.md)
-- [UI](../docs/ui-guide.md)
-- [SEO](../docs/seo.md)
-- [Accesibilidad](../docs/accessibility.md)
-- [Deployment](../docs/deployment.md)
+| Variable | Obligatoria | Uso |
+|---|---|---|
+| `VITE_API_URL` | Sí | Base del backend, sin `/api`. |
+| `VITE_FEATURE_CATALOGO` | No | `'true'` habilita catálogo, categorías y destacados de la Home. |
+| `VITE_FEATURE_CARRITO` | No | `'true'` habilita `/carrito`, `/checkout` y `/checkout/confirmacion`. |
+| `VITE_FEATURE_COMPRA_PUBLICA` | No | `'true'` habilita el CTA de compra del detalle de producto. |
+| `VITE_GOOGLE_CLIENT_ID` | No | Referenciada por `GoogleButton`; el botón no está montado actualmente. |
+| `VITE_MARKETPLACE_AGENT_URL` | No | URL del agente Marketplace; por defecto `http://127.0.0.1:3031`. |
+
+Los flags se comparan contra el literal `'true'`. Cualquier otro valor, o la ausencia de la variable, equivale a `false`.
+
+## Documentación
+
+- [Índice de documentación](docs/README.md)
+- [Arquitectura](docs/arquitectura.md)
+- [Configuración](docs/configuracion.md)
+- [API](docs/api.md)
+- [Desarrollo](docs/desarrollo.md)
+- [Despliegue](docs/despliegue.md)
+- [SEO](docs/seo.md)
+- [Accesibilidad](docs/accesibilidad.md)
+- [Interfaz y diseño](docs/ui.md)
+- [Instrucciones para agentes](AGENTS.md)
+- [Historial de cambios](CHANGELOG.md)
+
+## Limitaciones conocidas
+
+- No hay SSR ni SSG: el SEO dinámico depende de que el crawler ejecute JavaScript.
+- `GoogleButton` existe, pero no está importado en ninguna página; el login con Google no está disponible en la UI actual.
+- `VITE_MARKETPLACE_AGENT_URL` no aparece en `.env.example`.
+- La imagen Docker solo recibe `VITE_API_URL` como build arg; los flags y las demás variables no se incorporan al build con el Dockerfile actual.
+- Hay código mixto JS/TS y algunos servicios admin devuelven la respuesta del backend con envolturas distintas.
+- Antes de desplegar se deben retirar credenciales y variables legacy de los archivos `.env` locales.
 
 Este directorio tiene repositorio Git propio y está ignorado por el repositorio padre.
