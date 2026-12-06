@@ -1,9 +1,21 @@
-import { Navigate, Link, useLocation } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { isAxiosError } from "axios";
 import { ShoppingBag } from "lucide-react";
 import Card from "../../components/ui/Card/Card";
 import Button from "../../components/ui/Button/Button";
+import StatusMessage from "../../components/ui/StatusMessage/StatusMessage";
+import { obtenerPedido } from "../../services/public/carrito.api";
+import { formatearBs } from "../../utils/dinero";
 
 const WHATSAPP_NUMBER = '59164155834';
+
+const ETIQUETAS_ESTADO = {
+  PENDIENTE: 'Pendiente',
+  CONFIRMADO: 'Confirmado',
+  ENTREGADO: 'Entregado',
+  CANCELADO: 'Cancelado',
+};
 
 function IconoWhatsApp({ size = 20 }) {
   return (
@@ -23,25 +35,119 @@ function IconoWhatsApp({ size = 20 }) {
 const LINEA_SEPARADORA = '--------------------------------';
 
 function construirMensajePedido(pedido) {
-  const lineas = [
+  const items = (pedido.items ?? []).map((item) => {
+    const detalle = [
+      `${item.cantidad}x ${item.nombreProductoSnapshot}`,
+      item.presentacionNombre,
+      item.valorAtributoPrincipalSnapshot,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    return `${detalle} — ${formatearBs(item.totalLinea)}`;
+  });
+  return [
     `¡Hola Trinity Party! Quiero confirmar el pedido N° ${pedido.idPedido}`,
     LINEA_SEPARADORA,
-    ...(Array.isArray(pedido.items) ? pedido.items.map((item) => {
-      const precio = Number(item.precioUnitario) || 0;
-      return `${item.cantidad}x ${item.nombre} — Bs. ${(item.cantidad * precio).toFixed(2)}`;
-    }) : []),
+    ...items,
     LINEA_SEPARADORA,
-    `Total: Bs. ${Number(pedido.total).toFixed(2)}`,
-  ];
-  return lineas.join('\n');
+    `Total: ${formatearBs(pedido.total)}`,
+  ].join('\n');
+}
+
+function EstadoPedido({ titulo, mensaje }) {
+  return (
+    <div className="min-h-screen">
+      <div className="mx-auto max-w-md px-4 py-16">
+        <Card variant="elevated" padding={false} className="p-6 text-center sm:p-8">
+          <div className="mx-auto mb-6 inline-flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-primary to-secondary text-white">
+            <ShoppingBag size={36} />
+          </div>
+          <h1 className="mb-2 font-display text-2xl font-black text-ink">{titulo}</h1>
+          <p className="mb-8 text-muted">{mensaje}</p>
+          <Button
+            as={Link}
+            to="/perfil"
+            variant="outline"
+            size="lg"
+            className="w-full border-2 border-primary text-primary hover:bg-primary-light"
+          >
+            Ir a mi perfil
+          </Button>
+        </Card>
+      </div>
+    </div>
+  );
 }
 
 export default function Confirmacion() {
-  const location = useLocation();
-  const pedido = location.state;
+  const { idPedido } = useParams();
+  const id = Number(idPedido);
+  const idValido = Number.isInteger(id) && id > 0;
 
-  if (!pedido || !pedido.idPedido) {
-    return <Navigate to="/checkout" replace />;
+  const pedidoQuery = useQuery({
+    queryKey: ["pedido", id],
+    queryFn: () => obtenerPedido(id),
+    enabled: idValido,
+    retry: false,
+  });
+
+  if (!idValido) {
+    return (
+      <EstadoPedido
+        titulo="Pedido no encontrado"
+        mensaje="El número de pedido no es válido o ya no está disponible."
+      />
+    );
+  }
+
+  if (pedidoQuery.isLoading) {
+    return (
+      <div className="min-h-screen px-4 py-16">
+        <StatusMessage
+          status="loading"
+          message="Cargando pedido..."
+          className="mx-auto max-w-md"
+        />
+      </div>
+    );
+  }
+
+  if (pedidoQuery.isError) {
+    const estado = isAxiosError(pedidoQuery.error)
+      ? pedidoQuery.error.response?.status
+      : undefined;
+    if (estado === 403) {
+      return (
+        <EstadoPedido
+          titulo="No tienes acceso a este pedido"
+          mensaje="Este pedido pertenece a otra cuenta. Revisa tus pedidos desde tu perfil."
+        />
+      );
+    }
+    if (estado === 404) {
+      return (
+        <EstadoPedido
+          titulo="Pedido no encontrado"
+          mensaje="El pedido no existe o ya no está disponible."
+        />
+      );
+    }
+    return (
+      <EstadoPedido
+        titulo="No se pudo cargar el pedido"
+        mensaje="Intentá de nuevo desde tu perfil en unos minutos."
+      />
+    );
+  }
+
+  const pedido = pedidoQuery.data;
+  if (!pedido) {
+    return (
+      <EstadoPedido
+        titulo="Pedido no encontrado"
+        mensaje="El pedido no existe o ya no está disponible."
+      />
+    );
   }
 
   const mensaje = construirMensajePedido(pedido);
@@ -67,20 +173,31 @@ export default function Confirmacion() {
               <span className="font-bold">N° de pedido:</span> #{pedido.idPedido}
             </p>
             <p className="text-sm text-ink">
-              <span className="font-bold">Total:</span> Bs. {Number(pedido.total).toFixed(2)}
+              <span className="font-bold">Total:</span> {formatearBs(pedido.total)}
             </p>
             <p className="text-sm text-ink">
-              <span className="font-bold">Estado:</span> {pedido.estado}
+              <span className="font-bold">Estado:</span>{" "}
+              {ETIQUETAS_ESTADO[pedido.estado] ?? pedido.estado}
             </p>
-            {Array.isArray(pedido.items) && pedido.items.length > 0 && (
+            {pedido.items.length > 0 ? (
               <div className="pt-2 mt-2 border-t border-white/40">
-                {pedido.items.map((item, index) => (
-                  <p key={index} className="text-sm text-muted">
-                    {item.nombre} x{item.cantidad} — Bs. {(item.cantidad * (Number(item.precioUnitario) || 0)).toFixed(2)}
-                  </p>
+                {pedido.items.map((item) => (
+                  <div key={item.idDetalle} className="py-1 text-sm">
+                    <p className="text-ink">
+                      {item.cantidad}x {item.nombreProductoSnapshot}
+                    </p>
+                    <div className="flex justify-between gap-3 text-muted">
+                      <span>
+                        {[item.presentacionNombre, item.valorAtributoPrincipalSnapshot]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
+                      <span className="shrink-0">{formatearBs(item.totalLinea)}</span>
+                    </div>
+                  </div>
                 ))}
               </div>
-            )}
+            ) : null}
           </Card>
 
           <Button

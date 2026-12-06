@@ -128,10 +128,8 @@ export default function Checkout() {
   });
   const items = (data?.items || []).map((detalle) => ({
     id: detalle.idDetalle,
-    idVariante: detalle.variante.idVariante,
     nombre: detalle.producto.nombre,
     cantidad: detalle.cantidad,
-    precio: Number(detalle.precioUnitario) || 0,
     subtotal: Number(detalle.totalLinea) || 0,
     detalle: [detalle.variante.color?.valor, detalle.presentacion.nombre]
       .filter(Boolean)
@@ -329,19 +327,7 @@ export default function Checkout() {
           };
     crearPedidoMutation.mutate(body, {
       onSuccess: (pedido) =>
-        navigate("/checkout/confirmacion", {
-          state: {
-            idPedido: pedido.idPedido,
-            total: Number(pedido.total) || total,
-            estado: pedido.estado,
-            items: items.map((item) => ({
-              idVariante: item.idVariante,
-              nombre: item.nombre,
-              cantidad: item.cantidad,
-              precioUnitario: item.precio,
-            })),
-          },
-        }),
+        navigate(`/checkout/confirmacion/${pedido.idPedido}`),
       onError: (error) => {
         setErrorSubmit(mensajeErrorPedido(error));
         if (isAxiosError(error) && error.response?.status === 409) {

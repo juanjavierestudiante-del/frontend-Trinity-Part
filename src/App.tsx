@@ -114,7 +114,7 @@ export default function App() {
                 }
               />
               <Route
-                path="/checkout/confirmacion"
+                path="/checkout/confirmacion/:idPedido"
                 element={
                   featureCarrito ? (
                     <Confirmacion />
@@ -122,6 +122,10 @@ export default function App() {
                     <EmptyFeature mensaje="Checkout no disponible todavía." />
                   )
                 }
+              />
+              <Route
+                path="/checkout/confirmacion"
+                element={<Navigate to="/perfil" replace />}
               />
               <Route path="*" element={<NotFound />} />
             </Route>
