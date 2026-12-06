@@ -62,7 +62,7 @@ La aplicación queda disponible en `http://localhost:5173`. El puerto es fijo (`
 - **Tienda pública:** Home, catálogo paginado con búsqueda desde 2 caracteres, filtro por categoría y detalle de producto por slug.
 - **Producto:** selección de color, presentación y cantidad; precio según lista de precios efectiva; stock por variante; total por línea con redondeo hacia arriba a la décima.
 - **Cuenta:** registro, login único para todos los roles, recuperación de sesión, perfil editable e historial de pedidos propios.
-- **Carrito y checkout:** carrito autenticado con actualizaciones optimistas, contador en el Navbar, puntos de entrega, recojo en tienda y delivery según configuración del backend.
+- **Carrito y checkout:** carrito del servidor con `lineas`/`unidades`, cantidades por salto y stock, checkout con validación de líneas y confirmación por `idPedido`; puntos de entrega, recojo en tienda y delivery según configuración del backend.
 - **Administración:** dashboard, productos, categorías, marcas, atributos, variantes, presentaciones, listas de precios, imágenes, inventario, pedidos y entregas.
 - **Marketplace:** pestaña de preparación de publicaciones que consume un agente externo configurable mediante `VITE_MARKETPLACE_AGENT_URL`.
 - **SEO y accesibilidad:** metadatos base, `robots.txt`, `sitemap.xml`, JSON-LD en catálogo y detalle de producto, enlaces de salto, foco visible y soporte de `prefers-reduced-motion`.

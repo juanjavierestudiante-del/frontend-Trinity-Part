@@ -152,7 +152,8 @@ Tamaños `sm`, `md` y `lg`. Se usa para estados de producto, pedido y entrega.
 ### Carrito y checkout
 
 - Tarjetas glass para líneas y resumen.
-- Controles de cantidad con estados optimistas.
+- Controles de cantidad por salto, mínimo y máximo de stock, deshabilitados en los límites.
+- La confirmación del pedido se carga por id y muestra los snapshots guardados.
 - Checkout con métodos de entrega en tarjetas seleccionables.
 - Delivery se deshabilita si no está habilitado o si el total no alcanza el mínimo.
 

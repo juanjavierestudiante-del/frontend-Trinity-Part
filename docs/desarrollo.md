@@ -75,15 +75,16 @@ Las pruebas viven en `tests/e2e/` y usan Playwright. La configuración levanta V
 | `admin-pedidos-logistica.spec.ts` | Snapshots de punto, recojo y delivery; detalle logístico usable. |
 | `admin-precios-cantidad.spec.ts` | Edición de listas compartidas, asignación de variantes y vista previa. |
 | `admin-responsive.spec.ts` | Viewports admin y comportamiento del menú, incluido cierre con Escape. |
-| `carrito.optimizations.spec.ts` | Serialización de incrementos, actualizaciones optimistas, rollback y errores. |
+| `carrito.optimizations.spec.ts` | Contrato del carrito del servidor: `PATCH` absoluto, salto/mínimo/máximo, errores, 404 con resync y vaciado. |
 | `catalogo-publico.spec.ts` | Contrato `{data, meta}`, paginación, color neutro, listas de precios y cantidad. |
-| `checkout-logistica.spec.ts` | Cuerpos limpios por método de entrega, delivery deshabilitado o bajo mínimo y errores 409. |
+| `checkout-logistica.spec.ts` | Cuerpos limpios por método de entrega, delivery deshabilitado o bajo mínimo, 409 y navegación a la confirmación por id. |
+| `confirmacion-pedido.spec.ts` | Carga y recarga por `idPedido`, snapshots, 404/403 y mensaje de WhatsApp. |
 | `home-loading-skeleton.spec.ts` | Skeletons y resolución independiente de categorías y destacados. |
 | `navbar-auto-hide.spec.ts` | Auto-ocultado del Navbar solo en móvil y reaparición al subir o navegar. |
 | `perfil-profesional.spec.ts` | Datos reales, avatar, fallback de iniciales, edición y conflicto de teléfono. |
-| `pricing-public.spec.ts` | Precio "Desde", umbral compartido del carrito y precio aplicado en confirmación. |
+| `pricing-public.spec.ts` | `precioUnitarioDesde`, precios y totales por línea del backend, y snapshots en la confirmación. |
 
-El estado de los mocks no es uniforme. Solo `catalogo-publico.spec.ts` y `home-loading-skeleton.spec.ts` interceptan el origen real de desarrollo:
+El estado de los mocks no es uniforme. `catalogo-publico`, `home-loading-skeleton`, `carrito.optimizations`, `checkout-logistica`, `pricing-public` y `confirmacion-pedido` interceptan el origen real de desarrollo:
 
 ```ts
 await page.route('http://localhost:3000/**', async (route) => {
@@ -91,7 +92,7 @@ await page.route('http://localhost:3000/**', async (route) => {
 });
 ```
 
-Los otros diez specs usan el patrón legacy `**/api/**`, que no coincide con `VITE_API_URL=http://localhost:3000` (sin prefijo `/api`). Mientras no se migren, pueden no interceptar las peticiones y depender de un backend real o fallar. Revisa el spec y el origen que mockea antes de asumir que una prueba cubre un flujo completo.
+Los specs restantes de admin, navbar y perfil usan el patrón legacy `**/api/**`, que no coincide con `VITE_API_URL=http://localhost:3000` (sin prefijo `/api`). Mientras no se migren, pueden no interceptar las peticiones y depender de un backend real o fallar. Revisa el spec y el origen que mockea antes de asumir que una prueba cubre un flujo completo.
 
 ## Convenciones de código
 
