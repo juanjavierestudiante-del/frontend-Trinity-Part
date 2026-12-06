@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ChevronDown, ShoppingCart } from 'lucide-react';
+import { Check, ChevronDown, CircleAlert, ShoppingCart, Zap } from 'lucide-react';
 import type {
   ListaPrecioProductoPublica,
   PrecioPresentacionPublica,
@@ -74,13 +74,14 @@ interface BuyBoxProps {
   stock: number;
   maximo: number;
   etiquetaCompra: string;
+  estadoCompra?: 'idle' | 'agregado' | 'error';
   compraDeshabilitada: boolean;
   motivoCompra: string;
   onSeleccionarVariante: (variante: VarianteProductoPublica) => void;
   onSeleccionarPresentacion: (presentacion: PresentacionProductoPublica) => void;
   onCantidadChange: (cantidad: number) => void;
   onComprar: () => void;
-  comprando?: boolean;
+  onComprarAhora: () => void;
   ctaMovilRef: (elemento: HTMLDivElement | null) => void;
 }
 
@@ -94,13 +95,14 @@ export default function BuyBox({
   stock,
   maximo,
   etiquetaCompra,
+  estadoCompra = 'idle',
   compraDeshabilitada,
   motivoCompra,
   onSeleccionarVariante,
   onSeleccionarPresentacion,
   onCantidadChange,
   onComprar,
-  comprando = false,
+  onComprarAhora,
   ctaMovilRef,
 }: BuyBoxProps) {
   const [esTelefono, setEsTelefono] = useState(() => window.matchMedia('(max-width: 767px)').matches);
@@ -142,19 +144,34 @@ export default function BuyBox({
     </div>
   );
 
+  const IconoCompra =
+    estadoCompra === 'agregado' ? Check : estadoCompra === 'error' ? CircleAlert : ShoppingCart;
+  const varianteCompra =
+    estadoCompra === 'agregado' ? 'success' : estadoCompra === 'error' ? 'danger' : 'primary';
+
   const cta = (
     <div ref={ctaMovilRef} className="space-y-1.5">
       <Button
-        variant="primary"
+        variant={varianteCompra}
         size="lg"
         className="!h-auto min-h-12 w-full !whitespace-normal py-2 leading-tight shadow-brand-lg"
-        disabled={compraDeshabilitada || comprando}
-        loading={comprando}
+        disabled={compraDeshabilitada}
         onClick={onComprar}
-        icon={ShoppingCart}
+        icon={IconoCompra}
       >
         {etiquetaCompra}
       </Button>
+      {!compraDeshabilitada ? (
+        <Button
+          variant="glass"
+          size="lg"
+          className="w-full border-primary/30 text-primary-dark hover:bg-white/40"
+          onClick={onComprarAhora}
+          icon={Zap}
+        >
+          Comprar ahora
+        </Button>
+      ) : null}
       {!motivoCompra && compraDeshabilitada ? (
         <p className="text-center text-xs text-muted">Estamos preparando la compra en línea.</p>
       ) : null}

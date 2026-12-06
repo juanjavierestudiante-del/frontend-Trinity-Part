@@ -184,7 +184,7 @@ Las mutaciones invalidan las claves afectadas en `onSuccess`. Algunas operacione
 `src/hooks/useCarrito.ts` centraliza el carrito y el contador.
 
 - Las queries se habilitan solo con `featureCarrito` activo y `user.rol === 'CLIENTE'`.
-- No hay actualización optimista: cada mutación guarda con `setQueryData` el carrito y el contador devueltos por el backend (`count = lineas`, `unidades`).
+- `useAgregarAlCarrito` actualiza el contador de forma optimista antes de la respuesta y revierte si falla; `PATCH` y `DELETE` actualizan carrito y contador localmente y los reconcilian con el carrito devuelto por el backend. Agregar solo anticipa el contador porque el `idDetalle` lo asigna el servidor.
 - `useAgregarAlCarrito` exige `{ idVariante, idPresentacion, cantidad }`; `useActualizarCantidadCarrito` envía la cantidad absoluta por `PATCH`; `useEliminarDelCarrito` y `useVaciarCarrito` usan `DELETE`.
 - La UI muestra color, presentación, `precioUnitario` y `totalLinea` tal como llegan; no recalcula importes.
 - Los controles de cantidad respetan `salto`, `minimo` y `floor(stockActual / salto) * salto`; una línea con `disponible: false` o `stockSuficiente: false` bloquea el checkout.
@@ -246,7 +246,7 @@ El motivo se prioriza en este orden:
 Sin motivo:
 
 - `VITE_FEATURE_COMPRA_PUBLICA=false` → "Compra disponible próximamente", deshabilitado.
-- `VITE_FEATURE_COMPRA_PUBLICA=true` → "Agregar al carrito".
+- `VITE_FEATURE_COMPRA_PUBLICA=true` → "Agregar al carrito". Al agregar, el CTA confirma "Agregado al carrito" durante ~2,4 s sin spinner ni bloqueo, y un `Toast` global muestra el enlace "Ver carrito". Si la petición falla, el contador se revierte y el `Toast` ofrece "Reintentar".
 
 El bloque de compra se renderiza una vez en escritorio y otra en móvil. En móvil, el CTA y el bloque de opciones cambian de orden según `matchMedia`. Por eso las pruebas E2E acotan los locators a regiones o `aside`.
 

@@ -97,6 +97,10 @@ Tipos:
 
 Los tipos `danger` y `warning` usan `role="alert"`; el resto usa `role="status"`. Permite cierre opcional.
 
+### Toast
+
+Aviso fijo construido sobre `Alert`, con acción opcional y cierre. Se posiciona por encima de `BarraCompraMovil` en móvil y abajo a la derecha en escritorio. Se usa para confirmar acciones que deben verse aunque el usuario esté scrolleado.
+
 ### Badge
 
 Variantes:
@@ -148,6 +152,7 @@ Tamaños `sm`, `md` y `lg`. Se usa para estados de producto, pedido y entrega.
 - En móvil, el orden se adapta y el CTA puede mostrarse antes o después de las opciones.
 - `BarraCompraMovil` aparece cuando el CTA principal sale del viewport.
 - El resumen muestra color, presentación, precio, stock, máximo comprable y lista de precios.
+- Tras agregar, el CTA confirma "Agregado al carrito" durante ~2,4 s sin spinner ni bloqueo. Un `Toast` visible muestra el detalle y el enlace "Ver carrito"; si falla, revierte el contador y ofrece "Reintentar".
 
 ### Carrito y checkout
 

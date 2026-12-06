@@ -1,4 +1,4 @@
-import { ShoppingCart } from 'lucide-react';
+import { Check, CircleAlert, ShoppingCart } from 'lucide-react';
 import Button from '../ui/Button/Button';
 import { formatearBs } from '../../utils/dinero';
 
@@ -7,7 +7,7 @@ interface Props {
   etiqueta: string;
   motivo: string;
   deshabilitado: boolean;
-  cargando?: boolean;
+  estadoCompra?: 'idle' | 'agregado' | 'error';
   onComprar: () => void;
 }
 
@@ -16,9 +16,14 @@ export default function BarraCompraMovil({
   etiqueta,
   motivo,
   deshabilitado,
-  cargando = false,
+  estadoCompra = 'idle',
   onComprar,
 }: Props) {
+  const IconoCompra =
+    estadoCompra === 'agregado' ? Check : estadoCompra === 'error' ? CircleAlert : ShoppingCart;
+  const varianteCompra =
+    estadoCompra === 'agregado' ? 'success' : estadoCompra === 'error' ? 'danger' : 'primary';
+
   return (
     <aside
       aria-label="Compra rápida"
@@ -42,11 +47,10 @@ export default function BarraCompraMovil({
         </div>
         <Button
           size="md"
-          variant="primary"
-          disabled={deshabilitado || cargando}
-          loading={cargando}
+          variant={varianteCompra}
+          disabled={deshabilitado}
           onClick={onComprar}
-          icon={ShoppingCart}
+          icon={IconoCompra}
           className="max-w-40 shrink-0 overflow-hidden px-3 text-xs text-ellipsis sm:text-sm"
           title={etiqueta}
         >

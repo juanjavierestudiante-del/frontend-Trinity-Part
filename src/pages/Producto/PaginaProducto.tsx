@@ -1,17 +1,20 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useProducto } from '../../hooks/useCatalogo';
 import { useAgregarAlCarrito } from '../../hooks/useCarrito';
 import { useAuthStore } from '../../store/auth.store';
-import Alert from '../../components/ui/Alert/Alert';
+import { useQueryClient } from '@tanstack/react-query';
+import Toast from '../../components/ui/Toast/Toast';
 import { mensajeErrorApi } from '../../utils/apiError';
+import { precargarCheckout } from '../../utils/precargarCheckout';
 import type {
   CategoriaProductoPublica,
   ImagenPublica,
   PresentacionProductoPublica,
   VarianteProductoPublica,
 } from '../../types/catalogo.types';
+import type { AgregarItemCarritoInput } from '../../types/carrito.types';
 import StatusMessage from '../../components/ui/StatusMessage/StatusMessage';
 import Card from '../../components/ui/Card/Card';
 import Seo from '../../components/seo/Seo';
@@ -34,6 +37,14 @@ const ordenarImagenes = (imagenes: ImagenPublica[]): ImagenPublica[] =>
   [...imagenes].sort(
     (a, b) => Number(b.principal) - Number(a.principal) || a.orden - b.orden
   );
+
+type EstadoCompra = 'idle' | 'agregado' | 'error';
+
+interface AvisoCompra {
+  tipo: 'success' | 'danger';
+  texto: string;
+  accion?: { etiqueta: string; onClick: () => void };
+}
 
 interface DetallesProps {
   variante: VarianteProductoPublica | null;
@@ -89,7 +100,12 @@ export default function PaginaProducto() {
   const location = useLocation();
   const user = useAuthStore((state) => state.user);
   const agregarMutation = useAgregarAlCarrito();
-  const [feedback, setFeedback] = useState<{ tipo: 'success' | 'danger'; texto: string } | null>(null);
+  const queryClient = useQueryClient();
+  const [estadoCompra, setEstadoCompra] = useState<EstadoCompra>('idle');
+  const [avisoCompra, setAvisoCompra] = useState<AvisoCompra | null>(null);
+  const intentoCompra = useRef(0);
+  const temporizadorEstado = useRef<number | null>(null);
+  const temporizadorAviso = useRef<number | null>(null);
   const [idVarianteSeleccionada, setIdVarianteSeleccionada] = useState<number | null>(null);
   const [idPresentacionSeleccionada, setIdPresentacionSeleccionada] = useState<number | null>(null);
   const [cantidadEditada, setCantidadEditada] = useState<{ idPresentacion: number | null; cantidad: number }>({
@@ -98,6 +114,45 @@ export default function PaginaProducto() {
   });
   const [ctaMovilElemento, setCtaMovilElemento] = useState<HTMLDivElement | null>(null);
   const [mostrarBarraMovil, setMostrarBarraMovil] = useState(false);
+
+  const limpiarAvisoCompra = () => {
+    if (temporizadorEstado.current) {
+      window.clearTimeout(temporizadorEstado.current);
+      temporizadorEstado.current = null;
+    }
+    if (temporizadorAviso.current) {
+      window.clearTimeout(temporizadorAviso.current);
+      temporizadorAviso.current = null;
+    }
+    setEstadoCompra('idle');
+    setAvisoCompra(null);
+  };
+
+  const marcarEstadoCompra = (estado: EstadoCompra) => {
+    if (temporizadorEstado.current) {
+      window.clearTimeout(temporizadorEstado.current);
+      temporizadorEstado.current = null;
+    }
+    setEstadoCompra(estado);
+    if (estado !== 'idle') {
+      temporizadorEstado.current = window.setTimeout(() => {
+        setEstadoCompra('idle');
+        temporizadorEstado.current = null;
+      }, 2400);
+    }
+  };
+
+  const mostrarAvisoCompra = (aviso: AvisoCompra) => {
+    if (temporizadorAviso.current) {
+      window.clearTimeout(temporizadorAviso.current);
+      temporizadorAviso.current = null;
+    }
+    setAvisoCompra(aviso);
+    temporizadorAviso.current = window.setTimeout(() => {
+      setAvisoCompra(null);
+      temporizadorAviso.current = null;
+    }, 6000);
+  };
 
   const varianteSeleccionada = useMemo(() => {
     if (!producto) return null;
@@ -171,6 +226,14 @@ export default function PaginaProducto() {
     };
   }, [ctaMovilElemento]);
 
+  useEffect(
+    () => () => {
+      if (temporizadorEstado.current) window.clearTimeout(temporizadorEstado.current);
+      if (temporizadorAviso.current) window.clearTimeout(temporizadorAviso.current);
+    },
+    []
+  );
+
   if (isLoading) {
     return (
       <div className="min-h-screen px-4 py-16">
@@ -214,7 +277,14 @@ export default function PaginaProducto() {
             ? 'Stock insuficiente para esta presentación'
             : '';
   const etiquetaCompra =
-    motivoCompra || (featureCompraPublica ? 'Agregar al carrito' : 'Compra disponible próximamente');
+    motivoCompra ||
+    (estadoCompra === 'agregado'
+      ? 'Agregado al carrito'
+      : estadoCompra === 'error'
+        ? 'No se agregó'
+        : featureCompraPublica
+          ? 'Agregar al carrito'
+          : 'Compra disponible próximamente');
   const compraDeshabilitada = !featureCompraPublica || Boolean(motivoCompra);
 
   const imagenPrincipal = imagenes.find((imagen) => imagen.principal)?.url ?? imagenes[0]?.url;
@@ -245,49 +315,92 @@ export default function PaginaProducto() {
 
   const seleccionarVariante = (variante: VarianteProductoPublica) => {
     setIdVarianteSeleccionada(variante.idVariante);
-    setFeedback(null);
+    limpiarAvisoCompra();
   };
   const seleccionarPresentacion = (presentacion: PresentacionProductoPublica) => {
     setIdPresentacionSeleccionada(presentacion.idPresentacion);
-    setFeedback(null);
+    limpiarAvisoCompra();
   };
   const cambiarCantidad = (cantidad: number) => {
     setCantidadEditada({
       idPresentacion: presentacionSeleccionada?.idPresentacion ?? null,
       cantidad,
     });
-    setFeedback(null);
+    limpiarAvisoCompra();
+  };
+
+  const validarCompra = () => {
+    if (compraDeshabilitada) return false;
+    if (!user) {
+      navigate('/login', { state: { from: `${location.pathname}${location.search}` } });
+      return false;
+    }
+    if (user.rol !== 'CLIENTE') {
+      mostrarAvisoCompra({ tipo: 'danger', texto: 'El carrito es exclusivo para clientes.' });
+      return false;
+    }
+    return Boolean(varianteSeleccionada && presentacionSeleccionada);
+  };
+
+  const ejecutarAgregar = (
+    input: AgregarItemCarritoInput,
+    nombrePresentacion: string,
+    alConfirmar?: () => void
+  ) => {
+    const intento = ++intentoCompra.current;
+    marcarEstadoCompra('agregado');
+    mostrarAvisoCompra({
+      tipo: 'success',
+      texto: `${nombrePresentacion} agregada al carrito.`,
+    });
+    agregarMutation.mutate(input, {
+      onSuccess: () => {
+        if (intento !== intentoCompra.current) return;
+        mostrarAvisoCompra({
+          tipo: 'success',
+          texto: `${nombrePresentacion} agregada al carrito.`,
+          accion: { etiqueta: 'Ver carrito', onClick: () => navigate('/carrito') },
+        });
+        alConfirmar?.();
+      },
+      onError: (error) => {
+        if (intento !== intentoCompra.current) return;
+        marcarEstadoCompra('error');
+        mostrarAvisoCompra({
+          tipo: 'danger',
+          texto: mensajeErrorApi(error, 'No se pudo agregar al carrito.'),
+          accion: {
+            etiqueta: 'Reintentar',
+            onClick: () => ejecutarAgregar(input, nombrePresentacion, alConfirmar),
+          },
+        });
+      },
+    });
   };
 
   const agregarAlCarrito = () => {
-    if (compraDeshabilitada) return;
-    if (!user) {
-      navigate('/login', { state: { from: `${location.pathname}${location.search}` } });
-      return;
-    }
-    if (user.rol !== 'CLIENTE') {
-      setFeedback({ tipo: 'danger', texto: 'El carrito es exclusivo para clientes.' });
-      return;
-    }
-    if (!varianteSeleccionada || !presentacionSeleccionada) return;
-    agregarMutation.mutate(
+    if (!validarCompra() || !varianteSeleccionada || !presentacionSeleccionada) return;
+    ejecutarAgregar(
       {
         idVariante: varianteSeleccionada.idVariante,
         idPresentacion: presentacionSeleccionada.idPresentacion,
         cantidad: cantidadEfectiva,
       },
+      presentacionSeleccionada.nombre
+    );
+  };
+
+  const comprarAhora = () => {
+    if (!validarCompra() || !varianteSeleccionada || !presentacionSeleccionada) return;
+    precargarCheckout(queryClient);
+    ejecutarAgregar(
       {
-        onSuccess: () =>
-          setFeedback({
-            tipo: 'success',
-            texto: `${presentacionSeleccionada.nombre} agregada al carrito.`,
-          }),
-        onError: (error) =>
-          setFeedback({
-            tipo: 'danger',
-            texto: mensajeErrorApi(error, 'No se pudo agregar al carrito.'),
-          }),
-      }
+        idVariante: varianteSeleccionada.idVariante,
+        idPresentacion: presentacionSeleccionada.idPresentacion,
+        cantidad: cantidadEfectiva,
+      },
+      presentacionSeleccionada.nombre,
+      () => navigate('/checkout')
     );
   };
 
@@ -318,20 +431,6 @@ export default function PaginaProducto() {
             </Card>
           </div>
           <aside className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:sticky lg:top-24 lg:self-start">
-            {feedback ? (
-              <Alert
-                type={feedback.tipo}
-                className="mb-3"
-                onDismiss={() => setFeedback(null)}
-              >
-                {feedback.texto}{' '}
-                {feedback.tipo === 'success' ? (
-                  <Link to="/carrito" className="font-semibold underline">
-                    Ver carrito
-                  </Link>
-                ) : null}
-              </Alert>
-            ) : null}
             <BuyBox
               producto={producto}
               variante={varianteSeleccionada}
@@ -342,13 +441,14 @@ export default function PaginaProducto() {
               stock={stock}
               maximo={maximoValido}
               etiquetaCompra={etiquetaCompra}
+              estadoCompra={estadoCompra}
               compraDeshabilitada={compraDeshabilitada}
               motivoCompra={motivoCompra}
               onSeleccionarVariante={seleccionarVariante}
               onSeleccionarPresentacion={seleccionarPresentacion}
               onCantidadChange={cambiarCantidad}
               onComprar={agregarAlCarrito}
-              comprando={agregarMutation.isPending}
+              onComprarAhora={comprarAhora}
               ctaMovilRef={setCtaMovilElemento}
             />
           </aside>
@@ -404,9 +504,25 @@ export default function PaginaProducto() {
           etiqueta={etiquetaCompra}
           motivo={motivoCompra}
           deshabilitado={compraDeshabilitada}
-          cargando={agregarMutation.isPending}
+          estadoCompra={estadoCompra}
           onComprar={agregarAlCarrito}
         />
+      ) : null}
+      {avisoCompra ? (
+        <Toast
+          type={avisoCompra.tipo}
+          onDismiss={() => {
+            if (temporizadorAviso.current) {
+              window.clearTimeout(temporizadorAviso.current);
+              temporizadorAviso.current = null;
+            }
+            setAvisoCompra(null);
+          }}
+          actionLabel={avisoCompra.accion?.etiqueta}
+          onAction={avisoCompra.accion?.onClick}
+        >
+          {avisoCompra.texto}
+        </Toast>
       ) : null}
     </div>
   );
