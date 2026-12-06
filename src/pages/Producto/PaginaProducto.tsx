@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
-import { useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useProducto } from '../../hooks/useCatalogo';
+import { useAgregarAlCarrito } from '../../hooks/useCarrito';
+import { useAuthStore } from '../../store/auth.store';
+import Alert from '../../components/ui/Alert/Alert';
+import { mensajeErrorApi } from '../../utils/apiError';
 import type {
   CategoriaProductoPublica,
   ImagenPublica,
@@ -81,6 +85,11 @@ function DetallesProducto({ variante, presentacion, categoria, stock }: Detalles
 export default function PaginaProducto() {
   const { slug } = useParams<{ slug: string }>();
   const { data: producto, isLoading, isError } = useProducto(slug ?? '');
+  const navigate = useNavigate();
+  const location = useLocation();
+  const user = useAuthStore((state) => state.user);
+  const agregarMutation = useAgregarAlCarrito();
+  const [feedback, setFeedback] = useState<{ tipo: 'success' | 'danger'; texto: string } | null>(null);
   const [idVarianteSeleccionada, setIdVarianteSeleccionada] = useState<number | null>(null);
   const [idPresentacionSeleccionada, setIdPresentacionSeleccionada] = useState<number | null>(null);
   const [cantidadEditada, setCantidadEditada] = useState<{ idPresentacion: number | null; cantidad: number }>({
@@ -236,15 +245,50 @@ export default function PaginaProducto() {
 
   const seleccionarVariante = (variante: VarianteProductoPublica) => {
     setIdVarianteSeleccionada(variante.idVariante);
+    setFeedback(null);
   };
   const seleccionarPresentacion = (presentacion: PresentacionProductoPublica) => {
     setIdPresentacionSeleccionada(presentacion.idPresentacion);
+    setFeedback(null);
   };
   const cambiarCantidad = (cantidad: number) => {
     setCantidadEditada({
       idPresentacion: presentacionSeleccionada?.idPresentacion ?? null,
       cantidad,
     });
+    setFeedback(null);
+  };
+
+  const agregarAlCarrito = () => {
+    if (compraDeshabilitada) return;
+    if (!user) {
+      navigate('/login', { state: { from: `${location.pathname}${location.search}` } });
+      return;
+    }
+    if (user.rol !== 'CLIENTE') {
+      setFeedback({ tipo: 'danger', texto: 'El carrito es exclusivo para clientes.' });
+      return;
+    }
+    if (!varianteSeleccionada || !presentacionSeleccionada) return;
+    agregarMutation.mutate(
+      {
+        idVariante: varianteSeleccionada.idVariante,
+        idPresentacion: presentacionSeleccionada.idPresentacion,
+        cantidad: cantidadEfectiva,
+      },
+      {
+        onSuccess: () =>
+          setFeedback({
+            tipo: 'success',
+            texto: `${presentacionSeleccionada.nombre} agregada al carrito.`,
+          }),
+        onError: (error) =>
+          setFeedback({
+            tipo: 'danger',
+            texto: mensajeErrorApi(error, 'No se pudo agregar al carrito.'),
+          }),
+      }
+    );
   };
 
   return (
@@ -274,6 +318,20 @@ export default function PaginaProducto() {
             </Card>
           </div>
           <aside className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:sticky lg:top-24 lg:self-start">
+            {feedback ? (
+              <Alert
+                type={feedback.tipo}
+                className="mb-3"
+                onDismiss={() => setFeedback(null)}
+              >
+                {feedback.texto}{' '}
+                {feedback.tipo === 'success' ? (
+                  <Link to="/carrito" className="font-semibold underline">
+                    Ver carrito
+                  </Link>
+                ) : null}
+              </Alert>
+            ) : null}
             <BuyBox
               producto={producto}
               variante={varianteSeleccionada}
@@ -289,6 +347,8 @@ export default function PaginaProducto() {
               onSeleccionarVariante={seleccionarVariante}
               onSeleccionarPresentacion={seleccionarPresentacion}
               onCantidadChange={cambiarCantidad}
+              onComprar={agregarAlCarrito}
+              comprando={agregarMutation.isPending}
               ctaMovilRef={setCtaMovilElemento}
             />
           </aside>
@@ -344,6 +404,8 @@ export default function PaginaProducto() {
           etiqueta={etiquetaCompra}
           motivo={motivoCompra}
           deshabilitado={compraDeshabilitada}
+          cargando={agregarMutation.isPending}
+          onComprar={agregarAlCarrito}
         />
       ) : null}
     </div>

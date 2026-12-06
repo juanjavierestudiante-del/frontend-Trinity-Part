@@ -7,9 +7,18 @@ interface Props {
   etiqueta: string;
   motivo: string;
   deshabilitado: boolean;
+  cargando?: boolean;
+  onComprar: () => void;
 }
 
-export default function BarraCompraMovil({ total, etiqueta, motivo, deshabilitado }: Props) {
+export default function BarraCompraMovil({
+  total,
+  etiqueta,
+  motivo,
+  deshabilitado,
+  cargando = false,
+  onComprar,
+}: Props) {
   return (
     <aside
       aria-label="Compra rápida"
@@ -34,7 +43,9 @@ export default function BarraCompraMovil({ total, etiqueta, motivo, deshabilitad
         <Button
           size="md"
           variant="primary"
-          disabled={deshabilitado}
+          disabled={deshabilitado || cargando}
+          loading={cargando}
+          onClick={onComprar}
           icon={ShoppingCart}
           className="max-w-40 shrink-0 overflow-hidden px-3 text-xs text-ellipsis sm:text-sm"
           title={etiqueta}

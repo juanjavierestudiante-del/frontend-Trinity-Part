@@ -79,6 +79,8 @@ interface BuyBoxProps {
   onSeleccionarVariante: (variante: VarianteProductoPublica) => void;
   onSeleccionarPresentacion: (presentacion: PresentacionProductoPublica) => void;
   onCantidadChange: (cantidad: number) => void;
+  onComprar: () => void;
+  comprando?: boolean;
   ctaMovilRef: (elemento: HTMLDivElement | null) => void;
 }
 
@@ -97,6 +99,8 @@ export default function BuyBox({
   onSeleccionarVariante,
   onSeleccionarPresentacion,
   onCantidadChange,
+  onComprar,
+  comprando = false,
   ctaMovilRef,
 }: BuyBoxProps) {
   const [esTelefono, setEsTelefono] = useState(() => window.matchMedia('(max-width: 767px)').matches);
@@ -144,12 +148,14 @@ export default function BuyBox({
         variant="primary"
         size="lg"
         className="!h-auto min-h-12 w-full !whitespace-normal py-2 leading-tight shadow-brand-lg"
-        disabled={compraDeshabilitada}
+        disabled={compraDeshabilitada || comprando}
+        loading={comprando}
+        onClick={onComprar}
         icon={ShoppingCart}
       >
         {etiquetaCompra}
       </Button>
-      {!motivoCompra ? (
+      {!motivoCompra && compraDeshabilitada ? (
         <p className="text-center text-xs text-muted">Estamos preparando la compra en línea.</p>
       ) : null}
     </div>

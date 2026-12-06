@@ -1,5 +1,5 @@
 import { Eye, EyeOff, Mail, Lock, LogIn } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { useAuthStore } from "../../store/auth.store";
 import Button from "../../components/ui/Button/Button";
@@ -10,7 +10,9 @@ import { mensajeErrorApi } from "../../utils/apiError";
 
 export default function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
   const login = useAuthStore((state) => state.login);
+  const from = typeof location.state?.from === "string" ? location.state.from : null;
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -30,7 +32,8 @@ export default function Login() {
     setLoading(true);
     login(email, password)
       .then((usuario) => {
-        if (usuario.rol === "ADMIN") navigate("/admin/dashboard");
+        if (usuario.rol === "CLIENTE" && from) navigate(from);
+        else if (usuario.rol === "ADMIN") navigate("/admin/dashboard");
         else if (usuario.rol === "EMPLEADO") navigate("/admin/pedidos");
         else navigate("/perfil");
       })
