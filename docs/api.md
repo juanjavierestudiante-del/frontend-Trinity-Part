@@ -157,7 +157,7 @@ Cada lista incluye `precios` por presentación con `precioUnitario`, `precioRefe
 | `DELETE` | `/carrito/items/:idDetalle` | — | Eliminar una línea. |
 | `DELETE` | `/carrito` | — | Vaciar el carrito. |
 
-`POST`, `PATCH` y `DELETE` responden con el carrito completo. El frontend guarda esa respuesta en las queries del carrito y del contador; no hay actualización optimista.
+`POST`, `PATCH` y `DELETE` responden con el carrito completo. El frontend guarda esa respuesta y reconcilia las queries del carrito y del contador. `POST` adelanta el contador de forma optimista (el `idDetalle` solo existe tras la respuesta); `PATCH` y `DELETE` actualizan la caché local y revierten si la petición falla.
 
 Cada línea incluye `precioUnitario`, `totalLinea`, `stockActual`, `disponible`, `stockSuficiente`, `motivo`, `producto`, `variante` y `presentacion`. La UI muestra esos importes tal cual y no los recalcula. `total` suma solo las líneas disponibles.
 

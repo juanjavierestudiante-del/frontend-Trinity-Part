@@ -100,7 +100,9 @@ export default function Confirmacion() {
     );
   }
 
-  if (pedidoQuery.isLoading) {
+  const pedido = pedidoQuery.data;
+
+  if (pedidoQuery.isLoading && !pedido) {
     return (
       <div className="min-h-screen px-4 py-16">
         <StatusMessage
@@ -112,36 +114,34 @@ export default function Confirmacion() {
     );
   }
 
-  if (pedidoQuery.isError) {
-    const estado = isAxiosError(pedidoQuery.error)
-      ? pedidoQuery.error.response?.status
-      : undefined;
-    if (estado === 403) {
-      return (
-        <EstadoPedido
-          titulo="No tienes acceso a este pedido"
-          mensaje="Este pedido pertenece a otra cuenta. Revisa tus pedidos desde tu perfil."
-        />
-      );
-    }
-    if (estado === 404) {
-      return (
-        <EstadoPedido
-          titulo="Pedido no encontrado"
-          mensaje="El pedido no existe o ya no está disponible."
-        />
-      );
-    }
-    return (
-      <EstadoPedido
-        titulo="No se pudo cargar el pedido"
-        mensaje="Intentá de nuevo desde tu perfil en unos minutos."
-      />
-    );
-  }
-
-  const pedido = pedidoQuery.data;
   if (!pedido) {
+    if (pedidoQuery.isError) {
+      const estado = isAxiosError(pedidoQuery.error)
+        ? pedidoQuery.error.response?.status
+        : undefined;
+      if (estado === 403) {
+        return (
+          <EstadoPedido
+            titulo="No tienes acceso a este pedido"
+            mensaje="Este pedido pertenece a otra cuenta. Revisa tus pedidos desde tu perfil."
+          />
+        );
+      }
+      if (estado === 404) {
+        return (
+          <EstadoPedido
+            titulo="Pedido no encontrado"
+            mensaje="El pedido no existe o ya no está disponible."
+          />
+        );
+      }
+      return (
+        <EstadoPedido
+          titulo="No se pudo cargar el pedido"
+          mensaje="Intentá de nuevo desde tu perfil en unos minutos."
+        />
+      );
+    }
     return (
       <EstadoPedido
         titulo="Pedido no encontrado"

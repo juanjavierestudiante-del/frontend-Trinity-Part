@@ -1,8 +1,11 @@
+import { useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "../../store/auth.store";
 import Button from "../ui/Button/Button";
 import Card from "../ui/Card/Card";
 import { formatearBs } from "../../utils/dinero";
+import { precargarCheckout } from "../../utils/precargarCheckout";
 
 export default function CartSummary({
   total,
@@ -12,13 +15,19 @@ export default function CartSummary({
   actualizando = false,
 }) {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const user = useAuthStore((state) => state.user);
+
+  useEffect(() => {
+    precargarCheckout(queryClient);
+  }, [queryClient]);
 
   const handleCheckout = () => {
     if (!user) {
       navigate('/login', { state: { from: '/carrito' } });
       return;
     }
+    precargarCheckout(queryClient);
     navigate('/checkout');
   };
 
