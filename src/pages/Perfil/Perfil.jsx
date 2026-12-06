@@ -187,6 +187,11 @@ export default function Perfil() {
                   <h2 className="font-display text-2xl font-bold text-ink">Información personal</h2>
                   <p className="mt-1 text-sm text-muted">Tus datos de contacto actuales.</p>
                 </div>
+                {!isEditing ? (
+                  <Button type="button" variant="outline" size="sm" onClick={() => setIsEditing(true)}>
+                    Editar información
+                  </Button>
+                ) : null}
               </div>
 
               {submitError ? <Alert type="danger" className="mb-5">{submitError}</Alert> : null}
