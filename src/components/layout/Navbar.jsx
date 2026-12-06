@@ -23,8 +23,9 @@ export default function Nav() {
   const logout = useAuthStore((state) => state.logout);
   const logo = "https://res.cloudinary.com/dslh6rwix/image/upload/q_auto/f_auto/v1780528934/logo_eolnrp.png";
   const { data: contador } = useContadorCarrito();
-  const cartCount = contador?.items ?? 0;
+  const cartCount = contador?.unidades ?? 0;
   const isAdmin = user?.rol === "ADMIN";
+  const esCliente = user?.rol === "CLIENTE";
   const navVisible = hiddenRouteKey !== location.key;
 
   useEffect(() => {
@@ -222,12 +223,12 @@ export default function Nav() {
               </Link>
             )}
 
-            {/* Carrito */}
-            {user && (
+            {/* Carrito (solo CLIENTE) */}
+            {esCliente && (
               <Link
                 to="/carrito"
                 className="relative p-2.5 rounded-full bg-white/10 hover:bg-white/20 transition-all duration-300"
-                aria-label={`Carrito de compras (${cartCount} artículos)`}
+                aria-label={`Carrito de compras (${cartCount} ${cartCount === 1 ? "unidad" : "unidades"})`}
               >
                 <ShoppingCart className="w-5 h-5" />
                 <span className="absolute -top-1 -right-1 bg-secondary text-[10px] font-bold px-1.5 py-0.5 rounded-full border border-primary">
