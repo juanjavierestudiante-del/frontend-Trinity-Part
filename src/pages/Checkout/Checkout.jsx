@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
+import { isAxiosError } from "axios";
 import { MapPin, Phone, Store, Truck, User } from "lucide-react";
 import { useAuthStore } from "../../store/auth.store";
 import { useCarrito, useCrearPedido } from "../../hooks/useCarrito";
@@ -14,6 +15,7 @@ import Button from "../../components/ui/Button/Button";
 import Card from "../../components/ui/Card/Card";
 import Alert from "../../components/ui/Alert/Alert";
 import StatusMessage from "../../components/ui/StatusMessage/StatusMessage";
+import { mensajeErrorApi } from "../../utils/apiError";
 
 const PHONE_RE = /^(\+?591)?[\s-]?[67]\d{7}$/;
 const nombreCompleto = (user) =>
@@ -110,7 +112,7 @@ function SelectorPunto({ puntos, value, onChange, error }) {
 export default function Checkout() {
   const user = useAuthStore((state) => state.user);
   const navigate = useNavigate();
-  const { data, isLoading, isError } = useCarrito();
+  const { data, isLoading, isError, refetch } = useCarrito();
   const crearPedidoMutation = useCrearPedido();
   const puntosQuery = useQuery({
     queryKey: ["entrega", "puntos"],
@@ -131,9 +133,12 @@ export default function Checkout() {
     cantidad: detalle.cantidad,
     precio: Number(detalle.precioUnitario) || 0,
     subtotal: Number(detalle.totalLinea) || 0,
+    detalle: [detalle.variante.color?.valor, detalle.presentacion.nombre]
+      .filter(Boolean)
+      .join(" · "),
   }));
-  const carritoSincronizando = (data?.items || []).some(
-    (detalle) => typeof detalle.idDetalle !== "number",
+  const hayLineasInvalidas = (data?.items || []).some(
+    (detalle) => !detalle.disponible || !detalle.stockSuficiente,
   );
   const total = Number(data?.total) || 0;
   const puntosEntrega = useMemo(
@@ -188,7 +193,40 @@ export default function Checkout() {
         ? puntosRecojo[0]?.idPuntoEntrega
         : null);
 
-  if (!user) return <Navigate to="/login" replace />;
+  if (!user) {
+    return <Navigate to="/login" replace state={{ from: "/checkout" }} />;
+  }
+
+  if (user.rol !== "CLIENTE") {
+    return (
+      <div className="min-h-screen">
+        <div className="mx-auto max-w-3xl px-4 py-16">
+          <Card
+            variant="default"
+            padding={false}
+            className="p-6 text-center sm:p-12"
+          >
+            <p className="mb-2 text-2xl text-gray-700">
+              El checkout es exclusivo para clientes
+            </p>
+            <p className="mb-4 text-gray-600">
+              Tu sesión es de{" "}
+              {user.rol === "ADMIN" ? "administrador" : "empleado"}. Desde el
+              panel puedes gestionar la tienda.
+            </p>
+            <Link
+              to={
+                user.rol === "ADMIN" ? "/admin/dashboard" : "/admin/pedidos"
+              }
+              className="text-lg font-bold text-primary hover:underline"
+            >
+              Ir al panel
+            </Link>
+          </Card>
+        </div>
+      </div>
+    );
+  }
 
   const cambiarMetodo = (metodo) => {
     setMetodoEntrega(metodo);
@@ -252,26 +290,17 @@ export default function Checkout() {
     return Object.keys(nuevosErrores).length === 0;
   };
   const mensajeErrorPedido = (error) => {
-    const respuesta = error?.response?.data;
-    const mensaje = respuesta?.error || "";
-    if (Array.isArray(respuesta?.detalles) && respuesta.detalles.length)
-      return respuesta.detalles.map((detalle) => detalle.mensaje).join(", ");
-    if (/delivery disponible desde/i.test(mensaje))
-      return `El monto mínimo para delivery es ${mensaje.replace(/^.*desde\s*/i, "")}.`;
-    if (/delivery no está habilitado/i.test(mensaje))
-      return (
-        configuracionQuery.data?.mensajeDelivery ||
-        "Delivery no disponible temporalmente."
-      );
-    if (/punto/i.test(mensaje))
-      return "Este punto ya no está disponible. Seleccioná otro.";
-    return mensaje || "No se pudo crear el pedido";
+    const mensaje = mensajeErrorApi(error, "No se pudo crear el pedido");
+    if (isAxiosError(error) && error.response?.status === 409) {
+      return `${mensaje} Revisa tu carrito antes de reintentar.`;
+    }
+    return mensaje;
   };
   const handleSubmit = (event) => {
     event.preventDefault();
     setErrorSubmit("");
     if (
-      carritoSincronizando ||
+      hayLineasInvalidas ||
       !validar() ||
       puntosQuery.isLoading ||
       configuracionQuery.isLoading ||
@@ -315,6 +344,9 @@ export default function Checkout() {
         }),
       onError: (error) => {
         setErrorSubmit(mensajeErrorPedido(error));
+        if (isAxiosError(error) && error.response?.status === 409) {
+          void refetch();
+        }
         void puntosQuery.refetch();
         void configuracionQuery.refetch();
       },
@@ -335,6 +367,15 @@ export default function Checkout() {
         <p className="mb-6 text-sm text-muted sm:mb-8 sm:text-base">
           Elegí cómo recibir tu pedido y confirmá tus datos de contacto.
         </p>
+        {hayLineasInvalidas ? (
+          <Alert type="warning" className="mb-4">
+            Hay líneas no disponibles o sin stock.{" "}
+            <Link to="/carrito" className="font-semibold underline">
+              Revisa tu carrito
+            </Link>{" "}
+            y ajústalas antes de confirmar el pedido.
+          </Alert>
+        ) : null}
         {isLoading ? (
           <StatusMessage status="loading" message="Cargando pedido..." />
         ) : null}
@@ -579,11 +620,6 @@ export default function Checkout() {
                 {errorSubmit ? (
                   <Alert type="danger">{errorSubmit}</Alert>
                 ) : null}
-                {carritoSincronizando ? (
-                  <p role="status" className="text-sm text-muted">
-                    Actualizando carrito…
-                  </p>
-                ) : null}
                 <Button
                   type="submit"
                   variant="primary"
@@ -591,7 +627,7 @@ export default function Checkout() {
                   className="w-full"
                   loading={crearPedidoMutation.isPending}
                   disabled={
-                    carritoSincronizando ||
+                    hayLineasInvalidas ||
                     logisticaCargando ||
                     logisticaError ||
                     !hayMetodoDisponible
@@ -620,6 +656,11 @@ export default function Checkout() {
                       <span className="whitespace-nowrap">
                         x{item.cantidad}
                       </span>
+                      {item.detalle ? (
+                        <span className="mt-0.5 block text-xs text-muted">
+                          {item.detalle}
+                        </span>
+                      ) : null}
                     </span>
                     <span className="shrink-0 whitespace-nowrap font-medium text-ink">
                       {dinero(item.subtotal)}
