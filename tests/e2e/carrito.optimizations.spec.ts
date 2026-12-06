@@ -1,253 +1,207 @@
-import { expect, test, type Page } from 'playwright/test';
+import { expect, test } from 'playwright/test';
+import {
+  carritoCon,
+  carritoVacio,
+  interceptarApi,
+  lineaCarrito,
+  manejarSesion,
+  responder,
+} from './support/api';
 
-const usuario = {
-  id_usuario: 1,
-  nombre: 'Ana',
-  apellido: 'Pérez',
-  email: 'ana@example.test',
-  telefono: '+59171234567',
-  avatarUrl: null,
-  rol: 'CLIENTE',
-  estado: 'Activo',
-  emailVerificado: false,
-  telefonoVerificado: false,
+const contador = (unidades: number) => ({ count: unidades > 0 ? 1 : 0, unidades });
+
+const escenario = async (
+  page: Parameters<typeof interceptarApi>[0],
+  opciones: {
+    cantidadInicial?: number;
+    linea?: ReturnType<typeof lineaCarrito>;
+    onPatch?: (cantidad: number) => number | null;
+    onDelete?: 'linea' | 'carrito';
+  } = {},
+) => {
+  const estado = {
+    cantidad: opciones.cantidadInicial ?? 12,
+    vaciado: false,
+  };
+  const peticiones: string[] = [];
+  const linea = opciones.linea;
+
+  const carritoActual = () => {
+    if (estado.vaciado) return carritoVacio();
+    const cantidad = estado.cantidad;
+    const total = linea ? linea.totalLinea : cantidad === 12 ? '120.00' : '240.00';
+    return carritoCon(
+      linea ?? lineaCarrito({ cantidad, precioUnitario: '10.00', totalLinea: total }),
+      total,
+    );
+  };
+
+  await interceptarApi(page, async (route, ruta, metodo) => {
+    if (manejarSesion(route, ruta, metodo)) return true;
+
+    if (ruta.endsWith('/carrito/count')) {
+      await responder(route, estado.vaciado ? contador(0) : contador(estado.cantidad));
+      return true;
+    }
+
+    if (ruta.endsWith('/carrito') && metodo === 'GET') {
+      await responder(route, carritoActual());
+      return true;
+    }
+
+    if (ruta.endsWith('/carrito') && metodo === 'DELETE' && opciones.onDelete === 'carrito') {
+      estado.vaciado = true;
+      await responder(route, carritoVacio());
+      return true;
+    }
+
+    if (ruta.endsWith('/carrito/items/1') && metodo === 'DELETE' && opciones.onDelete === 'linea') {
+      estado.vaciado = true;
+      await responder(route, carritoVacio());
+      return true;
+    }
+
+    if (ruta.endsWith('/carrito/items/1') && metodo === 'PATCH') {
+      peticiones.push(`${metodo} ${ruta}`);
+      const { cantidad } = route.request().postDataJSON();
+      if (opciones.onPatch) {
+        const resultado = opciones.onPatch(cantidad);
+        if (resultado === null) {
+          await responder(route, { statusCode: 500 }, 500);
+          return true;
+        }
+        estado.cantidad = resultado;
+      } else {
+        estado.cantidad = cantidad;
+      }
+      await responder(route, carritoActual());
+      return true;
+    }
+
+    return false;
+  });
+
+  return { peticiones, estado };
 };
 
-const detalle = (cantidad: number) => ({
-  idDetalle: 1,
-  idVariante: 1,
-  cantidad,
-  idListaPrecioEfectiva: 1,
-  precioPorPresentacion: '10.00',
-  subtotal: (cantidad * 10).toFixed(2),
-  stock: 10,
-  sku: 'SKU-1',
-  producto: { idProducto: 1, nombre: 'Producto de prueba', slug: 'producto-de-prueba', imagen: null },
-});
-
-const respuestaCarrito = (cantidad: number) => ({
-  idCarrito: 1,
-  items: [detalle(cantidad)],
-  totalItems: 1,
-  total: (cantidad * 10).toFixed(2),
-  gruposPrecio: [{
-    idProducto: 1,
-    idListaPrecioEfectiva: 1,
-    cantidadTotalGrupo: cantidad,
-    cantidadMinimaAplicada: 1,
-    precioPorPresentacion: '10.00',
-    subtotalGrupo: (cantidad * 10).toFixed(2),
-    idsVariantes: [1],
-    idsDetalles: [1],
-  }],
-});
-
-async function prepararCarrito(page: Page, onPut: (cantidad: number) => Promise<void> | void) {
-  let cantidadActual = 1;
-  await page.route('**/api/**', async (route) => {
-    const request = route.request();
-    const path = new URL(request.url()).pathname;
-    if (path.endsWith('/auth/me')) return route.fulfill({ json: { usuario } });
-    if (path.endsWith('/carrito/count')) return route.fulfill({ json: { items: 1 } });
-    if (path.endsWith('/carrito') && request.method() === 'GET') return route.fulfill({ json: respuestaCarrito(cantidadActual) });
-    if (path.endsWith('/carrito/items/1') && request.method() === 'PUT') {
-      const { cantidad } = request.postDataJSON();
-      await onPut(cantidad);
-      cantidadActual = cantidad;
-      return route.fulfill({ json: { idDetalle: 1, idVariante: 1, cantidad } });
-    }
-    return route.fulfill({ status: 404, json: { error: 'No encontrado' } });
+test('muestra el carrito del servidor sin recalcular precios ni totales', async ({ page }) => {
+  await escenario(page, {
+    linea: lineaCarrito({ cantidad: 12, precioUnitario: '9.99', totalLinea: '119.90' }),
   });
+
   await page.goto('/carrito');
-  await expect(page.getByText('Producto de prueba')).toBeVisible();
-}
-
-async function prepararCarritoConCantidad(page: Page, cantidadInicial: number, onPut: (cantidad: number) => Promise<void> | void) {
-  let cantidadActual = cantidadInicial;
-  await page.route('**/api/**', async (route) => {
-    const request = route.request();
-    const path = new URL(request.url()).pathname;
-    if (path.endsWith('/auth/me')) return route.fulfill({ json: { usuario } });
-    if (path.endsWith('/carrito/count')) return route.fulfill({ json: { items: cantidadInicial } });
-    if (path.endsWith('/carrito') && request.method() === 'GET') return route.fulfill({ json: respuestaCarrito(cantidadActual) });
-    if (path.endsWith('/carrito/items/1') && request.method() === 'PUT') {
-      const { cantidad } = request.postDataJSON();
-      await onPut(cantidad);
-      cantidadActual = cantidad;
-      return route.fulfill({ json: { idDetalle: 1, idVariante: 1, cantidad } });
-    }
-    return route.fulfill({ status: 404, json: { error: 'No encontrado' } });
-  });
-  await page.goto('/carrito');
-  await expect(page.getByText('Producto de prueba')).toBeVisible();
-}
-
-test('serializa cinco incrementos rápidos y conserva UI y requests en orden', async ({ page }) => {
-  const cantidades: number[] = [];
-  let cantidadServidor = 1;
-  await prepararCarrito(page, async (cantidad) => {
-    cantidades.push(cantidad);
-    await new Promise((resolve) => setTimeout(resolve, 40));
-    cantidadServidor = cantidad;
-  });
-
-  const aumentar = page.getByLabel('Aumentar cantidad');
-  for (let index = 0; index < 5; index += 1) await aumentar.click();
-
-  await expect.poll(() => cantidades.length).toBe(5);
-  await expect(page.getByRole('table').getByText('6', { exact: true })).toBeVisible();
-  expect(cantidades).toEqual([2, 3, 4, 5, 6]);
-  await expect.poll(() => cantidadServidor).toBe(6);
-  await expect(page.getByLabel('Carrito de compras (6 artículos)')).toBeVisible();
+  await expect(page.getByText('Azul · Caja x 12')).toBeVisible();
+  await expect(page.getByText('Bs. 9.99 por presentación')).toBeVisible();
+  await expect(page.getByText('Bs. 119.90', { exact: true }).first()).toBeVisible();
+  await expect(page.getByLabel('Carrito de compras (12 unidades)')).toBeVisible();
 });
 
-test('un error al actualizar revierte cantidad y contador, y muestra feedback', async ({ page }) => {
-  await prepararCarrito(page, async () => {
-    throw new Error('intercepted request failure');
-  });
+test('suma por salto, envía PATCH absoluto y deshabilita en el máximo', async ({ page }) => {
+  const { peticiones } = await escenario(page, { cantidadInicial: 12 });
 
-  await page.unroute('**/api/**');
-  await page.route('**/api/carrito/items/1', (route) => route.fulfill({ status: 500, json: { error: 'Error de prueba' } }));
-  await page.getByLabel('Aumentar cantidad').click();
+  await page.goto('/carrito');
+  const sumar = page.getByRole('button', { name: 'Aumentar cantidad de Producto de prueba' });
+  const restar = page.getByRole('button', { name: 'Disminuir cantidad de Producto de prueba' });
+  await expect(restar).toBeDisabled();
+  await sumar.click();
 
+  await expect(page.getByLabel('Carrito de compras (24 unidades)')).toBeVisible();
+  await expect(sumar).toBeDisabled();
+  await expect(restar).toBeEnabled();
+  expect(peticiones).toEqual(['PATCH /carrito/items/1']);
+});
+
+test('resta por salto y deshabilita en el mínimo', async ({ page }) => {
+  await escenario(page, { cantidadInicial: 24 });
+
+  await page.goto('/carrito');
+  const restar = page.getByRole('button', { name: 'Disminuir cantidad de Producto de prueba' });
+  await restar.click();
+  await expect(page.getByLabel('Carrito de compras (12 unidades)')).toBeVisible();
+  await expect(restar).toBeDisabled();
+});
+
+test('un error al actualizar conserva la verdad del servidor y muestra feedback', async ({ page }) => {
+  await escenario(page, { cantidadInicial: 12, onPatch: () => null });
+
+  await page.goto('/carrito');
+  await page.getByRole('button', { name: 'Aumentar cantidad de Producto de prueba' }).click();
   await expect(page.getByText('No se pudo actualizar la cantidad')).toBeVisible();
-  await expect(page.getByText('1', { exact: true })).toBeVisible();
-  await expect(page.getByLabel('Carrito de compras (1 artículos)')).toBeVisible();
+  await expect(page.getByLabel('Carrito de compras (12 unidades)')).toBeVisible();
+  await expect(page.getByText('Bs. 120.00', { exact: true }).first()).toBeVisible();
 });
 
-test('serializa clics alternados + y - sin respuestas fuera de orden', async ({ page }) => {
-  const cantidades: number[] = [];
-  let cantidadServidor = 3;
-  await prepararCarritoConCantidad(page, 3, async (cantidad) => {
-    cantidades.push(cantidad);
-    await new Promise((resolve) => setTimeout(resolve, 25));
-    cantidadServidor = cantidad;
-  });
+test('elimina solo con la papelera y deja el carrito vacío', async ({ page }) => {
+  await escenario(page, { onDelete: 'linea' });
 
-  const aumentar = page.getByLabel('Aumentar cantidad');
-  const disminuir = page.getByLabel('Disminuir cantidad');
-  for (const accion of [aumentar, aumentar, disminuir, aumentar, disminuir, aumentar]) await accion.click();
-
-  await expect.poll(() => cantidades.length).toBe(6);
-  expect(cantidades).toEqual([4, 5, 4, 5, 4, 5]);
-  await expect.poll(() => cantidadServidor).toBe(5);
-  await expect(page.getByRole('table').getByText('5', { exact: true })).toBeVisible();
-  await expect(page.getByLabel('Carrito de compras (5 artículos)')).toBeVisible();
-});
-
-test('agregar confirma y actualiza badge antes de que responda un POST lento', async ({ page }) => {
-  const requests: string[] = [];
-  const producto = {
-    idProducto: 1,
-    idAtributoPrincipal: null,
-    atributoPrincipal: null,
-    nombre: 'Producto de prueba',
-    slug: 'producto-prueba',
-    descripcionCorta: null,
-    descripcion: null,
-    destacado: false,
-    imagenes: [],
-    categoria: { idCategoria: 1, nombre: 'Fiesta', slug: 'fiesta', imagenUrl: null, subcategorias: [] },
-    estado: 'Activo',
-    rating: 4,
-    listaPrecios: [{ idListaPrecio: 1, nombre: 'Principal', principal: true, reglas: [{ idReglaPrecio: 1, nombre: 'Normal', cantidadMinima: 1, precioPorPresentacion: '10.00', principal: true, activo: true, orden: 0 }] }],
-    variantes: [{
-      idVariante: 1,
-      sku: 'SKU-1',
-      cantidadContenido: 1,
-      estado: 'Activo',
-      inventario: { stockActual: 10, stockMinimo: 0 },
-      imagenes: [],
-      varianteAtributo: [],
-      marca: null,
-      unidad: null,
-    }],
-  };
-  await page.route('**/api/**', async (route) => {
-    const request = route.request();
-    const path = new URL(request.url()).pathname;
-    requests.push(`${request.method()} ${path}`);
-    if (path.endsWith('/auth/me')) return route.fulfill({ json: { usuario } });
-    if (path.endsWith('/carrito/count')) return route.fulfill({ json: { items: 0 } });
-    if (path.endsWith('/productos/producto-prueba')) return route.fulfill({ json: producto });
-    if (path.endsWith('/productos/1/precio') && request.method() === 'POST') {
-      const linea = request.postDataJSON().lineas[0];
-      return route.fulfill({ json: { lineas: [{ ...linea, idListaPrecioEfectiva: 1, cantidadMinimaAplicada: 1, precioPorPresentacion: '10.00', subtotal: (linea.cantidad * 10).toFixed(2) }], total: (linea.cantidad * 10).toFixed(2) } });
-    }
-    if (path.endsWith('/carrito/items') && request.method() === 'POST') {
-      await new Promise((resolve) => setTimeout(resolve, 2_000));
-      return route.fulfill({ status: 201, json: { idDetalle: 1, idVariante: 1, cantidad: 1 } });
-    }
-    return route.fulfill({ status: 404, json: { error: 'No encontrado' } });
-  });
-
-  await page.goto('/productos/producto-prueba');
-  await page.getByRole('button', { name: /^Agregar/ }).first().click();
-
-  await expect(page.getByRole('button', { name: 'Producto agregado al carrito' }).first()).toBeVisible();
-  await expect(page.getByLabel('Carrito de compras (1 artículos)')).toBeVisible();
-  await page.getByLabel('Carrito de compras (1 artículos)').click();
-  await expect(page.getByRole('heading', { name: 'Producto de prueba' })).toBeVisible();
-  expect(requests).toContain('POST /api/carrito/items');
-  expect(requests).not.toContain('GET /api/carrito');
-});
-
-test('error al agregar revierte badge y botón después del feedback optimista', async ({ page }) => {
-  const producto = {
-    idProducto: 1, idAtributoPrincipal: null, atributoPrincipal: null, nombre: 'Producto de prueba', slug: 'producto-prueba', descripcionCorta: null, descripcion: null, destacado: false, imagenes: [], categoria: { idCategoria: 1, nombre: 'Fiesta', slug: 'fiesta', imagenUrl: null, subcategorias: [] }, estado: 'Activo', rating: 4,
-    listaPrecios: [{ idListaPrecio: 1, nombre: 'Principal', principal: true, reglas: [{ idReglaPrecio: 1, nombre: 'Normal', cantidadMinima: 1, precioPorPresentacion: '10.00', principal: true, activo: true, orden: 0 }] }],
-    variantes: [{ idVariante: 1, sku: 'SKU-1', cantidadContenido: 1, estado: 'Activo', inventario: { stockActual: 10, stockMinimo: 0 }, imagenes: [], varianteAtributo: [], marca: null, unidad: null }],
-  };
-  await page.route('**/api/**', async (route) => {
-    const request = route.request();
-    const path = new URL(request.url()).pathname;
-    if (path.endsWith('/auth/me')) return route.fulfill({ json: { usuario } });
-    if (path.endsWith('/carrito/count')) return route.fulfill({ json: { items: 0 } });
-    if (path.endsWith('/productos/producto-prueba')) return route.fulfill({ json: producto });
-    if (path.endsWith('/productos/1/precio') && request.method() === 'POST') {
-      const linea = request.postDataJSON().lineas[0];
-      return route.fulfill({ json: { lineas: [{ ...linea, idListaPrecioEfectiva: 1, cantidadMinimaAplicada: 1, precioPorPresentacion: '10.00', subtotal: (linea.cantidad * 10).toFixed(2) }], total: (linea.cantidad * 10).toFixed(2) } });
-    }
-    if (path.endsWith('/carrito/items') && request.method() === 'POST') {
-      await new Promise((resolve) => setTimeout(resolve, 150));
-      return route.fulfill({ status: 400, json: { error: 'Stock insuficiente' } });
-    }
-    return route.fulfill({ status: 404, json: { error: 'No encontrado' } });
-  });
-  await page.goto('/productos/producto-prueba');
-  await page.getByRole('button', { name: /^Agregar/ }).first().click();
-  await expect(page.getByRole('button', { name: 'Producto agregado al carrito' }).first()).toBeVisible();
-  await expect(page.getByText('Stock insuficiente')).toBeVisible();
-  await expect(page.getByRole('button', { name: /^Agregar/ }).first()).toBeVisible();
-  await expect(page.getByLabel('Carrito de compras (0 artículos)')).toBeVisible();
-});
-
-test('un PUT lento no retrasa el cambio de cantidad', async ({ page }) => {
-  await prepararCarrito(page, async () => {
-    await new Promise((resolve) => setTimeout(resolve, 2_000));
-  });
-
-  await page.getByLabel('Aumentar cantidad').click();
-  await expect(page.getByRole('table').getByText('2', { exact: true })).toBeVisible();
-  await expect(page.getByLabel('Carrito de compras (2 artículos)')).toBeVisible();
-});
-
-test('un DELETE lento oculta el item y actualiza badge inmediatamente', async ({ page }) => {
-  await page.route('**/api/**', async (route) => {
-    const request = route.request();
-    const path = new URL(request.url()).pathname;
-    if (path.endsWith('/auth/me')) return route.fulfill({ json: { usuario } });
-    if (path.endsWith('/carrito/count')) return route.fulfill({ json: { items: 1 } });
-    if (path.endsWith('/carrito') && request.method() === 'GET') return route.fulfill({ json: respuestaCarrito(1) });
-    if (path.endsWith('/carrito/items/1') && request.method() === 'DELETE') {
-      await new Promise((resolve) => setTimeout(resolve, 2_000));
-      return route.fulfill({ status: 204 });
-    }
-    return route.fulfill({ status: 404, json: { error: 'No encontrado' } });
-  });
   await page.goto('/carrito');
-  await expect(page.getByText('Producto de prueba')).toBeVisible();
-  await page.getByLabel('Eliminar Producto de prueba').click();
+  await page.getByRole('button', { name: 'Eliminar Producto de prueba' }).click();
   await expect(page.getByText('Tu carrito está vacío')).toBeVisible();
-  await expect(page.getByLabel('Carrito de compras (0 artículos)')).toBeVisible();
+  await expect(page.getByLabel('Carrito de compras (0 unidades)')).toBeVisible();
+});
+
+test('vaciar el carrito exige confirmación', async ({ page }) => {
+  await escenario(page, { onDelete: 'carrito' });
+
+  await page.goto('/carrito');
+  await page.getByRole('button', { name: 'Vaciar carrito' }).click();
+  await expect(page.getByRole('alertdialog')).toBeVisible();
+  await page.getByRole('button', { name: 'Sí, vaciar' }).click();
+  await expect(page.getByText('Tu carrito está vacío')).toBeVisible();
+  await expect(page.getByLabel('Carrito de compras (0 unidades)')).toBeVisible();
+});
+
+test('un 404 al actualizar resincroniza carrito y contador', async ({ page }) => {
+  let lecturas = 0;
+  await interceptarApi(page, async (route, ruta, metodo) => {
+    if (manejarSesion(route, ruta, metodo)) return true;
+    if (ruta.endsWith('/carrito/count')) {
+      await responder(route, contador(12));
+      return true;
+    }
+    if (ruta.endsWith('/carrito') && metodo === 'GET') {
+      lecturas += 1;
+      await responder(
+        route,
+        carritoCon(
+          lineaCarrito({ cantidad: 12, precioUnitario: '10.00', totalLinea: '120.00' }),
+        ),
+      );
+      return true;
+    }
+    if (ruta.endsWith('/carrito/items/1') && metodo === 'PATCH') {
+      await responder(route, { statusCode: 404, message: 'Detalle no encontrado' }, 404);
+      return true;
+    }
+    return false;
+  });
+
+  await page.goto('/carrito');
+  await expect(page.getByText('Bs. 120.00', { exact: true }).first()).toBeVisible();
+  await page.getByRole('button', { name: 'Aumentar cantidad de Producto de prueba' }).click();
+  await expect.poll(() => lecturas).toBeGreaterThan(1);
+  await expect(page.getByLabel('Carrito de compras (12 unidades)')).toBeVisible();
+});
+
+test('una línea no disponible bloquea el checkout', async ({ page }) => {
+  await escenario(page, {
+    linea: lineaCarrito({
+      cantidad: 12,
+      precioUnitario: '10.00',
+      totalLinea: '120.00',
+      disponible: false,
+      motivo: 'No disponible para este color: Caja x 12.',
+    }),
+  });
+
+  await page.goto('/carrito');
+  await expect(page.getByText('No disponible para este color: Caja x 12.')).toBeVisible();
+  await expect(
+    page
+      .getByText(
+        'Hay líneas no disponibles o sin stock. Ajusta o elimina esas líneas para continuar.',
+      )
+      .first(),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Proceder al pago' })).toBeDisabled();
 });

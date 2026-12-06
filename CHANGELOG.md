@@ -39,12 +39,19 @@ El proyecto no tiene releases, tags ni versiones publicadas. `package.json` mant
 
 ### Carrito y checkout
 
+- Carrito alineado al contrato del servidor: `lineas`/`unidades`, `PATCH` de cantidad absoluta, `precioUnitario`/`totalLinea` sin recalcular y sin actualización optimista (`ed573a8`, `b49a57c`, 2026-12-05).
+- Badge del Navbar con unidades y carrito visible solo para CLIENTE (`f29959f`, 2026-12-05).
+- CTA del PDP agrega al carrito; el login devuelve al producto con `state.from` (`06d5b74`, 2026-12-05).
+- Checkout exige CLIENTE, bloquea líneas inválidas y maneja 409/429 (`90a5a1e`, 2026-12-05).
+- Confirmación en `/checkout/confirmacion/:idPedido` con `GET /pedidos/:id`, snapshots, recarga y estados 404/403 (`0f56ad9`, 2026-12-05).
+- `/carrito` y `/checkout` siguen gateados por `VITE_FEATURE_CARRITO`; el CTA del PDP depende de `VITE_FEATURE_COMPRA_PUBLICA`.
 - Flag de carrito apaga su API y `/carrito` con empty state (`3c48405`, 2026-10-20).
 - Checkout sin carrito muestra empty state (`305a7a7`, 2026-10-20).
 - Perfil tolerante a usuarios sin pedidos (`2afbead`, 2026-10-20).
 
 ### Pruebas y documentación
 
+- Specs de carrito, checkout, pricing y confirmación por id alineados al origen `http://localhost:3000` y al contrato actual (2026-12-05).
 - Actualización de Home y cobertura del catálogo público (`2d9bb77`, 2026-10-31).
 - Contrato público y flags actualizados (`2a9d0f6`, 2026-10-31).
 - Pendientes de cierre antes del deploy (`b151b9f`, 2026-11-11).

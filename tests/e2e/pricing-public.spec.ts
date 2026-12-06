@@ -1,114 +1,179 @@
 import { expect, test, type Page } from 'playwright/test';
+import {
+  interceptarApi,
+  manejarSesion,
+  pedidoDetalle,
+  responder,
+} from './support/api';
 
-const usuario = { id_usuario: 901, nombre: 'E2E', apellido: 'Pricing', email: 'pricing@example.test', telefono: '+59171234567', avatarUrl: null, rol: 'CLIENTE', estado: 'Activo', emailVerificado: true, telefonoVerificado: true };
-const categoria = { idCategoria: 1, nombre: 'Pruebas', slug: 'pruebas', imagenUrl: null, subcategorias: [] };
-
-const producto = {
-  idProducto: 901,
-  idAtributoPrincipal: null,
-  atributoPrincipal: null,
-  nombre: 'Producto E2E Pricing',
-  slug: 'producto-e2e-pricing',
-  descripcionCorta: 'Fixture aislada de pricing.',
-  descripcion: null,
+const producto = (idProducto: number, nombre: string, slug: string, precioUnitarioDesde: string) => ({
+  idProducto,
+  slug,
+  nombre,
+  descripcionCorta: `Fixture de ${nombre}.`,
   destacado: false,
-  imagenes: [],
-  categoria,
-  estado: 'Activo',
   rating: 5,
-  precioDesde: '20.00',
-  tieneVariacionPrecio: true,
-  listaPrecios: [],
-  variantes: [],
-};
-
-const item = (idDetalle: number, idVariante: number, nombre: string, cantidad: number, precio: string, subtotal: string) => ({
-  idDetalle, idVariante, cantidad, stock: 15, sku: `E2E-${idVariante}`,
-  producto: { idProducto: 901, nombre, slug: producto.slug, imagen: null },
-  idListaPrecioEfectiva: idVariante === 3 ? 2 : 1,
-  precioPorPresentacion: precio,
-  subtotal,
+  categoria: { idCategoria: 1, nombre: 'Pruebas', slug: 'pruebas', imagenUrl: null, subcategorias: [] },
+  imagenes: [],
+  presentaciones: [
+    { idPresentacion: 17, nombre: 'Caja x 12', unidadesReferencia: 12, salto: 12, minimo: 12, principal: true, orden: 1 },
+  ],
+  precioUnitarioDesde,
 });
 
-const carrito = (verde = 2) => {
-  const principalPrecio = verde === 2 ? '18.00' : '20.00';
-  const principalUmbral = verde === 2 ? 5 : 1;
-  const rojo = item(1, 1, 'Rojo', 3, principalPrecio, verde === 2 ? '54.00' : '60.00');
-  const verdeItem = item(2, 2, 'Verde', verde, principalPrecio, verde === 2 ? '36.00' : '20.00');
-  const turquesa = item(3, 3, 'Turquesa', 2, '25.00', '50.00');
-  const items = [rojo, verdeItem, turquesa];
-  return {
-    idCarrito: 901,
-    items,
-    totalItems: 3,
-    total: verde === 2 ? '140.00' : '130.00',
-    gruposPrecio: [
-      { idProducto: 901, idListaPrecioEfectiva: 1, cantidadTotalGrupo: 3 + verde, cantidadMinimaAplicada: principalUmbral, precioPorPresentacion: principalPrecio, subtotalGrupo: verde === 2 ? '90.00' : '80.00', idsVariantes: [1, 2], idsDetalles: [1, 2] },
-      { idProducto: 901, idListaPrecioEfectiva: 2, cantidadTotalGrupo: 2, cantidadMinimaAplicada: 1, precioPorPresentacion: '25.00', subtotalGrupo: '50.00', idsVariantes: [3], idsDetalles: [3] },
-    ],
-  };
+const linea = (
+  idDetalle: number,
+  cantidad: number,
+  precioUnitario: string,
+  totalLinea: string,
+  color: string,
+) => ({
+  idDetalle,
+  cantidad,
+  precioUnitario,
+  totalLinea,
+  stockActual: 48,
+  disponible: true,
+  stockSuficiente: true,
+  motivo: null,
+  producto: { idProducto: 1, nombre: 'Producto E2E Pricing', slug: 'producto-e2e-pricing', imagenPrincipal: null },
+  variante: { idVariante: idDetalle, sku: `E2E-${idDetalle}`, color: { idValor: idDetalle, valor: color, visualValue: null } },
+  presentacion: { idPresentacion: 17, nombre: 'Caja x 12', unidadesReferencia: 12, salto: 12, minimo: 12 },
+});
+
+const carrito = {
+  idCarrito: 901,
+  fechaCreacion: '2026-12-05T10:00:00.000Z',
+  items: [
+    linea(1, 3, '18.00', '54.00', 'Rojo'),
+    linea(2, 2, '25.00', '50.00', 'Turquesa'),
+  ],
+  total: '104.00',
+  lineas: 2,
+  unidades: 5,
 };
 
-async function preparar(page: Page, onPedido?: (body: Record<string, unknown>) => void) {
-  let verde = 2;
-  await page.route('**/api/**', async (route) => {
-    const request = route.request();
-    const path = new URL(request.url()).pathname;
-    if (path.endsWith('/auth/me')) return route.fulfill({ json: { usuario } });
-    if (path.endsWith('/productos') && request.method() === 'GET') return route.fulfill({ json: { items: [producto, { ...producto, idProducto: 902, nombre: 'Producto E2E Uniforme', slug: 'producto-e2e-uniforme', precioDesde: '20.00', tieneVariacionPrecio: false }], total: 2, page: 1, limit: 20, totalPages: 1 } });
-    if (path.endsWith('/carrito/count')) return route.fulfill({ json: { items: 7 } });
-    if (path.endsWith('/carrito') && request.method() === 'GET') return route.fulfill({ json: carrito(verde) });
-    if (path.endsWith('/entrega/puntos')) return route.fulfill({ json: [{ idPuntoEntrega: 1, nombre: 'Punto E2E', descripcion: null, referencia: null, tipo: 'PUNTO_ENTREGA', orden: 1 }] });
-    if (path.endsWith('/entrega/configuracion')) return route.fulfill({ json: { deliveryHabilitado: false, montoMinimoDelivery: '150.00', mensajeDelivery: null } });
-    if (path.endsWith('/pedidos') && request.method() === 'POST') {
-      onPedido?.(request.postDataJSON());
-      return route.fulfill({ status: 201, json: { idPedido: 901, total: verde === 2 ? '140.00' : '130.00', estado: 'PENDIENTE' } });
+const pedido = {
+  ...pedidoDetalle(901),
+  total: '104.00',
+  items: [
+    {
+      idDetalle: 1,
+      idVariante: 1,
+      idPresentacion: 17,
+      idListaPrecio: 1,
+      cantidad: 3,
+      precioUnitario: '18.00',
+      totalLinea: '54.00',
+      saltoUsado: 12,
+      minimoUsado: 12,
+      presentacionNombre: 'Caja x 12',
+      nombreProductoSnapshot: 'Producto E2E Pricing',
+      skuSnapshot: 'E2E-1',
+      nombreAtributoPrincipalSnapshot: 'Color',
+      valorAtributoPrincipalSnapshot: 'Rojo',
+    },
+    {
+      idDetalle: 2,
+      idVariante: 2,
+      idPresentacion: 17,
+      idListaPrecio: 1,
+      cantidad: 2,
+      precioUnitario: '25.00',
+      totalLinea: '50.00',
+      saltoUsado: 12,
+      minimoUsado: 12,
+      presentacionNombre: 'Caja x 12',
+      nombreProductoSnapshot: 'Producto E2E Pricing',
+      skuSnapshot: 'E2E-2',
+      nombreAtributoPrincipalSnapshot: 'Color',
+      valorAtributoPrincipalSnapshot: 'Turquesa',
+    },
+  ],
+};
+
+async function preparar(page: Page, opciones: { onPedido?: (body: Record<string, unknown>) => void } = {}) {
+  await interceptarApi(page, async (route, ruta, metodo) => {
+    if (manejarSesion(route, ruta, metodo)) return true;
+    if (ruta.endsWith('/productos') && metodo === 'GET') {
+      await responder(route, {
+        data: [
+          producto(901, 'Producto E2E Pricing', 'producto-e2e-pricing', '20.00'),
+          producto(902, 'Producto E2E Uniforme', 'producto-e2e-uniforme', '25.00'),
+        ],
+        meta: { page: 1, limit: 20, total: 2 },
+      });
+      return true;
     }
-    if (path.endsWith('/carrito/items/2') && request.method() === 'PUT') {
-      verde = request.postDataJSON().cantidad;
-      return route.fulfill({ json: { idDetalle: 2, idVariante: 2, cantidad: verde } });
+    if (ruta.endsWith('/carrito/count')) {
+      await responder(route, { count: 2, unidades: 5 });
+      return true;
     }
-    return route.fulfill({ status: 404, json: { error: 'Fixture E2E sin ruta' } });
+    if (ruta.endsWith('/carrito') && metodo === 'GET') {
+      await responder(route, carrito);
+      return true;
+    }
+    if (ruta.endsWith('/entrega/puntos')) {
+      await responder(route, {
+        data: [{ idPuntoEntrega: 1, nombre: 'Punto E2E', descripcion: null, referencia: null, tipo: 'PUNTO_ENTREGA', orden: 1 }],
+      });
+      return true;
+    }
+    if (ruta.endsWith('/entrega/configuracion')) {
+      await responder(route, {
+        data: { deliveryHabilitado: false, montoMinimoDelivery: '150.00', mensajeDelivery: null },
+      });
+      return true;
+    }
+    if (ruta === '/pedidos' && metodo === 'POST') {
+      opciones.onPedido?.(route.request().postDataJSON());
+      await responder(route, pedido, 201);
+      return true;
+    }
+    if (ruta === '/pedidos/901' && metodo === 'GET') {
+      await responder(route, pedido);
+      return true;
+    }
+    return false;
   });
 }
 
-test('las cards muestran Desde solo cuando las variantes iniciales difieren', async ({ page }) => {
+test('las cards muestran el precioUnitarioDesde del contrato actual', async ({ page }) => {
   await preparar(page);
   await page.goto('/catalogo');
+  await expect(page.getByRole('heading', { name: 'Producto E2E Pricing' })).toBeVisible();
   await expect(page.getByText('Desde Bs. 20.00')).toBeVisible();
-  const uniforme = page.getByText('Producto E2E Uniforme').locator('xpath=ancestor::div[contains(@class, "group")][1]');
-  await expect(uniforme.getByText('Bs. 20.00')).toBeVisible();
-  await expect(uniforme.getByText('Desde Bs. 20.00')).toHaveCount(0);
+  await expect(page.getByText('Desde Bs. 25.00')).toBeVisible();
 });
 
-test('el carrito explica el umbral compartido y lo recalcula para todas las líneas', async ({ page }) => {
+test('el carrito muestra precioUnitario y totalLinea del backend sin grupos de precio', async ({ page }) => {
   await preparar(page);
   await page.goto('/carrito');
-  await expect(page.getByText('Precio por cantidad aplicado:')).toBeVisible();
-  await expect(page.getByText(/5 presentaciones combinadas/)).toBeVisible();
-  await expect(page.getByText('Bs. 18.00 por presentación')).toHaveCount(2);
+  await expect(page.getByText('Bs. 18.00 por presentación')).toBeVisible();
   await expect(page.getByText('Bs. 25.00 por presentación')).toBeVisible();
-  await expect(page.getByLabel('Carrito de compras (7 artículos)')).toBeVisible();
-
-  await page.getByLabel('Disminuir cantidad').nth(1).click();
-  await expect(page.getByText('Bs. 20.00 por presentación')).toHaveCount(2);
+  await expect(page.getByText('Bs. 54.00', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('Bs. 50.00', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('Bs. 104.00', { exact: true }).first()).toBeVisible();
+  await expect(page.getByLabel('Carrito de compras (5 unidades)')).toBeVisible();
   await expect(page.getByText('Precio por cantidad aplicado:')).toHaveCount(0);
-  await expect(page.getByText('Bs. 25.00 por presentación')).toBeVisible();
 });
 
-test('checkout conserva el precio aplicado por grupo en la confirmación', async ({ page }) => {
+test('checkout y confirmación conservan los totales y snapshots del backend', async ({ page }) => {
   let body: Record<string, unknown> | undefined;
-  await preparar(page, (recibido) => { body = recibido; });
+  await preparar(page, { onPedido: (recibido) => { body = recibido; } });
   await page.goto('/checkout');
-  await expect(page.getByText('Rojo x3')).toBeVisible();
-  await expect(page.getByText('Bs. 54.00')).toBeVisible();
-  await expect(page.getByText('Verde x2')).toBeVisible();
-  await expect(page.getByText('Bs. 36.00')).toBeVisible();
-  await expect(page.getByText('Turquesa x2')).toBeVisible();
-  await expect(page.getByText('Bs. 50.00')).toBeVisible();
+  await expect(page.getByText('Rojo')).toBeVisible();
+  await expect(page.getByText('Turquesa')).toBeVisible();
+  await expect(page.getByText('Bs. 104.00', { exact: true }).first()).toBeVisible();
   await page.getByRole('button', { name: 'Confirmar pedido' }).click();
-  await page.waitForURL('**/checkout/confirmacion');
-  expect(body).toMatchObject({ nombreContacto: 'E2E Pricing', metodoEntrega: 'PUNTO_ENTREGA', idPuntoEntrega: 1 });
-  await expect(page.getByText('Total:')).toBeVisible();
-  await expect(page.getByText('Bs. 140.00')).toBeVisible();
+  await page.waitForURL('**/checkout/confirmacion/901');
+  expect(body).toMatchObject({ nombreContacto: 'Ana Pérez', metodoEntrega: 'PUNTO_ENTREGA', idPuntoEntrega: 1 });
+
+  await expect(page.getByText('#901')).toBeVisible();
+  await expect(page.getByText('3x Producto E2E Pricing')).toBeVisible();
+  await expect(page.getByText('Caja x 12 · Rojo')).toBeVisible();
+  await expect(page.getByText('Bs. 54.00', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('2x Producto E2E Pricing')).toBeVisible();
+  await expect(page.getByText('Caja x 12 · Turquesa')).toBeVisible();
+  await expect(page.getByText('Total: Bs. 104.00')).toBeVisible();
 });

@@ -77,9 +77,10 @@ El backend no usa una envoltura uniforme. Los servicios tampoco la normalizan de
 | `getProductosPublicos` | `{ data, meta }`, con valores por defecto si faltan. |
 | `getProductoPublicoPorSlug` | `data.data ?? data`. |
 | `getCarrito` | `data` sin normalizar. |
-| `getContadorCarrito` | `data`, esperado como `{ items: number }`. |
-| `agregarAlCarrito`, `actualizarCantidad` | `data` sin normalizar. |
-| `crearPedido` | `data`. |
+| `getContadorCarrito` | `data`, con `{ count, unidades }`. |
+| `agregarAlCarrito`, `actualizarCantidad` | `data` con el carrito completo. |
+| `crearPedido` | `data` con el pedido creado. |
+| `obtenerPedido` | `data` con el detalle del pedido. |
 | `obtenerPedidos` | `data`, esperado como `{ data, meta }`. |
 | `obtenerPuntosEntrega` | `data.data`. |
 | `obtenerConfiguracionEntrega` | `data.data`. |
@@ -149,13 +150,18 @@ Cada lista incluye `precios` por presentación con `precioUnitario`, `precioRefe
 
 | Método | Ruta | Cuerpo / parámetros | Uso |
 |---|---|---|---|
-| `GET` | `/carrito` | — | Carrito completo. |
-| `GET` | `/carrito/count` | — | Contador liviano; se espera `{ items: number }`. |
-| `POST` | `/carrito/items` | `{ idVariante, cantidad }` | Agregar una variante. |
-| `PUT` | `/carrito/items/:idDetalle` | `{ cantidad }` | Fijar la cantidad de una línea. |
+| `GET` | `/carrito` | — | Carrito completo con líneas, total, `lineas` y `unidades`. |
+| `GET` | `/carrito/count` | — | Contador liviano `{ count, unidades }`. |
+| `POST` | `/carrito/items` | `{ idVariante, idPresentacion, cantidad }` | Agregar una presentación. |
+| `PATCH` | `/carrito/items/:idDetalle` | `{ cantidad }` | Fijar la cantidad absoluta de una línea. |
 | `DELETE` | `/carrito/items/:idDetalle` | — | Eliminar una línea. |
+| `DELETE` | `/carrito` | — | Vaciar el carrito. |
 
-El frontend actualiza el carrito de forma optimista antes de que el backend confirme. La cantidad mínima que maneja la UI es 1.
+`POST`, `PATCH` y `DELETE` responden con el carrito completo. El frontend guarda esa respuesta en las queries del carrito y del contador; no hay actualización optimista.
+
+Cada línea incluye `precioUnitario`, `totalLinea`, `stockActual`, `disponible`, `stockSuficiente`, `motivo`, `producto`, `variante` y `presentacion`. La UI muestra esos importes tal cual y no los recalcula. `total` suma solo las líneas disponibles.
+
+La cantidad se mueve por `salto`, nunca por debajo de `minimo` y como máximo `floor(stockActual / salto) * salto`. Un `404` al editar o eliminar resincroniza carrito y contador.
 
 ## Pedidos del cliente
 
@@ -163,6 +169,7 @@ El frontend actualiza el carrito de forma optimista antes de que el backend conf
 |---|---|---|---|
 | `POST` | `/pedidos` | Ver variantes abajo | Crear un pedido desde el checkout. |
 | `GET` | `/pedidos/mios` | `page`, `limit` | Historial paginado del usuario. |
+| `GET` | `/pedidos/:idPedido` | — | Detalle del pedido propio para la confirmación. |
 
 ### Cuerpo de creación de pedido
 
@@ -189,6 +196,10 @@ type CrearPedidoInput =
 ```
 
 El backend toma las líneas del carrito del usuario y lo vacía al crear el pedido. El frontend invalida carrito y contador después de la creación.
+
+`POST /pedidos` está limitado a 20 pedidos por hora y por usuario; un exceso responde `429`. Si una línea del carrito dejó de ser válida, responde `409` y el checkout muestra el motivo del backend.
+
+La confirmación vive en `/checkout/confirmacion/:idPedido` y carga con `GET /pedidos/:idPedido`, por lo que sobrevive a una recarga. Renderiza `nombreProductoSnapshot`, `presentacionNombre`, `valorAtributoPrincipalSnapshot`, `cantidad`, `totalLinea`, `total` y `estado` sin recalcular importes. Un `404` o `403` muestra un estado controlado con enlace a `/perfil`.
 
 ## Entregas públicas
 

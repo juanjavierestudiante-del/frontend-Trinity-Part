@@ -60,7 +60,7 @@ Todas las rutas públicas comparten `PublicLayout`, que incluye `Navbar`, `Foote
 | `/completar-cuenta` | `CompletarCuenta` | Completar teléfono tras un alta externa. |
 | `/perfil` | `Perfil` | Datos de cuenta e historial de pedidos. |
 | `/checkout` | `Checkout` | Requiere `featureCarrito`; si está desactivado muestra `EmptyFeature`. |
-| `/checkout/confirmacion` | `Confirmacion` | Requiere `featureCarrito`; usa el estado de navegación. |
+| `/checkout/confirmacion/:idPedido` | `Confirmacion` | Requiere `featureCarrito`; carga el pedido con `GET /pedidos/:idPedido`. |
 | `*` | `NotFound` | Página no encontrada. |
 
 `/catalogo` y `/categoria/:slug` no están envueltos en una ruta condicional, pero `PaginaCatalogo` comprueba `featureCatalogo` al inicio y muestra `EmptyFeature` si el flag no está activo. La Home también oculta los productos destacados en ese caso.
@@ -144,6 +144,7 @@ página/componente → hook de React Query → servicio API → publicApi/adminA
 | `['carrito', 'count', idUsuario]` | Contador liviano del Navbar. |
 | `['entrega', 'puntos']` | Puntos de entrega del checkout. |
 | `['entrega', 'configuracion']` | Configuración pública de delivery. |
+| `['pedido', idPedido]` | Detalle del pedido propio en la confirmación. |
 
 Las claves del carrito incluyen `idUsuario` para evitar mostrar datos cacheados de otra sesión. El contador y el carrito usan claves distintas; por eso las mutaciones deben invalidar ambas.
 
@@ -178,16 +179,18 @@ Todas llevan el prefijo `['admin', ...]`:
 
 Las mutaciones invalidan las claves afectadas en `onSuccess`. Algunas operaciones también invalidan datos relacionados, por ejemplo un cambio de producto invalida variantes, presentaciones, listas, atributos y stock.
 
-## Carrito y actualizaciones optimistas
+## Carrito y checkout
 
 `src/hooks/useCarrito.ts` centraliza el carrito y el contador.
 
-- Las queries se habilitan solo con `featureCarrito` activo y usuario autenticado.
-- `useAgregarAlCarrito` actualiza el carrito y el contador antes de que responda el POST, si ya existe una vista del carrito o si la PDP proporciona los datos mínimos de la nueva línea.
-- Si la mutación falla, restaura los valores anteriores o elimina las queries si no existían.
-- Cuando el POST confirma, reemplaza el `idDetalle` temporal por el real.
-- `useActualizarCantidadCarrito` y `useEliminarDelCarrito` comparten un `scope` por usuario para serializar operaciones y evitar respuestas fuera de orden.
-- `useCrearPedido` invalida carrito y contador para reflejar que el backend vació el carrito.
+- Las queries se habilitan solo con `featureCarrito` activo y `user.rol === 'CLIENTE'`.
+- No hay actualización optimista: cada mutación guarda con `setQueryData` el carrito y el contador devueltos por el backend (`count = lineas`, `unidades`).
+- `useAgregarAlCarrito` exige `{ idVariante, idPresentacion, cantidad }`; `useActualizarCantidadCarrito` envía la cantidad absoluta por `PATCH`; `useEliminarDelCarrito` y `useVaciarCarrito` usan `DELETE`.
+- La UI muestra color, presentación, `precioUnitario` y `totalLinea` tal como llegan; no recalcula importes.
+- Los controles de cantidad respetan `salto`, `minimo` y `floor(stockActual / salto) * salto`; una línea con `disponible: false` o `stockSuficiente: false` bloquea el checkout.
+- Un `404` al editar o eliminar invalida carrito y contador para resincronizar con el servidor.
+- `useCrearPedido` invalida ambas queries porque el backend vacía el carrito.
+- La confirmación usa `GET /pedidos/:idPedido` y los snapshots de la línea; sobrevive a recarga y distingue 404/403 con enlace al perfil.
 
 ## Catálogo y detalle de producto
 
@@ -295,7 +298,6 @@ El detalle de producto organiza la edición en pestañas: información, imágene
 - No hay path aliases ni proxy de Vite.
 - `App.css` está vacío; los estilos globales viven en `index.css` y Tailwind.
 - Las respuestas admin no tienen una envoltura uniforme; cada servicio decide si devuelve `data` o `data.data`.
-- El contador del carrito usa una clave distinta a la del carrito.
 - `GoogleButton` no está montado en ninguna página.
 - `VITE_MARKETPLACE_AGENT_URL` no está documentada en `.env.example`.
 - El Dockerfile solo incorpora `VITE_API_URL`; el resto de las variables no llega al build.
