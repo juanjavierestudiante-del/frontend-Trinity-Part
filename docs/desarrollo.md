@@ -73,7 +73,6 @@ Las pruebas viven en `tests/e2e/` y usan Playwright. La configuración levanta V
 | `admin-entregas.spec.ts` | Gestión de puntos y configuración de delivery; sin overflow en tamaños objetivo. |
 | `admin-inventario-base.spec.ts` | Inventario físico, presentaciones, límites, historial, paginación y errores de API. |
 | `admin-pedidos-logistica.spec.ts` | Snapshots de punto, recojo y delivery; detalle logístico usable. |
-| `admin-precios-cantidad.spec.ts` | Edición de listas compartidas, asignación de variantes y vista previa. |
 | `admin-responsive.spec.ts` | Viewports admin y comportamiento del menú, incluido cierre con Escape. |
 | `carrito.optimizations.spec.ts` | Contrato del carrito del servidor: `PATCH` absoluto, salto/mínimo/máximo, errores, 404 con resync y vaciado. |
 | `catalogo-publico.spec.ts` | Contrato `{data, meta}`, paginación, color neutro, listas de precios y cantidad. |

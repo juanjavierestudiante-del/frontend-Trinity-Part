@@ -208,7 +208,7 @@ npm run test:e2e     # Playwright (arranca Vite en 127.0.0.1:5175)
 
 ## Pendientes
 
-1. Migrar el resto de specs e2e (`admin-*`, `carrito.optimizations`, `checkout-logistica`, `navbar-auto-hide`, `perfil-profesional`, los tests restantes de `pricing-public`) de `**/api/**` al origen real (`http://localhost:3000/**`) y al contrato público actual. Solo `home-loading-skeleton` y `catalogo-publico` están al día.
+1. Migrar los 6 specs e2e legacy (`admin-entregas`, `admin-inventario-base`, `admin-pedidos-logistica`, `admin-responsive`, `navbar-auto-hide`, `perfil-profesional`) de `**/api/**` al origen real (`http://localhost:3000/**`) y al contrato actual. `catalogo-publico`, `home-loading-skeleton`, `carrito.optimizations`, `checkout-logistica`, `pricing-public` y `confirmacion-pedido` ya usan el origen real.
 2. Activar `VITE_FEATURE_COMPRA_PUBLICA` cuando carrito y checkout estén listos en producción; hoy el PDP muestra el CTA bloqueado.
 3. Confirmar si el menú de categorías debe seguir duplicado (aside escritorio + `<details>` móvil) en `/catalogo`; hoy ambos se montan pero solo uno es visible por breakpoint.
 4. Antes del deploy: borrar `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `USERNAME`, `PASSWORD` y `USER_ADMIN_*` de los `.env` del frontend y del backend; desactivar el usuario 5 en dev2; rotar la contraseña de `neondb_owner`; borrar los `.env.*.bak`.
