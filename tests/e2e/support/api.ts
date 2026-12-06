@@ -39,7 +39,20 @@ export async function responder(
   });
 }
 
-export const usuarioCliente = {
+export interface UsuarioSesionE2E {
+  id_usuario: number;
+  nombre: string;
+  apellido: string | null;
+  email: string;
+  telefono: string | null;
+  avatarUrl: string | null;
+  rol: string;
+  estado: string;
+  emailVerificado: boolean;
+  telefonoVerificado: boolean;
+}
+
+export const usuarioCliente: UsuarioSesionE2E = {
   id_usuario: 901,
   nombre: 'Ana',
   apellido: 'Pérez',
@@ -52,9 +65,14 @@ export const usuarioCliente = {
   telefonoVerificado: true,
 };
 
-export const manejarSesion: Manejador = (route, ruta, metodo) => {
+export const manejarSesion = (
+  route: Route,
+  ruta: string,
+  metodo: string,
+  usuario: UsuarioSesionE2E = usuarioCliente,
+): boolean => {
   if (ruta.endsWith('/auth/refresh') && metodo === 'POST') {
-    void responder(route, { usuario: usuarioCliente, accessToken: 'e2e-access-token' });
+    void responder(route, { usuario, accessToken: 'e2e-access-token' });
     return true;
   }
   return false;

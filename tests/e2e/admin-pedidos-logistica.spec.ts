@@ -1,4 +1,5 @@
 import { expect, test, type Page } from 'playwright/test';
+import { interceptarApi, manejarSesion, responder } from './support/api';
 
 const admin = {
   id_usuario: 1,
@@ -16,6 +17,7 @@ const admin = {
 const pedidos = [
   {
     idPedido: 1,
+    idUsuario: 501,
     estado: 'PENDIENTE',
     total: '120',
     fechaCreacion: '2026-09-18T12:00:00.000Z',
@@ -24,10 +26,15 @@ const pedidos = [
     metodoEntrega: 'PUNTO_ENTREGA',
     puntoEntregaNombre: 'Plaza Bolivia',
     puntoEntregaReferencia: 'Frente a la fuente',
+    deliveryZona: null,
+    deliveryDireccion: null,
+    deliveryReferencia: null,
+    direccionEntrega: null,
     items: [],
   },
   {
     idPedido: 2,
+    idUsuario: 502,
     estado: 'PENDIENTE',
     total: '160',
     fechaCreacion: '2026-09-18T12:00:00.000Z',
@@ -36,55 +43,99 @@ const pedidos = [
     metodoEntrega: 'RECOJO_TIENDA',
     puntoEntregaNombre: 'Recojo en tienda',
     puntoEntregaReferencia: null,
+    deliveryZona: null,
+    deliveryDireccion: null,
+    deliveryReferencia: null,
+    direccionEntrega: null,
     items: [],
   },
   {
     idPedido: 3,
+    idUsuario: 503,
     estado: 'PENDIENTE',
     total: '200',
     fechaCreacion: '2026-09-18T12:00:00.000Z',
     nombreContacto: 'Cliente Delivery',
     telefonoContacto: '+59173456789',
     metodoEntrega: 'DELIVERY',
+    puntoEntregaNombre: null,
+    puntoEntregaReferencia: null,
     deliveryZona: 'Sopocachi',
     deliveryDireccion: 'Av. 6 de Agosto 100',
     deliveryReferencia: 'Puerta azul',
+    direccionEntrega: null,
     items: [],
   },
   {
     idPedido: 4,
+    idUsuario: 504,
     estado: 'PENDIENTE',
     total: '80',
     fechaCreacion: '2026-09-18T12:00:00.000Z',
     nombreContacto: 'Cliente Histórico',
     telefonoContacto: '+59174567890',
     metodoEntrega: null,
+    puntoEntregaNombre: null,
+    puntoEntregaReferencia: null,
+    deliveryZona: null,
+    deliveryDireccion: null,
+    deliveryReferencia: null,
     direccionEntrega: 'Dirección histórica',
     items: [],
   },
   {
     idPedido: 5,
+    idUsuario: 505,
     estado: 'PENDIENTE',
     total: '80',
     fechaCreacion: '2026-09-18T12:00:00.000Z',
     nombreContacto: 'Cliente Histórico sin dirección',
     telefonoContacto: '+59175678901',
     metodoEntrega: null,
+    puntoEntregaNombre: null,
+    puntoEntregaReferencia: null,
+    deliveryZona: null,
+    deliveryDireccion: null,
+    deliveryReferencia: null,
     direccionEntrega: null,
     items: [],
   },
 ];
 
 async function prepararPedidosAdmin(page: Page) {
-  await page.route('**/api/**', async (route) => {
-    const path = new URL(route.request().url()).pathname;
-    if (path.endsWith('/auth/me')) return route.fulfill({ json: { usuario: admin } });
-    if (path.endsWith('/admin/pedidos')) {
-      return route.fulfill({ json: { items: pedidos, total: pedidos.length, page: 1, limit: 20, totalPages: 1 } });
+  await interceptarApi(page, async (route, ruta, metodo) => {
+    if (manejarSesion(route, ruta, metodo, admin)) return true;
+
+    if (ruta === '/pedidos' && metodo === 'GET') {
+      await responder(route, { data: pedidos, meta: { page: 1, limit: 20, total: pedidos.length } });
+      return true;
     }
-    return route.fulfill({ status: 404, json: { error: 'No encontrado' } });
+
+    const coincidencia = /^\/pedidos\/(\d+)$/.exec(ruta);
+    if (coincidencia && metodo === 'GET') {
+      const pedido = pedidos.find((item) => item.idPedido === Number(coincidencia[1]));
+      if (!pedido) {
+        await responder(route, { statusCode: 404, message: 'Pedido no encontrado' }, 404);
+        return true;
+      }
+      await responder(route, {
+        ...pedido,
+        fechaActualizacion: pedido.fechaCreacion,
+        notas: null,
+        idUsuarioConfirmo: null,
+        fechaConfirmacion: null,
+        fechaEntrega: null,
+        fechaCancelacion: null,
+        motivoCancelacion: null,
+      });
+      return true;
+    }
+
+    return false;
   });
+
   await page.goto('/admin/pedidos');
+  await expect(page).toHaveURL(/\/admin\/pedidos$/);
   await expect(page.getByText('Cliente Punto')).toBeVisible();
 }
 

@@ -1,6 +1,13 @@
 import { expect, test, type Page } from 'playwright/test';
+import {
+  API_ORIGIN,
+  interceptarApi,
+  manejarSesion,
+  responder,
+  type UsuarioSesionE2E,
+} from './support/api';
 
-const usuario = {
+const usuario: UsuarioSesionE2E = {
   id_usuario: 12,
   nombre: 'Ana',
   apellido: 'Pérez',
@@ -13,14 +20,17 @@ const usuario = {
   telefonoVerificado: false,
 };
 
-async function prepararPerfil(page: Page, user = usuario) {
-  await page.route('**/api/**', async (route) => {
-    const path = new URL(route.request().url()).pathname;
-    if (path.endsWith('/auth/me')) return route.fulfill({ json: { usuario: user } });
-    if (path.endsWith('/pedidos')) return route.fulfill({ json: [] });
-    return route.fulfill({ status: 404, json: { error: 'No encontrado' } });
+async function prepararPerfil(page: Page, user: UsuarioSesionE2E = usuario) {
+  await interceptarApi(page, async (route, ruta, metodo) => {
+    if (manejarSesion(route, ruta, metodo, user)) return true;
+    if (ruta.endsWith('/pedidos/mios') && metodo === 'GET') {
+      await responder(route, { data: [], meta: { page: 1, limit: 20, total: 0 } });
+      return true;
+    }
+    return false;
   });
   await page.goto('/perfil');
+  await expect(page).toHaveURL(/\/perfil$/);
   await expect(page.getByRole('heading', { name: 'MI PERFIL' })).toBeVisible();
 }
 
@@ -41,9 +51,12 @@ test('muestra datos reales, avatar Google y fallback de iniciales sin campos leg
 test('edita, cancela y actualiza Zustand mediante PATCH sin recargar', async ({ page }) => {
   let body: Record<string, unknown> | undefined;
   await prepararPerfil(page);
-  await page.route('**/api/auth/profile', async (route) => {
+  await page.route(`${API_ORIGIN}/auth/profile`, async (route) => {
     body = route.request().postDataJSON();
-    await route.fulfill({ json: { usuario: { ...usuario, nombre: 'Ana María', apellido: 'López', telefono: '+59171234568' } } });
+    await responder(route, {
+      usuario: { ...usuario, nombre: 'Ana María', apellido: 'López', telefono: '+59171234568' },
+      accessToken: 'e2e-access-token',
+    });
   });
 
   await page.getByRole('button', { name: 'Editar información' }).click();
@@ -67,14 +80,12 @@ test('muestra el conflicto de teléfono y evita doble envío durante la carga', 
   let resolver: (() => void) | undefined;
   let requests = 0;
   await prepararPerfil(page);
-  await page.route('**/api/auth/profile', async (route) => {
+  await page.route(`${API_ORIGIN}/auth/profile`, async (route) => {
     requests += 1;
     if (requests === 1) {
       await new Promise((resolve) => { resolver = resolve; });
-      await route.fulfill({ status: 409, json: { error: 'El teléfono ya está registrado' } });
-      return;
     }
-    await route.fulfill({ status: 409, json: { error: 'El teléfono ya está registrado' } });
+    await responder(route, { statusCode: 409, message: 'El teléfono ya está registrado' }, 409);
   });
 
   await page.getByRole('button', { name: 'Editar información' }).click();

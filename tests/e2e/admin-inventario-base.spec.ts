@@ -1,4 +1,5 @@
 import { expect, test, type Page } from 'playwright/test';
+import { interceptarApi, manejarSesion, responder } from './support/api';
 
 const admin = { id_usuario: 1, nombre: 'Admin', apellido: null, email: 'admin@example.test', telefono: null, avatarUrl: null, rol: 'ADMIN', estado: 'Activo', emailVerificado: true, telefonoVerificado: false };
 
@@ -15,23 +16,45 @@ async function preparar(page: Page, fallo = false, paginas = 1, conPresentacione
       ? [{ idPresentacion: 1, nombre: 'Pack x50', cantidadBase: 50, principal: true, disponible: Math.floor(stock / 50) },
         { idPresentacion: 2, nombre: 'Unidad', cantidadBase: 1, principal: false, disponible: stock }]
       : [] });
-  await page.route('**/api/**', async route => {
-    const req = route.request(); const path = new URL(req.url()).pathname;
-    if (path.endsWith('/auth/me')) return route.fulfill({ json: { usuario: admin } });
-    if (path.endsWith('/admin/inventario') && req.method() === 'GET') { lecturas++; return route.fulfill({ json: { items: [fila()], total: paginas === 1 ? 1 : paginas * 20, page: Number(new URL(req.url()).searchParams.get('page') ?? 1), limit: 20, totalPages: paginas } }); }
-    if (path.endsWith('/inventario/alertas')) return route.fulfill({ json: [] });
-    if (path.endsWith('/historial')) return route.fulfill({ json: [{ idMovimiento: 1, tipo: 'Salida', cantidad: 120, stockAnterior: 2500, stockNuevo: 2380, motivo: 'Retiro físico', usuario: 'Admin', fecha: '2026-10-04T15:00:00Z' }] });
-    if (['PATCH', 'PUT'].includes(req.method()) && path.includes('/inventario/2')) {
-      const body = req.postDataJSON() as Record<string, unknown>;
-      escrituras.push({ method: req.method(), body });
-      if (fallo) return route.fulfill({ status: 400, json: { error: 'Stock insuficiente' } });
-      if (req.method() === 'PATCH') stock += Number(body.cantidad);
-      else { stock = Number(body.stockActual); maximo = body.stockMaximo == null ? null : Number(body.stockMaximo); }
-      return route.fulfill({ json: { stockActual: stock, stockMinimo: 100, stockMaximo: maximo } });
+
+  await interceptarApi(page, async (route, ruta, metodo) => {
+    if (manejarSesion(route, ruta, metodo, admin)) return true;
+
+    if (ruta.endsWith('/admin/inventario') && metodo === 'GET') {
+      lecturas += 1;
+      const url = new URL(route.request().url());
+      await responder(route, { items: [fila()], total: paginas === 1 ? 1 : paginas * 20, page: Number(url.searchParams.get('page') ?? 1), limit: 20, totalPages: paginas });
+      return true;
     }
-    return route.fulfill({ status: 404, json: { error: 'No encontrado' } });
+
+    if (ruta.endsWith('/admin/inventario/alertas') && metodo === 'GET') {
+      await responder(route, []);
+      return true;
+    }
+
+    if (ruta.endsWith('/historial') && metodo === 'GET') {
+      await responder(route, [{ idMovimiento: 1, tipo: 'Salida', cantidad: 120, stockAnterior: 2500, stockNuevo: 2380, motivo: 'Retiro físico', usuario: 'Admin', fecha: '2026-10-04T15:00:00Z' }]);
+      return true;
+    }
+
+    if (['PATCH', 'PUT'].includes(metodo) && ruta.includes('/admin/inventario/2')) {
+      const body = route.request().postDataJSON() as Record<string, unknown>;
+      escrituras.push({ method: metodo, body });
+      if (fallo) {
+        await responder(route, { statusCode: 400, error: 'Stock insuficiente' }, 400);
+        return true;
+      }
+      if (metodo === 'PATCH') stock += Number(body.cantidad);
+      else { stock = Number(body.stockActual); maximo = body.stockMaximo == null ? null : Number(body.stockMaximo); }
+      await responder(route, { stockActual: stock, stockMinimo: 100, stockMaximo: maximo });
+      return true;
+    }
+
+    return false;
   });
+
   await page.goto('/admin/inventario');
+  await expect(page).toHaveURL(/\/admin\/inventario$/);
   await expect(page.getByRole('heading', { name: 'Inventario físico' })).toBeVisible();
   await expect(page.getByRole('article')).toBeVisible();
   return { escrituras, lecturas: () => lecturas };

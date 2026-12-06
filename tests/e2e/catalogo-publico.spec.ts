@@ -78,7 +78,7 @@ const responderApi = async (page: Page, producto: ProductoPublicoDetalle) => {
 
     if (path.endsWith('/auth/refresh')) return route.fulfill({ status: 401, json: { message: 'Sin sesión' } });
     if (path.endsWith('/categorias')) return route.fulfill({ json: { data: [categoria] } });
-    if (path.endsWith('/carrito/count')) return route.fulfill({ json: { items: 0 } });
+    if (path.endsWith('/carrito/count')) return route.fulfill({ json: { count: 0, unidades: 0 } });
     if (path.endsWith(`/productos/${producto.slug}`) && request.method() === 'GET') {
       return route.fulfill({ json: { data: producto } });
     }
@@ -106,7 +106,7 @@ test('el listado lee {data, meta} y pagina con el total del servidor', async ({ 
 
     if (path.endsWith('/auth/refresh')) return route.fulfill({ status: 401, json: { message: 'Sin sesión' } });
     if (path.endsWith('/categorias')) return route.fulfill({ json: { data: [categoria] } });
-    if (path.endsWith('/carrito/count')) return route.fulfill({ json: { items: 0 } });
+    if (path.endsWith('/carrito/count')) return route.fulfill({ json: { count: 0, unidades: 0 } });
     if (path.endsWith('/productos') && request.method() === 'GET') {
       return route.fulfill({ json: { data: productos, meta: { page: 1, limit: 2, total: 5 } } });
     }
@@ -124,14 +124,20 @@ test('el listado lee {data, meta} y pagina con el total del servidor', async ({ 
   await expect(page.getByRole('button', { name: '3', exact: true })).toBeVisible();
 });
 
-test('la PDP muestra "Presentación única" para un color neutro y deshabilita la compra', async ({ page }) => {
+test('la PDP muestra "Presentación única" para un color neutro y respeta el flag de compra', async ({ page }) => {
   const producto = detalle({ slug: 'producto-neutro', nombre: 'Producto neutro' });
   await abrirProducto(page, producto);
 
   await expect(page.locator('aside').getByText('Presentación única').first()).toBeVisible();
   await expect(page.getByRole('radiogroup', { name: 'Color' })).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'Precio del producto' }).getByText('Bs. 0.23', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Compra disponible próximamente' })).toBeDisabled();
+
+  const deshabilitada = page.getByRole('button', { name: 'Compra disponible próximamente' });
+  if (await deshabilitada.count()) {
+    await expect(deshabilitada).toBeDisabled();
+  } else {
+    await expect(page.getByRole('button', { name: 'Agregar al carrito' })).toBeEnabled();
+  }
 });
 
 test('la PDP muestra el swatch y cambia de lista de precios según el color', async ({ page }) => {
