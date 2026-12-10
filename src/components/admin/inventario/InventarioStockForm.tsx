@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { isAxiosError } from 'axios';
-import type { ApiErrorBody } from '../../../types/api.types';
 import type { FilaInventario } from '../../../services/admin/inventario.api';
+import { mensajeErrorApi } from '../../../utils/apiError';
 import { useActualizarStock, useAjustarStock } from '../../../hooks/admin/useInventario';
 import Button from '../../ui/Button/Button';
 import {
@@ -19,10 +18,6 @@ import {
 } from './unidades.utils';
 
 export type OperacionInventario = 'agregar' | 'quitar' | 'ajustar';
-
-interface ErrorInventario extends ApiErrorBody {
-  detalles?: Array<{ mensaje?: string }>;
-}
 
 const MSG_ENTRADA = 'Ingresa una cantidad entera válida de unidades físicas.';
 const MSG_OVERFLOW = 'La cantidad convertida supera el máximo permitido (2.147.483.647 unidades).';
@@ -127,6 +122,10 @@ export default function InventarioStockForm({ fila, operacion, onClose }: {
   const guardar = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError(null);
+    if (!fila.tieneRegistro) {
+      setError('Esta variante no tiene registro de inventario. Inicializá el stock desde la ficha de la variante.');
+      return;
+    }
     if (!esEnteroNoNegativo(cantidad)) {
       setError(MSG_ENTRADA);
       return;
@@ -176,8 +175,7 @@ export default function InventarioStockForm({ fila, operacion, onClose }: {
       }
       onClose();
     } catch (err: unknown) {
-      const body = isAxiosError<ErrorInventario>(err) ? err.response?.data : undefined;
-      setError(body?.detalles?.[0]?.mensaje || body?.error || 'No se pudo actualizar el inventario.');
+      setError(mensajeErrorApi(err, 'No se pudo actualizar el inventario.'));
     }
   };
 

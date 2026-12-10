@@ -28,6 +28,7 @@ export default function AdminLayout({ children }: Props) {
   const location = useLocation()
   const user = useAuthStore((state) => state.user)
   const logout = useAuthStore((state) => state.logout)
+  const esAdmin = user?.rol === 'ADMIN'
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
   const isActive = (path: string) => location.pathname.startsWith(path)
@@ -51,7 +52,7 @@ export default function AdminLayout({ children }: Props) {
       <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)}>
         <SidebarLogo
           as={Link}
-          to="/admin/dashboard"
+          to={esAdmin ? '/admin/dashboard' : '/admin/pedidos'}
           img="https://res.cloudinary.com/dslh6rwix/image/upload/q_auto/f_auto/v1780528934/logo_eolnrp.png"
           imgAlt="Trinity Party"
         >
@@ -60,25 +61,29 @@ export default function AdminLayout({ children }: Props) {
 
         <SidebarItems>
           <SidebarItemGroup>
-            <SidebarItem
-              as={Link}
-              to="/admin/dashboard"
-              icon={HiChartPie}
-              active={isActive('/admin/dashboard')}
-              onClick={() => setSidebarOpen(false)}
-            >
-              Dashboard
-            </SidebarItem>
+            {esAdmin && (
+              <>
+                <SidebarItem
+                  as={Link}
+                  to="/admin/dashboard"
+                  icon={HiChartPie}
+                  active={isActive('/admin/dashboard')}
+                  onClick={() => setSidebarOpen(false)}
+                >
+                  Dashboard
+                </SidebarItem>
 
-            <SidebarItem
-              as={Link}
-              to="/admin/productos"
-              icon={HiShoppingBag}
-              active={isActive('/admin/productos')}
-              onClick={() => setSidebarOpen(false)}
-            >
-              Productos
-            </SidebarItem>
+                <SidebarItem
+                  as={Link}
+                  to="/admin/productos"
+                  icon={HiShoppingBag}
+                  active={isActive('/admin/productos')}
+                  onClick={() => setSidebarOpen(false)}
+                >
+                  Productos
+                </SidebarItem>
+              </>
+            )}
 
             <SidebarItem
               as={Link}

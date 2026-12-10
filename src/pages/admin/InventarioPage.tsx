@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
-import { isAxiosError } from 'axios';
 import { useInventario, useAlertasInventario, useHistorialInventario } from '../../hooks/admin/useInventario';
 import type { FilaInventario } from '../../services/admin/inventario.api';
-import type { ApiErrorBody } from '../../types/api.types';
+import { mensajeErrorApi } from '../../utils/apiError';
+import { useAuthStore } from '../../store/auth.store';
 import Button from '../../components/ui/Button/Button';
 import Badge from '../../components/ui/Badge/Badge';
 import Loader from '../../components/ui/Loader/Loader';
@@ -69,6 +69,7 @@ function ModalHistorial({
 }
 
 export default function InventarioPage() {
+  const esAdmin = useAuthStore((state) => state.user?.rol === 'ADMIN');
   const [page, setPage] = useState(1);
   const { data, isLoading, error } = useInventario(page);
   const { data: alertas } = useAlertasInventario();
@@ -81,7 +82,6 @@ export default function InventarioPage() {
     const q = busqueda.trim().toLowerCase();
     return !q || [f.producto, f.sku, f.marca, f.atributoPrincipal?.valor].some(v => v?.toLowerCase().includes(q));
   }), [data, busqueda, soloAlertas]);
-  const errorBody = isAxiosError<ApiErrorBody>(error) ? error.response?.data : undefined;
 
   return (
     <div className="min-w-0">
@@ -96,10 +96,10 @@ export default function InventarioPage() {
         </label>
         <label className="flex min-h-11 items-center gap-2 text-sm text-gray-300"><input type="checkbox" checked={soloAlertas} onChange={e => setSoloAlertas(e.target.checked)} />Solo alertas</label>
       </div>
-      {isLoading ? <Loader /> : error ? <p role="alert" className="text-red-400">{errorBody?.error ?? 'No se pudo cargar el inventario.'}</p> : (
+      {isLoading ? <Loader /> : error ? <p role="alert" className="text-red-400">{mensajeErrorApi(error, 'No se pudo cargar el inventario.')}</p> : (
         <div className="space-y-3">
           {!filtradas.length && <p className="py-6 text-sm text-gray-400">No hay variantes que coincidan con el filtro.</p>}
-          {filtradas.map(fila => <InventarioVariantCard key={fila.idVariante} fila={fila} onOperacion={tipo => setOperacion({ fila, tipo })} onHistorial={() => setHistorial({ idVariante: fila.idVariante, sku: fila.sku })} />)}
+          {filtradas.map(fila => <InventarioVariantCard key={fila.idVariante} fila={fila} puedeEditar={esAdmin} onOperacion={tipo => setOperacion({ fila, tipo })} onHistorial={() => setHistorial({ idVariante: fila.idVariante, sku: fila.sku })} />)}
         </div>
       )}
       <nav aria-label="Paginación del inventario" className="mt-5 flex flex-wrap items-center justify-between gap-2 text-sm text-gray-400">
