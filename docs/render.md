@@ -12,12 +12,17 @@ contiene valores de producción.
 | Rama | `main` |
 | Región | Oregon |
 | Root Directory | `.` |
-| Build Command | `npm ci && npm run build` |
+| Build Command | `npm ci --include=dev && npm run build` |
 | Publish Directory | `dist` |
-| Rewrite | `/*` → `/index.html` |
+| Rewrite | Source `/*` → Destination `/index.html`, acción `Rewrite` |
+
+`npm run build` ejecuta `tsc --noEmit && vite build`, por lo que necesita las
+devDependencies (`--include=dev` evita que un `NODE_ENV=production` las omita).
+Si se requiere una versión concreta de Node, definir `NODE_VERSION=22`.
 
 Las variables `VITE_*` deben existir **en el build** del Static Site. No se leen
-en runtime.
+en runtime. Render no aplica el rewrite si existe un recurso en la ruta, así que
+`/*` → `/index.html` no rompe `/assets/*`.
 
 ## Opción B — Web Service con Docker
 
@@ -81,8 +86,13 @@ resto de rutas de React Router.
 2. Verificar que el bundle no contiene `localhost` ni `127.0.0.1`:
 
    ```bash
-   grep -R "localhost\|127.0.0.1" dist || true
+   grep -RInE 'localhost:(3000|5173|8080)|127\.0\.0\.1:(3031|3000|5173)' dist || true
    ```
+
+   Una cadena `http://localhost` suelta puede aparecer dentro de una librería
+   (por ejemplo, react-router la usa como base interna de URL); eso no es
+   configuración de la app. Lo que no debe aparecer es una URL local como API o
+   como agente Marketplace.
 
 3. Confirmar que `VITE_API_URL` apunta al backend y que el backend tiene ese
    origen exacto en `FRONTEND_URL`.

@@ -104,8 +104,12 @@ Antes de publicar una imagen, verificar que el bundle no conserve URLs locales
 accidentales:
 
 ```bash
-grep -R "localhost\|127.0.0.1" dist || true
+grep -RInE 'localhost:(3000|5173|8080)|127\.0\.0\.1:(3031|3000|5173)' dist || true
 ```
+
+Una `http://localhost` suelta puede venir de una librería (react-router la usa
+como base interna); lo relevante es que no queden URLs locales de API o del
+agente Marketplace.
 
 La comprobación debe ejecutarse con las variables de producción, no con el
 `.env` de desarrollo.
