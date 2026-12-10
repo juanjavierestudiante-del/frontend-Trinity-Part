@@ -40,8 +40,15 @@ Debe recibir los build args:
 - `VITE_FEATURE_COMPRA_PUBLICA`
 - `VITE_MARKETPLACE_AGENT_URL` (opcional)
 
-Si Render no permite pasar build args al Dockerfile, usar la Opción A (Static
-Site), donde las variables de build sí están soportadas.
+Render traduce las variables de entorno del servicio a build args de Docker
+durante el build, así que basta con declararlas como variables del servicio; el
+`Dockerfile` ya declara los `ARG` correspondientes. No se deben usar variables
+`VITE_*` para secretos, porque quedan en el bundle.
+
+Recomendación: para este SPA Vite conviene la **Opción A (Static Site)**: es más
+simple, no requiere mantener Nginx ni una imagen, y Render aplica el rewrite de
+SPA desde el panel. La Opción B es válida si se necesita control total del
+servidor o ya se usa Docker en el resto del stack.
 
 ## Variables de build
 
