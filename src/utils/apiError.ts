@@ -7,6 +7,10 @@ export const mensajeErrorApi = (error: unknown, fallback = 'Ocurrió un error. I
       return 'Demasiados intentos. Espera unos minutos y vuelve a intentarlo.';
     }
     const data = error.response?.data as ApiErrorBody | undefined;
+    const detalle = data?.detalles?.[0]?.mensaje;
+    if (typeof detalle === 'string' && detalle.trim()) {
+      return detalle;
+    }
     if (typeof data?.message === 'string' && data.message.trim()) {
       return data.message;
     }
