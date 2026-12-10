@@ -4,6 +4,7 @@
 
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { useAuthStore, type AuthUser } from '../store/auth.store';
+import { esRutaSinRefresh, esSesionInvalida } from './authRefreshPolicy';
 
 type ConfigConReintento = InternalAxiosRequestConfig & { _retry?: boolean };
 
@@ -14,9 +15,6 @@ const publicApi = axios.create({
     'Content-Type': 'application/json',
   },
 });
-
-const esRutaAuth = (url?: string): boolean =>
-  typeof url === 'string' && url.includes('/auth/');
 
 let refreshPromise: Promise<string | null> | null = null;
 
@@ -36,8 +34,10 @@ const refrescarAccessToken = (): Promise<string | null> => {
         useAuthStore.getState().setSession(usuario, accessToken);
         return accessToken;
       })
-      .catch(() => {
-        useAuthStore.getState().clearSession();
+      .catch((error: unknown) => {
+        if (esSesionInvalida(error)) {
+          useAuthStore.getState().clearSession();
+        }
         return null;
       })
       .finally(() => {
@@ -63,7 +63,7 @@ publicApi.interceptors.response.use(
       return Promise.reject(error);
     }
 
-    if (esRutaAuth(config.url)) {
+    if (esRutaSinRefresh(config.url)) {
       return Promise.reject(error);
     }
 

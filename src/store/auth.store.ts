@@ -8,6 +8,7 @@ import {
   refrescarSesion,
   registrarUsuario,
 } from "../services/public/auth.api";
+import { esSesionInvalida } from "../services/authRefreshPolicy";
 
 export interface AuthUser {
   id_usuario: number;
@@ -75,8 +76,13 @@ export const useAuthStore = create<AuthState>((set) => ({
       try {
         const { usuario, accessToken } = await refrescarSesion();
         set({ user: usuario, accessToken, isAuthenticated: true, isLoading: false });
-      } catch {
-        set({ user: null, accessToken: null, isAuthenticated: false, isLoading: false });
+      } catch (error) {
+        if (esSesionInvalida(error)) {
+          set({ user: null, accessToken: null, isAuthenticated: false, isLoading: false });
+        } else {
+          // A 429, a network failure or a 5xx does not invalidate a session.
+          set({ isLoading: false });
+        }
       }
     })();
     return initializePromise;

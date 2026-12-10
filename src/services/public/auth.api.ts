@@ -61,4 +61,4 @@ export const loginGoogle = async (credential: string): Promise<AuthResponse> =>
 export const completarPerfil = async (
   telefono: string,
 ): Promise<AuthResponse> =>
-  (await publicApi.patch("/auth/complete-profile", { telefono })).data;
+  (await publicApi.patch("/auth/profile", { telefono })).data;

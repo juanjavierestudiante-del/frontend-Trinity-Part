@@ -144,7 +144,7 @@ export default function Perfil() {
       if (error?.response?.status === 409) {
         setErrors((current) => ({ ...current, telefono: 'Este número de teléfono ya está registrado.' }));
       } else {
-        setSubmitError(error?.response?.data?.error || 'No se pudieron guardar los cambios. Intentá nuevamente.');
+        setSubmitError(mensajeErrorApi(error, 'No se pudieron guardar los cambios. Intentá nuevamente.'));
       }
     } finally {
       setIsSubmitting(false);
