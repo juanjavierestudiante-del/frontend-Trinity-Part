@@ -30,12 +30,14 @@ No se debe importar `axios` directamente en componentes o servicios nuevos. Usa 
 | `GET` | `/auth/me` | Obtener el usuario actual. |
 | `POST` | `/auth/logout` | Cerrar sesión y limpiar la cookie. |
 | `PATCH` | `/auth/profile` | Actualizar nombre, apellido y teléfono. |
-| `POST` | `/auth/google` | Login con credencial de Google. |
-| `PATCH` | `/auth/complete-profile` | Completar teléfono. |
+
+`CompletarCuenta` reutiliza `PATCH /auth/profile` con `{ telefono }`; no existe
+`PATCH /auth/complete-profile`. Google OAuth no está implementado: el backend
+no expone `/auth/google` y `GoogleButton` no está montado en ninguna página.
 
 ### Contrato de sesión
 
-`login`, `register`, `refresh`, `profile`, `google` y `complete-profile` se esperan con esta forma:
+`login`, `register`, `refresh` y `profile` se esperan con esta forma:
 
 ```json
 {
@@ -55,7 +57,8 @@ No se debe importar `axios` directamente en componentes o servicios nuevos. Usa 
 }
 ```
 
-`GET /auth/me` devuelve `data` sin normalizar; el tipo esperado por el servicio es `UsuarioPublico`.
+`GET /auth/me` devuelve el objeto `UsuarioPublico` de forma plana (sin sobre `data`).
+El backend todavía no expone `avatarUrl` en ese contrato.
 
 ### Renovación de sesión
 
@@ -430,6 +433,12 @@ Si se elimina la imagen principal, el backend promueve la siguiente imagen dispo
 | `PUT` | `/admin/inventario/:idVariante` | Fijar valores absolutos. |
 | `PATCH` | `/admin/inventario/:idVariante/ajustar` | Sumar o restar un delta. |
 
+Lectura: `ADMIN` y `EMPLEADO`. Escritura (`PUT`/`PATCH`): solo `ADMIN`.
+La UI oculta las acciones de escritura a `EMPLEADO` y a variantes con
+`tieneRegistro: false`, porque el backend no crea la fila de inventario
+automáticamente. `POST /inventario/movimientos` conserva el permiso legacy
+para `ADMIN`/`EMPLEADO` en movimientos operativos; esa decisión sigue pendiente.
+
 Cuerpo de ajuste absoluto:
 
 ```ts
@@ -520,7 +529,7 @@ Cuerpo de configuración:
 
 ## Agente Marketplace
 
-`marketplaceAgent.api.ts` no usa Axios ni el backend NestJS. Usa `fetch` contra `VITE_MARKETPLACE_AGENT_URL`.
+`marketplaceAgent.api.ts` no usa Axios ni el backend NestJS. Usa `fetch` contra `VITE_MARKETPLACE_AGENT_URL`. En desarrollo, si la variable falta, cae a `http://127.0.0.1:3031`; en producción no hay fallback y se muestra un error de configuración.
 
 | Método | Ruta | Uso |
 |---|---|---|

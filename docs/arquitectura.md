@@ -277,7 +277,7 @@ El detalle de producto organiza la edición en pestañas: información, imágene
 
 `MarketplaceProductoTab` consume un agente HTTP externo, no el backend NestJS.
 
-- URL base: `VITE_MARKETPLACE_AGENT_URL` o `http://127.0.0.1:3031`.
+- URL base: `VITE_MARKETPLACE_AGENT_URL`. En desarrollo, si falta, se usa `http://127.0.0.1:3031`; en producción no hay fallback y la pestaña muestra un error de configuración.
 - Endpoints: `/health`, `/marketplace/status`, `/marketplace/categories`, `/marketplace/preview` y `/marketplace/prepare`.
 - El estado de preparación se consulta periódicamente mientras está en `preparing`.
 - La integración usa `fetch` propio y `AbortController`, no `publicApi` ni `adminApi`.

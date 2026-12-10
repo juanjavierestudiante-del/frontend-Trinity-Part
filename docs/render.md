@@ -1,0 +1,93 @@
+# Despliegue en Render — Frontend React/Vite
+
+Guía de preparación. No crea servicios, no modifica el panel de Render y no
+contiene valores de producción.
+
+## Opción A — Static Site
+
+| Campo | Valor |
+| --- | --- |
+| Tipo | Static Site |
+| Repositorio | `frontend` |
+| Rama | `main` |
+| Región | Oregon |
+| Root Directory | `.` |
+| Build Command | `npm ci && npm run build` |
+| Publish Directory | `dist` |
+| Rewrite | `/*` → `/index.html` |
+
+Las variables `VITE_*` deben existir **en el build** del Static Site. No se leen
+en runtime.
+
+## Opción B — Web Service con Docker
+
+| Campo | Valor |
+| --- | --- |
+| Tipo | Web Service (Docker) |
+| Repositorio | `frontend` |
+| Rama | `main` |
+| Región | Oregon |
+| Root Directory | `.` |
+| Dockerfile | `./Dockerfile` |
+| Health Check Path | `/` (o el path que Render permita para estáticos) |
+
+El `Dockerfile` compila con Node 22, sirve con Nginx y aplica fallback de SPA.
+Debe recibir los build args:
+
+- `VITE_API_URL`
+- `VITE_FEATURE_CATALOGO`
+- `VITE_FEATURE_CARRITO`
+- `VITE_FEATURE_COMPRA_PUBLICA`
+- `VITE_MARKETPLACE_AGENT_URL` (opcional)
+
+Si Render no permite pasar build args al Dockerfile, usar la Opción A (Static
+Site), donde las variables de build sí están soportadas.
+
+## Variables de build
+
+| Variable | Obligatoria | Valor |
+| --- | --- | --- |
+| `VITE_API_URL` | Sí | Origen exacto del backend, sin `/api` |
+| `VITE_FEATURE_CATALOGO` | No | `true` o `false` |
+| `VITE_FEATURE_CARRITO` | No | `true` o `false` |
+| `VITE_FEATURE_COMPRA_PUBLICA` | No | `true` o `false` |
+| `VITE_MARKETPLACE_AGENT_URL` | No | URL pública del agente; sin fallback a localhost en producción |
+
+No incluir secretos: todo `VITE_*` termina en el bundle público.
+
+## Nginx y rutas
+
+`nginx.conf` ya incluye:
+
+```nginx
+location / {
+    try_files $uri $uri/ /index.html;
+}
+```
+
+Esto permite recargar `/catalogo`, `/productos/:slug`, `/admin/dashboard` y el
+resto de rutas de React Router.
+
+## Comprobaciones previas
+
+1. Construir con las variables de producción, no con el `.env` local.
+2. Verificar que el bundle no contiene `localhost` ni `127.0.0.1`:
+
+   ```bash
+   grep -R "localhost\|127.0.0.1" dist || true
+   ```
+
+3. Confirmar que `VITE_API_URL` apunta al backend y que el backend tiene ese
+   origen exacto en `FRONTEND_URL`.
+4. Confirmar los flags comerciales antes de publicar.
+5. Probar login, refresh, perfil, catálogo, carrito, checkout e inventario.
+
+## CORS y cookies
+
+El frontend envía `withCredentials: true` y no lee la cookie de refresh. El
+backend debe permitir el origen exacto con credenciales y emitir la cookie con
+`HttpOnly`, `Secure` y `SameSite` coherentes con los dominios definitivos.
+
+Si frontend y backend están en subdominios distintos de `onrender.com`, el
+escenario probable es `SameSite=None; Secure`, con prueba real en Safari/iOS.
+No se debe fijar un valor sin confirmar los dominios.

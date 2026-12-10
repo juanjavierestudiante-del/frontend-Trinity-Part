@@ -13,7 +13,7 @@ Vite expone al cliente solo las variables que empiezan por `VITE_`. Su valor se 
 | `VITE_FEATURE_CARRITO` | No | `'true'` o cualquier otro valor | Carrito, checkout y confirmación. |
 | `VITE_FEATURE_COMPRA_PUBLICA` | No | `'true'` o cualquier otro valor | CTA de compra del detalle de producto. |
 | `VITE_GOOGLE_CLIENT_ID` | No | Client ID de Google | Leída por `GoogleButton`; el botón no está montado actualmente. |
-| `VITE_MARKETPLACE_AGENT_URL` | No | URL HTTP del agente | Pestaña Marketplace del detalle de producto. Por defecto `http://127.0.0.1:3031`. |
+| `VITE_MARKETPLACE_AGENT_URL` | No | URL HTTP del agente | Pestaña Marketplace del detalle de producto. En desarrollo, si falta, usa `http://127.0.0.1:3031`; en producción no hay fallback. |
 
 ### `VITE_API_URL`
 
@@ -54,14 +54,16 @@ Efectos:
 `src/services/admin/marketplaceAgent.api.ts` usa:
 
 ```ts
+const configuredAgentUrl =
+  (import.meta.env.VITE_MARKETPLACE_AGENT_URL ?? '').trim().replace(/\/$/, '');
 const agentUrl =
-  (import.meta.env.VITE_MARKETPLACE_AGENT_URL ?? 'http://127.0.0.1:3031')
-    .replace(/\/$/, '');
+  configuredAgentUrl || (import.meta.env.DEV ? 'http://127.0.0.1:3031' : '');
 ```
 
-Es una integración independiente del backend NestJS. La variable no aparece en `.env.example`; agregarla allí es una tarea pendiente de documentación.
-
-<!-- TODO: agregar VITE_MARKETPLACE_AGENT_URL a .env.example y documentar su valor por entorno. -->
+Es una integración independiente del backend NestJS. En desarrollo, si falta la
+variable, se usa el agente local. En un build de producción **no hay fallback a
+localhost**: si falta, la pestaña Marketplace muestra un error de configuración.
+La variable ya está documentada en `.env.example`.
 
 ## Archivo `.env` local
 
@@ -73,6 +75,7 @@ VITE_GOOGLE_CLIENT_ID=your-google-oauth-web-client-id.apps.googleusercontent.com
 VITE_FEATURE_CARRITO=false
 VITE_FEATURE_CATALOGO=true
 VITE_FEATURE_COMPRA_PUBLICA=false
+VITE_MARKETPLACE_AGENT_URL=http://127.0.0.1:3031
 ```
 
 Para desarrollo, copia el archivo y ajusta los valores:
@@ -189,16 +192,24 @@ El `Dockerfile` tiene dos etapas:
 1. `node:22-alpine` instala dependencias con `npm ci` y ejecuta `npm run build`.
 2. `nginx:alpine` sirve `dist` en el puerto 80.
 
-Solo se declara un build arg:
+El Dockerfile declara los build args que el código consume:
 
 ```dockerfile
 ARG VITE_API_URL
+ARG VITE_FEATURE_CATALOGO
+ARG VITE_FEATURE_CARRITO
+ARG VITE_FEATURE_COMPRA_PUBLICA
+ARG VITE_MARKETPLACE_AGENT_URL
 ENV VITE_API_URL=$VITE_API_URL
+ENV VITE_FEATURE_CATALOGO=$VITE_FEATURE_CATALOGO
+ENV VITE_FEATURE_CARRITO=$VITE_FEATURE_CARRITO
+ENV VITE_FEATURE_COMPRA_PUBLICA=$VITE_FEATURE_COMPRA_PUBLICA
+ENV VITE_MARKETPLACE_AGENT_URL=$VITE_MARKETPLACE_AGENT_URL
 ```
 
-Consecuencia: al construir con Docker, `VITE_FEATURE_CATALOGO`, `VITE_FEATURE_CARRITO`, `VITE_FEATURE_COMPRA_PUBLICA`, `VITE_GOOGLE_CLIENT_ID` y `VITE_MARKETPLACE_AGENT_URL` no se pasan al build y quedan como `undefined`. Los flags se evalúan como `false`.
-
-Para un despliegue con flags activos hay que ampliar el Dockerfile o construir fuera de Docker con las variables presentes en el entorno. Ver [Despliegue](despliegue.md).
+`VITE_GOOGLE_CLIENT_ID` no se incluye porque Google OAuth no está montado. Si se
+habilita, deberá añadirse como build arg. Los flags se comparan contra `'true'`;
+si faltan en el build, quedan desactivados. Ver [Despliegue](despliegue.md).
 
 ## CORS y cookies
 
@@ -210,6 +221,11 @@ El frontend usa `withCredentials: true` en `publicApi` y `adminApi`. El backend 
 - emitir la cookie `refresh_token` con las propiedades adecuadas para el entorno.
 
 En desarrollo, el origen es `http://localhost:5173`. En producción, el origen real del sitio.
+
+## Guía de Render
+
+Ver [Render](render.md) para la configuración de servicio, variables de build y
+comprobaciones de CORS/cookies.
 
 ## Seguridad operativa
 

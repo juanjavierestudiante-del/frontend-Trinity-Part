@@ -41,7 +41,15 @@ COPY package*.json ./
 RUN npm ci
 COPY . .
 ARG VITE_API_URL
+ARG VITE_FEATURE_CATALOGO
+ARG VITE_FEATURE_CARRITO
+ARG VITE_FEATURE_COMPRA_PUBLICA
+ARG VITE_MARKETPLACE_AGENT_URL
 ENV VITE_API_URL=$VITE_API_URL
+ENV VITE_FEATURE_CATALOGO=$VITE_FEATURE_CATALOGO
+ENV VITE_FEATURE_CARRITO=$VITE_FEATURE_CARRITO
+ENV VITE_FEATURE_COMPRA_PUBLICA=$VITE_FEATURE_COMPRA_PUBLICA
+ENV VITE_MARKETPLACE_AGENT_URL=$VITE_MARKETPLACE_AGENT_URL
 RUN npm run build
 
 FROM nginx:alpine
@@ -54,35 +62,53 @@ CMD ["nginx", "-g", "daemon off;"]
 Construcción:
 
 ```bash
-docker build --build-arg VITE_API_URL=https://api.ejemplo.com -t trinity-frontend .
+docker build \
+  --build-arg VITE_API_URL=https://api.example.invalid \
+  --build-arg VITE_FEATURE_CATALOGO=true \
+  --build-arg VITE_FEATURE_CARRITO=true \
+  --build-arg VITE_FEATURE_COMPRA_PUBLICA=true \
+  --build-arg VITE_MARKETPLACE_AGENT_URL=https://marketplace-agent.example.invalid \
+  -t trinity-frontend .
 ```
 
-Ejecución:
+Ejecución local de la imagen:
 
 ```bash
 docker run --rm -p 8080:80 trinity-frontend
 ```
 
-La aplicación queda disponible en `http://localhost:8080`.
+La aplicación queda disponible en `http://localhost:8080` solo para la prueba
+local de la imagen.
 
-### Limitación importante
+### Variables de build
 
-El Dockerfile solo declara `VITE_API_URL`. No recibe:
+Todas las `VITE_*` se incorporan al bundle en tiempo de compilación. El
+Dockerfile declara los `ARG`/`ENV` que el código consume realmente:
 
+- `VITE_API_URL` (obligatoria);
 - `VITE_FEATURE_CATALOGO`;
 - `VITE_FEATURE_CARRITO`;
 - `VITE_FEATURE_COMPRA_PUBLICA`;
-- `VITE_GOOGLE_CLIENT_ID`;
-- `VITE_MARKETPLACE_AGENT_URL`.
+- `VITE_MARKETPLACE_AGENT_URL` (opcional; si falta en producción, la pestaña
+  Marketplace muestra un error de configuración, no llama a localhost).
 
-Además, `.dockerignore` excluye `.env` y `.env.*`, por lo que los valores locales no entran en la imagen.
+`VITE_GOOGLE_CLIENT_ID` no se pasa porque Google OAuth no está implementado y
+`GoogleButton` no está montado. Si se habilita en el futuro, habrá que añadirlo
+como `ARG`/`ENV`.
 
-Con el Dockerfile actual, los flags quedan como `undefined` y se evalúan como `false`. Para desplegar con catálogo, carrito o compra pública activos hay que:
+`.dockerignore` excluye `.env` y `.env.*`, por lo que los valores locales no
+entran en la imagen. No se debe asumir que el build Docker reproduce el `.env`
+local.
 
-1. ampliar el Dockerfile con los `ARG`/`ENV` necesarios, o
-2. construir la imagen en un entorno que reciba las variables por otra vía, verificando que el bundle final las contenga.
+Antes de publicar una imagen, verificar que el bundle no conserve URLs locales
+accidentales:
 
-No se debe asumir que el build Docker reproduce la configuración de `.env`.
+```bash
+grep -R "localhost\|127.0.0.1" dist || true
+```
+
+La comprobación debe ejecutarse con las variables de producción, no con el
+`.env` de desarrollo.
 
 ## Nginx
 
@@ -117,11 +143,18 @@ El frontend usa `withCredentials: true`. El backend debe:
 
 Si el frontend y la API están en dominios distintos, revisa las reglas de cookies de terceros del navegador y la configuración `SameSite`.
 
+## Guía de Render
+
+Ver [Render](render.md) para la configuración de Static Site o Web Service
+Docker, variables de build, Nginx y comprobaciones previas.
+
 ## Checklist previo a producción
 
 - [ ] `npm run lint` sin errores ni warnings.
 - [ ] `npm run build` correcto.
 - [ ] `VITE_API_URL` apunta al backend de producción.
+- [ ] El build recibió todos los `VITE_FEATURE_*` necesarios.
+- [ ] El bundle no contiene `localhost:3000`, `localhost:5173` ni `127.0.0.1`.
 - [ ] Los flags reflejan el estado real de la tienda.
 - [ ] El backend permite el origen de producción con credenciales.
 - [ ] La cookie de refresh funciona en HTTPS.
