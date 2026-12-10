@@ -1,6 +1,7 @@
 import type { Producto } from '../../types/catalogo.types'
 
-const agentUrl = (import.meta.env.VITE_MARKETPLACE_AGENT_URL ?? 'http://127.0.0.1:3031').replace(/\/$/, '')
+const configuredAgentUrl = (import.meta.env.VITE_MARKETPLACE_AGENT_URL ?? '').trim().replace(/\/$/, '')
+const agentUrl = configuredAgentUrl || (import.meta.env.DEV ? 'http://127.0.0.1:3031' : '')
 
 export interface MarketplacePreview {
   productId: number
@@ -33,6 +34,9 @@ interface MarketplaceAgentErrorBody {
 export class MarketplaceAgentError extends Error {}
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  if (!agentUrl) {
+    throw new MarketplaceAgentError('El agente Marketplace no está configurado (VITE_MARKETPLACE_AGENT_URL).')
+  }
   const response = await fetch(`${agentUrl}${path}`, {
     ...init,
     headers: {

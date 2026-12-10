@@ -99,7 +99,7 @@ src/
 | `VITE_FEATURE_CARRITO` | No | `'true'` habilita `/carrito`, `/checkout` y `/checkout/confirmacion`. |
 | `VITE_FEATURE_COMPRA_PUBLICA` | No | `'true'` habilita el CTA de compra del detalle de producto. |
 | `VITE_GOOGLE_CLIENT_ID` | No | Referenciada por `GoogleButton`; el botón no está montado actualmente. |
-| `VITE_MARKETPLACE_AGENT_URL` | No | URL del agente Marketplace; por defecto `http://127.0.0.1:3031`. |
+| `VITE_MARKETPLACE_AGENT_URL` | No | URL del agente Marketplace. En desarrollo usa `http://127.0.0.1:3031` si falta; en producción debe configurarse explícitamente. |
 
 Los flags se comparan contra el literal `'true'`. Cualquier otro valor, o la ausencia de la variable, equivale a `false`.
 
