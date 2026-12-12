@@ -14,7 +14,11 @@ contiene valores de producción.
 | Root Directory | `.` |
 | Build Command | `npm ci --include=dev && npm run build` |
 | Publish Directory | `dist` |
-| Rewrite | Source `/*` → Destination `/index.html`, acción `Rewrite` |
+| Rewrite 1 | Source `/api/*` → Destination `https://<backend>.onrender.com/*`, acción `Rewrite` |
+| Rewrite 2 | Source `/*` → Destination `/index.html`, acción `Rewrite` |
+
+Las reglas se aplican de arriba hacia abajo. La regla `/api/*` debe ir antes del
+fallback de SPA; si se invierte, las llamadas a la API reciben `index.html`.
 
 `npm run build` ejecuta `tsc --noEmit && vite build`, por lo que necesita las
 devDependencies (`--include=dev` evita que un `NODE_ENV=production` las omita).
@@ -55,11 +59,15 @@ simple, no requiere mantener Nginx ni una imagen, y Render aplica el rewrite de
 SPA desde el panel. La Opción B es válida si se necesita control total del
 servidor o ya se usa Docker en el resto del stack.
 
+La Opción B no usa las reglas de Rewrite del Static Site. En ese caso
+`VITE_API_URL` debe ser el origen público del backend y el backend debe aceptar
+CORS con credenciales desde el origen del frontend.
+
 ## Variables de build
 
 | Variable | Obligatoria | Valor |
 | --- | --- | --- |
-| `VITE_API_URL` | Sí | Origen exacto del backend, sin `/api` |
+| `VITE_API_URL` | Sí | `/api` con el Rewrite de Render. En local se usa `http://localhost:3000` sin proxy. |
 | `VITE_FEATURE_CATALOGO` | No | `true` o `false` |
 | `VITE_FEATURE_CARRITO` | No | `true` o `false` |
 | `VITE_FEATURE_COMPRA_PUBLICA` | No | `true` o `false` |
@@ -94,17 +102,26 @@ resto de rutas de React Router.
    configuración de la app. Lo que no debe aparecer es una URL local como API o
    como agente Marketplace.
 
-3. Confirmar que `VITE_API_URL` apunta al backend y que el backend tiene ese
-   origen exacto en `FRONTEND_URL`.
+3. Confirmar que `VITE_API_URL=/api` y que existe la regla `/api/*` antes del
+   fallback de SPA.
 4. Confirmar los flags comerciales antes de publicar.
-5. Probar login, refresh, perfil, catálogo, carrito, checkout e inventario.
+5. Comprobar que `GET /api/health` devuelve JSON, no `index.html`.
+6. Probar login, refresh, perfil, catálogo, carrito, checkout e inventario.
 
 ## CORS y cookies
 
-El frontend envía `withCredentials: true` y no lee la cookie de refresh. El
-backend debe permitir el origen exacto con credenciales y emitir la cookie con
-`HttpOnly`, `Secure` y `SameSite` coherentes con los dominios definitivos.
+El frontend envía `withCredentials: true` y no lee la cookie de refresh. Con el
+Rewrite `/api/*`, las peticiones son same-origin para el navegador y la cookie
+de refresh es first-party.
 
-Si frontend y backend están en subdominios distintos de `onrender.com`, el
-escenario probable es `SameSite=None; Secure`, con prueba real en Safari/iOS.
-No se debe fijar un valor sin confirmar los dominios.
+Configuración esperada:
+
+- Frontend: `VITE_API_URL=/api`.
+- Backend: `FRONTEND_URL=https://<frontend>.onrender.com`, `COOKIE_SECURE=true`,
+  `COOKIE_SAMESITE=lax`, `COOKIE_PATH=/api/auth`.
+- La cookie debe quedar bajo el dominio del frontend, con `Path=/api/auth`,
+  `HttpOnly`, `Secure` y `SameSite=Lax`.
+- No configurar `Domain=.onrender.com`.
+
+`COOKIE_PATH=/auth` es solo para llamadas directas a la API; con el Rewrite no
+coincide con `/api/auth/*` y el refresh fallaría.

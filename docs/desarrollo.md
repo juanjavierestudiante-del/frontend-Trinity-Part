@@ -16,7 +16,7 @@ npm install
 cp .env.example .env
 ```
 
-Ajusta `VITE_API_URL` antes de arrancar. No incluyas `/api` al final de la URL.
+Ajusta `VITE_API_URL` antes de arrancar. En local se usa la URL completa del backend, por ejemplo `http://localhost:3000`, sin `/api` al final. En producción con el Rewrite del Static Site se usa `/api`.
 
 ## Comandos
 

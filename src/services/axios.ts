@@ -8,8 +8,16 @@ import { esRutaSinRefresh, esSesionInvalida } from './authRefreshPolicy';
 
 type ConfigConReintento = InternalAxiosRequestConfig & { _retry?: boolean };
 
+const configuredApiUrl = (import.meta.env.VITE_API_URL ?? '').trim();
+if (!configuredApiUrl) {
+  throw new Error(
+    'VITE_API_URL no está definida. Usa http://localhost:3000 en local o /api en Render.',
+  );
+}
+const apiBaseUrl = configuredApiUrl.replace(/\/$/, '');
+
 const publicApi = axios.create({
-  baseURL: import.meta.env.VITE_API_URL,
+  baseURL: apiBaseUrl,
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
@@ -21,11 +29,7 @@ let refreshPromise: Promise<string | null> | null = null;
 const refrescarAccessToken = (): Promise<string | null> => {
   if (!refreshPromise) {
     refreshPromise = axios
-      .post(
-        `${String(import.meta.env.VITE_API_URL).replace(/\/$/, '')}/auth/refresh`,
-        undefined,
-        { withCredentials: true },
-      )
+      .post(`${apiBaseUrl}/auth/refresh`, undefined, { withCredentials: true })
       .then(({ data }) => {
         const { usuario, accessToken } = data as {
           usuario: AuthUser;

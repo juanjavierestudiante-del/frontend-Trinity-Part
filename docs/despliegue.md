@@ -30,6 +30,10 @@ VITE_FEATURE_COMPRA_PUBLICA=true
 
 Después del build, cambiar el archivo `.env` no modifica el bundle. Hay que reconstruir.
 
+En Render Static Site con el Rewrite `/api/*`, el valor de producción es
+`VITE_API_URL=/api`. Si se despliega con Docker/Nginx sin ese Rewrite, se debe
+usar el origen público completo del backend y mantener CORS con credenciales.
+
 ## Docker
 
 El `Dockerfile` usa dos etapas:
@@ -156,7 +160,7 @@ Docker, variables de build, Nginx y comprobaciones previas.
 
 - [ ] `npm run lint` sin errores ni warnings.
 - [ ] `npm run build` correcto.
-- [ ] `VITE_API_URL` apunta al backend de producción.
+- [ ] `VITE_API_URL=/api` con el Rewrite de Render, o el origen completo del backend si se llama directamente.
 - [ ] El build recibió todos los `VITE_FEATURE_*` necesarios.
 - [ ] El bundle no contiene `localhost:3000`, `localhost:5173` ni `127.0.0.1`.
 - [ ] Los flags reflejan el estado real de la tienda.

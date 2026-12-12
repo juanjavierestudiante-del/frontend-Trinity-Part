@@ -23,7 +23,7 @@ Revisión de esta documentación: **2026-11-18**, contrastada con el código loc
 - Backend NestJS accesible desde el navegador.
 - Navegadores de Playwright instalados solo si se ejecutan las pruebas E2E.
 
-No hay proxy de Vite. El frontend llama directamente a la URL configurada en `VITE_API_URL`, por lo que el backend debe permitir CORS desde el origen de desarrollo (`http://localhost:5173`) y aceptar credenciales.
+En desarrollo no hay proxy de Vite: el frontend llama directamente a `http://localhost:3000` y el backend debe permitir CORS desde `http://localhost:5173` con credenciales. En producción sobre Render Static Site se usa `VITE_API_URL=/api` y un Rewrite `/api/*` hacia el backend, de modo que las peticiones quedan en el mismo origen.
 
 ## Inicio rápido
 
@@ -42,7 +42,7 @@ VITE_FEATURE_CARRITO=false
 VITE_FEATURE_COMPRA_PUBLICA=false
 ```
 
-`VITE_API_URL` debe ser la base del backend **sin** el prefijo `/api`. Por ejemplo, si el endpoint real es `http://localhost:3000/productos`, el valor correcto es `http://localhost:3000`.
+En local, `VITE_API_URL` es la base del backend sin el prefijo `/api` (`http://localhost:3000`). En producción con el Rewrite del Static Site, el valor correcto es `/api`; las rutas quedan como `/api/auth/login`, `/api/productos`, etc.
 
 La aplicación queda disponible en `http://localhost:5173`. El puerto es fijo (`--strictPort`).
 
@@ -94,7 +94,7 @@ src/
 
 | Variable | Obligatoria | Uso |
 |---|---|---|
-| `VITE_API_URL` | Sí | Base del backend, sin `/api`. |
+| `VITE_API_URL` | Sí | Local: `http://localhost:3000`. Producción con Rewrite: `/api`. |
 | `VITE_FEATURE_CATALOGO` | No | `'true'` habilita catálogo, categorías y destacados de la Home. |
 | `VITE_FEATURE_CARRITO` | No | `'true'` habilita `/carrito`, `/checkout` y `/checkout/confirmacion`. |
 | `VITE_FEATURE_COMPRA_PUBLICA` | No | `'true'` habilita el CTA de compra del detalle de producto. |

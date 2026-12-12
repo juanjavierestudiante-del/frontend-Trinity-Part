@@ -49,7 +49,7 @@ src/
 
 | Variable | Uso | Descripción |
 |----------|-----|-------------|
-| `VITE_API_URL` | `services/axios.ts`, `services/axios.admin.ts` | URL base del backend API NestJS, **sin** prefijo `/api` (ej. `http://localhost:3000`) |
+| `VITE_API_URL` | `services/axios.ts`, `services/axios.admin.ts` | URL base del backend API NestJS. En local, `http://localhost:3000` (sin `/api`); en producción Render Static Site, `/api` con el Rewrite `/api/*`. |
 | `VITE_FEATURE_CARRITO` | `config/features.ts` | `'true'` habilita `/carrito` y `/checkout`; en cualquier otro valor se muestran `EmptyFeature`. |
 | `VITE_FEATURE_CATALOGO` | `config/features.ts` | `'true'` habilita `/catalogo`, `/categoria/:slug` y la sección de destacados de la Home. |
 | `VITE_FEATURE_COMPRA_PUBLICA` | `config/features.ts` | `'true'` habilita el CTA de compra del PDP; en `false` el botón muestra "Compra disponible próximamente" y queda deshabilitado (los selectores y el precio siguen visibles). |

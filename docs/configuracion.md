@@ -8,7 +8,7 @@ Vite expone al cliente solo las variables que empiezan por `VITE_`. Su valor se 
 
 | Variable | Obligatoria | Valor esperado | Uso |
 |---|---|---|---|
-| `VITE_API_URL` | Sí | Base del backend sin `/api` | `baseURL` de `publicApi` y `adminApi`. |
+| `VITE_API_URL` | Sí | Local: `http://localhost:3000`. Producción con Rewrite: `/api`. | `baseURL` de `publicApi` y `adminApi`. |
 | `VITE_FEATURE_CATALOGO` | No | `'true'` o cualquier otro valor | Catálogo, categorías y destacados de la Home. |
 | `VITE_FEATURE_CARRITO` | No | `'true'` o cualquier otro valor | Carrito, checkout y confirmación. |
 | `VITE_FEATURE_COMPRA_PUBLICA` | No | `'true'` o cualquier otro valor | CTA de compra del detalle de producto. |
@@ -17,15 +17,29 @@ Vite expone al cliente solo las variables que empiezan por `VITE_`. Su valor se 
 
 ### `VITE_API_URL`
 
-Debe incluir esquema y host, sin el prefijo `/api`:
+Tiene dos modos:
+
+**Desarrollo local, llamada directa al backend:**
 
 ```dotenv
 VITE_API_URL=http://localhost:3000
 ```
 
-Si la API real está en `https://api.ejemplo.com/productos`, el valor correcto es `https://api.ejemplo.com`.
+No hay proxy de Vite. En local el navegador llama directamente al backend, que
+debe permitir el origen `http://localhost:5173` con credenciales.
 
-No hay proxy de Vite. La URL se usa directamente en el navegador, así que el backend debe permitir el origen del frontend, incluidas las peticiones con credenciales.
+**Producción en Render Static Site con Rewrite `/api/*`:**
+
+```dotenv
+VITE_API_URL=/api
+```
+
+La regla `/api/*` del Static Site debe apuntar al backend y ejecutarse antes del
+fallback `/*` → `/index.html`. En este modo la API es same-origin y la cookie de
+refresh se configura con `COOKIE_PATH=/api/auth`.
+
+Si la API se llama directamente sin Rewrite, `VITE_API_URL` debe ser el origen
+completo del backend, por ejemplo `https://api.ejemplo.com`.
 
 ### Flags de funcionalidad
 
@@ -183,7 +197,7 @@ El contenido escaneado es `index.html` y `src/**/*.{js,ts,jsx,tsx}`.
 - arranca `npm run dev -- --host 127.0.0.1 --port 5175`;
 - reutiliza el servidor existente si no está definida `CI`.
 
-El estado de los mocks E2E no es uniforme. `catalogo-publico.spec.ts` y `home-loading-skeleton.spec.ts` interceptan `http://localhost:3000/**`, el origen real de desarrollo. Los otros diez specs siguen usando `**/api/**`, que no coincide con `VITE_API_URL` sin prefijo `/api`; hasta que se migren pueden no interceptar las peticiones y depender del backend real o fallar.
+El estado de los mocks E2E no es uniforme. `catalogo-publico.spec.ts` y `home-loading-skeleton.spec.ts` interceptan `http://localhost:3000/**`, el origen real de desarrollo. Los otros diez specs siguen usando `**/api/**`, que no coincide con el `VITE_API_URL=http://localhost:3000` del entorno local; hasta que se migren pueden no interceptar las peticiones y depender del backend real o fallar. En producción con Rewrite, las rutas reales sí llevan el prefijo `/api`.
 
 ## Docker
 
@@ -234,5 +248,5 @@ Antes de un despliegue:
 - eliminar credenciales y usuarios de prueba de los `.env` del frontend y del backend;
 - borrar archivos `.env.*.bak`;
 - rotar cualquier contraseña expuesta;
-- confirmar que `VITE_API_URL` apunta al backend correcto;
+- confirmar que `VITE_API_URL` es `/api` con el Rewrite de Render o el origen completo del backend si se llama directamente;
 - confirmar que los flags públicos reflejan el estado real de la tienda.
