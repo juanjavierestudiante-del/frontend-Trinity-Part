@@ -64,7 +64,7 @@ La aplicación queda disponible en `http://localhost:5173`. El puerto es fijo (`
 - **Cuenta:** registro, login único para todos los roles, recuperación de sesión, perfil editable e historial de pedidos propios.
 - **Carrito y checkout:** carrito del servidor con `lineas`/`unidades`, cantidades por salto y stock, checkout con validación de líneas y confirmación por `idPedido`; puntos de entrega, recojo en tienda y delivery según configuración del backend.
 - **Administración:** dashboard, productos, categorías, marcas, atributos, variantes, presentaciones, listas de precios, imágenes, inventario, pedidos y entregas.
-- **Marketplace:** pestaña de preparación de publicaciones que consume un agente externo configurable mediante `VITE_MARKETPLACE_AGENT_URL`.
+- **Marketplace:** pestaña de preparación de publicaciones (producto completo o variante) que consume un agente externo configurable mediante `VITE_MARKETPLACE_AGENT_URL`, con descripción editable y control de variantes ya preparadas.
 - **SEO y accesibilidad:** metadatos base, `robots.txt`, `sitemap.xml`, JSON-LD en catálogo y detalle de producto, enlaces de salto, foco visible y soporte de `prefers-reduced-motion`.
 
 ## Estructura
@@ -121,8 +121,6 @@ Los flags se comparan contra el literal `'true'`. Cualquier otro valor, o la aus
 
 - No hay SSR ni SSG: el SEO dinámico depende de que el crawler ejecute JavaScript.
 - `GoogleButton` existe, pero no está importado en ninguna página; el login con Google no está disponible en la UI actual.
-- `VITE_MARKETPLACE_AGENT_URL` no aparece en `.env.example`.
-- La imagen Docker solo recibe `VITE_API_URL` como build arg; los flags y las demás variables no se incorporan al build con el Dockerfile actual.
 - Hay código mixto JS/TS y algunos servicios admin devuelven la respuesta del backend con envolturas distintas.
 - Antes de desplegar se deben retirar credenciales y variables legacy de los archivos `.env` locales.
 

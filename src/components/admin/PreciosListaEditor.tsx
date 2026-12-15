@@ -1,4 +1,5 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react'
+import Decimal from 'decimal.js'
 import { HiCheck, HiPlus, HiX } from 'react-icons/hi'
 import {
   useActualizarPrecioPresentacion,
@@ -13,7 +14,13 @@ import type {
 } from '../../services/admin/listaPrecio.api'
 import type { PresentacionAdmin } from '../../services/admin/presentacion.api'
 import { mensajeErrorApi } from '../../utils/apiError'
+import { formatearBs } from '../../utils/dinero'
 import { precioPositivoValido } from '../../utils/precio'
+import {
+  calcularPrecioComercial,
+  clasificarPresentacion,
+  obtenerPrecioUnitarioEquivalente,
+} from '../../utils/presentacionVenta'
 import Badge from '../ui/Badge/Badge'
 import Button from '../ui/Button/Button'
 import Input from '../ui/Input/Input'
@@ -24,6 +31,39 @@ interface Props {
   idProducto: number
   lista: ListaPrecioAdmin
   onError: (mensaje: string | null) => void
+}
+
+const etiquetaPrecio = (presentacion: PresentacionAdmin): string =>
+  clasificarPresentacion(presentacion) === 'PACK' ? 'Bs por paquete' : 'Bs por unidad'
+
+const valorComercialInicial = (
+  precioUnitario: string,
+  presentacion: PresentacionAdmin,
+): string =>
+  clasificarPresentacion(presentacion) === 'PACK'
+    ? calcularPrecioComercial(precioUnitario, presentacion).toString()
+    : precioUnitario
+
+const convertirPrecio = (
+  precioComercial: string,
+  presentacion: PresentacionAdmin,
+): { ok: true; precioUnitario: string } | { ok: false; motivo: string } => {
+  if (!precioPositivoValido(precioComercial)) {
+    return {
+      ok: false,
+      motivo: 'El precio debe ser un decimal positivo con hasta 8 enteros y 4 decimales.',
+    }
+  }
+  if (clasificarPresentacion(presentacion) !== 'PACK') {
+    return { ok: true, precioUnitario: precioComercial.trim() }
+  }
+  const conversion = obtenerPrecioUnitarioEquivalente(
+    precioComercial,
+    presentacion.unidadesReferencia,
+  )
+  return conversion.ok
+    ? { ok: true, precioUnitario: conversion.precioUnitario }
+    : { ok: false, motivo: conversion.motivo }
 }
 
 export default function PreciosListaEditor({ idProducto, lista, onError }: Props) {
@@ -62,22 +102,37 @@ export default function PreciosListaEditor({ idProducto, lista, onError }: Props
     filas.map((fila) => [fila.idPresentacion, fila]),
   )
 
+  const seleccionada =
+    listaPresentaciones.find(
+      (presentacion) => String(presentacion.idPresentacion) === idPresentacion,
+    ) ?? null
+  const conversionNueva =
+    seleccionada !== null && precioNuevo.trim() !== ''
+      ? convertirPrecio(precioNuevo, seleccionada)
+      : null
+
   const asignar = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     onError(null)
-    const id = Number(idPresentacion)
-    if (!id) {
+    if (!seleccionada) {
       onError('Selecciona una presentación.')
       return
     }
-    if (!precioPositivoValido(precioNuevo)) {
-      onError('precioUnitario debe ser un decimal positivo con hasta 8 enteros y 4 decimales.')
+    const conversion = convertirPrecio(precioNuevo, seleccionada)
+    if (!conversion.ok) {
+      onError(conversion.motivo)
       return
     }
     crear.mutate(
-      { idPresentacion: id, precioUnitario: precioNuevo.trim() },
       {
-        onSuccess: () => setPrecioNuevo(''),
+        idPresentacion: seleccionada.idPresentacion,
+        precioUnitario: conversion.precioUnitario,
+      },
+      {
+        onSuccess: () => {
+          setPrecioNuevo('')
+          setIdPresentacion('')
+        },
         onError: (err) =>
           onError(mensajeErrorApi(err, 'No se pudo asignar el precio.')),
       },
@@ -92,7 +147,7 @@ export default function PreciosListaEditor({ idProducto, lista, onError }: Props
       >
         <h3 className="text-sm font-semibold text-gray-100">Asignar precio</h3>
         <p className="mt-1 text-xs text-gray-400">
-          El precio se guarda por unidad física para esta lista y presentación.
+          El precio se guarda por unidad física. En los paquetes, captura el precio comercial.
         </p>
         <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_170px_auto] sm:items-end">
           <div>
@@ -120,14 +175,14 @@ export default function PreciosListaEditor({ idProducto, lista, onError }: Props
           </div>
           <div>
             <Label htmlFor={`precio-nuevo-${lista.idListaPrecio}`} dark>
-              Bs por unidad
+              {seleccionada ? etiquetaPrecio(seleccionada) : 'Precio (Bs)'}
             </Label>
             <Input
               id={`precio-nuevo-${lista.idListaPrecio}`}
               dark
               inputMode="decimal"
               value={precioNuevo}
-              placeholder="Ej. 0.2300"
+              placeholder={seleccionada && clasificarPresentacion(seleccionada) === 'PACK' ? 'Ej. 68.00' : 'Ej. 0.6800'}
               onChange={(event: ChangeEvent<HTMLInputElement>) =>
                 setPrecioNuevo(event.target.value)
               }
@@ -137,6 +192,16 @@ export default function PreciosListaEditor({ idProducto, lista, onError }: Props
             Asignar precio
           </Button>
         </div>
+        {seleccionada && clasificarPresentacion(seleccionada) === 'PACK' && (
+          <p className="mt-2 text-xs text-gray-400">
+            {seleccionada.nombre}: {seleccionada.unidadesReferencia} unidades por paquete.
+            {conversionNueva?.ok
+              ? ` Precio unitario equivalente: ${formatearBs(conversionNueva.precioUnitario)}.`
+              : conversionNueva
+                ? ` ${conversionNueva.motivo}`
+                : ''}
+          </p>
+        )}
       </form>
 
       <div className="divide-y divide-gray-700 rounded-lg border border-gray-700 bg-gray-900/30">
@@ -196,21 +261,44 @@ function FilaPrecio({
   precio,
   onError,
 }: FilaPrecioProps) {
-  const [valor, setValor] = useState(precio.precioUnitario)
+  const tipo = clasificarPresentacion(presentacion)
+  const valorInicial = valorComercialInicial(precio.precioUnitario, presentacion)
+  const [valor, setValor] = useState(valorInicial)
+  const [valorOriginal] = useState(valorInicial)
   const actualizar = useActualizarPrecioPresentacion(idProducto, lista.idListaPrecio)
   const cambiarEstado = useCambiarEstadoPrecioPresentacion(
     idProducto,
     lista.idListaPrecio,
   )
 
+  const conversion =
+    tipo === 'PACK' && precioPositivoValido(valor)
+      ? obtenerPrecioUnitarioEquivalente(valor, presentacion.unidadesReferencia)
+      : null
+
   const guardar = () => {
     onError(null)
+    if (valor.trim() === '') {
+      onError('El precio es obligatorio.')
+      return
+    }
     if (!precioPositivoValido(valor)) {
-      onError('precioUnitario debe ser un decimal positivo con hasta 8 enteros y 4 decimales.')
+      onError('El precio debe ser un decimal positivo con hasta 8 enteros y 4 decimales.')
+      return
+    }
+    if (new Decimal(valor.trim()).eq(new Decimal(valorOriginal.trim()))) {
+      return
+    }
+    const conversionPrecio = convertirPrecio(valor, presentacion)
+    if (!conversionPrecio.ok) {
+      onError(conversionPrecio.motivo)
       return
     }
     actualizar.mutate(
-      { idPrecio: precio.idPrecio, body: { precioUnitario: valor.trim() } },
+      {
+        idPrecio: precio.idPrecio,
+        body: { precioUnitario: conversionPrecio.precioUnitario },
+      },
       {
         onError: (err) =>
           onError(mensajeErrorApi(err, 'No se pudo actualizar el precio.')),
@@ -244,6 +332,19 @@ function FilaPrecio({
           <Badge variant={precio.estado === 'Activo' ? 'success' : 'gray'}>
             {precio.estado}
           </Badge>
+          <Badge variant={tipo === 'PACK' ? 'primary' : tipo === 'TIER' ? 'warning' : 'gray'}>
+            {tipo}
+          </Badge>
+          {tipo === 'PACK' && (
+            <span className="text-xs text-gray-400">
+              {presentacion.unidadesReferencia} unidades por paquete
+            </span>
+          )}
+          {tipo === 'TIER' && (
+            <span className="text-xs text-gray-400">
+              Desde {presentacion.minimo} unidades
+            </span>
+          )}
           {lista.esPrincipal && (
             <span className="text-xs text-gray-400">
               Lista principal: no se puede quitar el precio de una presentación activa.
@@ -254,7 +355,7 @@ function FilaPrecio({
 
       <div>
         <Label htmlFor={`precio-${precio.idPrecio}`} dark>
-          Bs por unidad
+          {etiquetaPrecio(presentacion)}
         </Label>
         <Input
           id={`precio-${precio.idPrecio}`}
@@ -265,6 +366,14 @@ function FilaPrecio({
             setValor(event.target.value)
           }
         />
+        {tipo === 'PACK' && conversion?.ok && (
+          <p className="mt-1 text-xs text-gray-400">
+            Unitario: {formatearBs(conversion.precioUnitario)}
+          </p>
+        )}
+        {tipo === 'PACK' && conversion && !conversion.ok && (
+          <p className="mt-1 text-xs text-amber-300">{conversion.motivo}</p>
+        )}
       </div>
 
       <div className="flex flex-wrap gap-2">

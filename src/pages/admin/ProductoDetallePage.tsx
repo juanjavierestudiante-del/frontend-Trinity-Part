@@ -72,7 +72,7 @@ export default function ProductoDetallePage() {
         </TabItem>
 
         <TabItem title="Marketplace" icon={HiShoppingBag}>
-          <MarketplaceProductoTab producto={producto} />
+          <MarketplaceProductoTab key={producto.idProducto} producto={producto} />
         </TabItem>
       </Tabs>
     </div>

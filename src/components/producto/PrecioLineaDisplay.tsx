@@ -3,6 +3,12 @@ import type {
   PresentacionProductoPublica,
 } from '../../types/catalogo.types';
 import { calcularTotalLinea, formatearBs } from '../../utils/dinero';
+import {
+  calcularCantidadComercial,
+  calcularPrecioComercial,
+  clasificarPresentacion,
+  obtenerEtiquetaUnidadVenta,
+} from '../../utils/presentacionVenta';
 import { estaDisponible } from './seleccionProducto.utils';
 
 interface Props {
@@ -11,6 +17,11 @@ interface Props {
   cantidad: number;
   compacto?: boolean;
 }
+
+const pluralizar = (etiqueta: 'paquete' | 'unidad', cantidad: number) => {
+  if (etiqueta === 'unidad') return cantidad === 1 ? 'unidad' : 'unidades';
+  return cantidad === 1 ? 'paquete' : 'paquetes';
+};
 
 export default function PrecioLineaDisplay({
   precio,
@@ -30,28 +41,48 @@ export default function PrecioLineaDisplay({
     );
   }
 
+  const tipo = presentacion ? clasificarPresentacion(presentacion) : 'UNIT';
+  const precioComercial = presentacion
+    ? calcularPrecioComercial(precio.precioUnitario, presentacion)
+    : precio.precioUnitario;
+  const cantidadComercial = presentacion
+    ? calcularCantidadComercial(cantidad, presentacion)
+    : cantidad;
+  const etiqueta = presentacion
+    ? obtenerEtiquetaUnidadVenta(presentacion)
+    : 'unidad';
+  const unidadComercial = pluralizar(etiqueta, cantidadComercial);
   const total = calcularTotalLinea(precio.precioUnitario, cantidad);
-  const referencia = precio.precioReferencia;
-  const mostrarReferencia =
-    referencia != null &&
-    presentacion != null &&
-    Number(referencia) !== Number(precio.precioUnitario);
+  const totalMinimo =
+    tipo === 'TIER' && presentacion
+      ? calcularTotalLinea(precio.precioUnitario, presentacion.minimo)
+      : null;
 
   if (compacto) {
     return (
       <section aria-label="Precio del producto" aria-live="polite" className="space-y-1">
         <p className="font-display text-3xl font-black leading-none text-primary-dark">
-          {formatearBs(precio.precioUnitario)}
+          {formatearBs(precioComercial)}
         </p>
-        <p className="text-xs font-medium text-muted">por unidad</p>
-        {mostrarReferencia && referencia != null && presentacion ? (
+        <p className="text-xs font-medium text-muted">
+          {tipo === 'PACK' && presentacion
+            ? `por ${presentacion.nombre}`
+            : 'por unidad'}
+        </p>
+        {tipo === 'PACK' && (
           <p className="text-sm font-semibold text-ink">
-            {formatearBs(referencia)} por {presentacion.nombre}
+            {formatearBs(precio.precioUnitario)} por unidad
           </p>
-        ) : null}
+        )}
+        {tipo === 'TIER' && presentacion && (
+          <p className="text-sm font-semibold text-ink">
+            Desde {presentacion.minimo} unidades
+            {totalMinimo != null ? ` · Total mínimo ${formatearBs(totalMinimo)}` : ''}
+          </p>
+        )}
         {total != null ? (
           <p className="text-sm text-ink">
-            {cantidad} unidades · <strong>Total {formatearBs(total)}</strong>
+            {cantidadComercial} {unidadComercial} · <strong>Total {formatearBs(total)}</strong>
           </p>
         ) : null}
       </section>
@@ -63,23 +94,30 @@ export default function PrecioLineaDisplay({
       <div aria-live="polite" className="space-y-1">
         <div className="flex flex-wrap items-end gap-x-3 gap-y-1">
           <p className="font-display text-3xl font-black leading-none text-primary-dark sm:text-5xl">
-            {formatearBs(precio.precioUnitario)}
+            {formatearBs(precioComercial)}
           </p>
-          <span className="pb-0.5 text-sm font-medium text-muted">por unidad</span>
+          <span className="pb-0.5 text-sm font-medium text-muted">
+            {tipo === 'PACK' && presentacion
+              ? `por ${presentacion.nombre}`
+              : 'por unidad'}
+          </span>
         </div>
-        {mostrarReferencia && referencia != null && presentacion ? (
+        {tipo === 'PACK' && (
           <p className="text-sm font-semibold text-ink">
-            {formatearBs(referencia)} por {presentacion.nombre}
-            {presentacion.unidadesReferencia > 1
-              ? ` (${presentacion.unidadesReferencia} unidades)`
-              : ''}
+            {formatearBs(precio.precioUnitario)} por unidad
           </p>
-        ) : null}
+        )}
+        {tipo === 'TIER' && presentacion && (
+          <p className="text-sm font-semibold text-ink">
+            Desde {presentacion.minimo} unidades
+            {totalMinimo != null ? ` · Total mínimo ${formatearBs(totalMinimo)}` : ''}
+          </p>
+        )}
       </div>
       {total != null ? (
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-white/45 pt-2 text-sm text-ink">
           <span>
-            {cantidad} unidades × {formatearBs(precio.precioUnitario)}
+            {cantidadComercial} {unidadComercial} × {formatearBs(precioComercial)}
           </span>
           <strong>Total: {formatearBs(total)}</strong>
         </div>

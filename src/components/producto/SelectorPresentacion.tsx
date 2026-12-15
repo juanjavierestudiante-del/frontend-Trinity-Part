@@ -4,6 +4,12 @@ import type {
 } from '../../types/catalogo.types';
 import { formatearBs } from '../../utils/dinero';
 import {
+  calcularMinimoComercial,
+  calcularPrecioComercial,
+  calcularSaltoComercial,
+  clasificarPresentacion,
+} from '../../utils/presentacionVenta';
+import {
   estaDisponible,
   obtenerPrecioPresentacion,
   ordenarPresentaciones,
@@ -15,6 +21,11 @@ interface Props {
   lista: ListaPrecioProductoPublica | null;
   onSeleccionar: (presentacion: PresentacionProductoPublica) => void;
 }
+
+const etiquetaUnidad = (tipo: 'PACK' | 'TIER' | 'UNIT', cantidad: number) => {
+  const unidad = tipo === 'PACK' ? 'pack' : 'unidad';
+  return `${cantidad} ${unidad}${cantidad === 1 ? '' : 's'}`;
+};
 
 export default function SelectorPresentacion({
   presentaciones,
@@ -32,6 +43,13 @@ export default function SelectorPresentacion({
           const precio = obtenerPrecioPresentacion(lista, presentacion.idPresentacion);
           const disponible = estaDisponible(precio);
           const activa = presentacion.idPresentacion === seleccionada?.idPresentacion;
+          const tipo = clasificarPresentacion(presentacion);
+          const precioComercial =
+            precio?.precioUnitario != null
+              ? calcularPrecioComercial(precio.precioUnitario, presentacion)
+              : null;
+          const minimoComercial = calcularMinimoComercial(presentacion);
+          const saltoComercial = calcularSaltoComercial(presentacion);
 
           return (
             <button
@@ -49,18 +67,35 @@ export default function SelectorPresentacion({
             >
               <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                 <span className="font-bold text-ink">{presentacion.nombre}</span>
-                {disponible && precio?.precioReferencia != null ? (
+                {disponible && precioComercial != null ? (
                   <span className="text-sm font-black text-primary-dark">
-                    {formatearBs(precio.precioReferencia)}
+                    {formatearBs(precioComercial)}
+                    {tipo === 'PACK' ? ` por ${presentacion.nombre}` : ' por unidad'}
                   </span>
                 ) : null}
               </span>
               <span className="mt-0.5 block text-xs text-muted">
-                {presentacion.unidadesReferencia === 1
-                  ? '1 unidad'
-                  : `${presentacion.unidadesReferencia} unidades`}
-                {' · '}
-                Mínimo {presentacion.minimo} · Paso {presentacion.salto}
+                {tipo === 'PACK' && (
+                  <>
+                    {presentacion.unidadesReferencia} unidades por paquete
+                    {' · '}
+                    Mínimo {etiquetaUnidad(tipo, minimoComercial)}
+                    {' · '}
+                    Paso {etiquetaUnidad(tipo, saltoComercial)}
+                  </>
+                )}
+                {tipo === 'TIER' && (
+                  <>
+                    Desde {presentacion.minimo} unidades
+                    {' · '}
+                    Mínimo {presentacion.minimo} · Paso {presentacion.salto}
+                  </>
+                )}
+                {tipo === 'UNIT' && (
+                  <>
+                    Mínimo {presentacion.minimo} · Paso {presentacion.salto}
+                  </>
+                )}
               </span>
               {!disponible ? (
                 <span className="mt-1 block text-xs font-semibold text-red-700">

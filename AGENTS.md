@@ -54,9 +54,9 @@ src/
 | `VITE_FEATURE_CATALOGO` | `config/features.ts` | `'true'` habilita `/catalogo`, `/categoria/:slug` y la sección de destacados de la Home. |
 | `VITE_FEATURE_COMPRA_PUBLICA` | `config/features.ts` | `'true'` habilita el CTA de compra del PDP; en `false` el botón muestra "Compra disponible próximamente" y queda deshabilitado (los selectores y el precio siguen visibles). |
 | `VITE_GOOGLE_CLIENT_ID` | `components/ui/GoogleButton/GoogleButton.jsx` | Client ID de Google. El componente no está montado en ninguna página, así que el login con Google no está disponible en la UI actual. |
-| `VITE_MARKETPLACE_AGENT_URL` | `services/admin/marketplaceAgent.api.ts` | URL del agente Marketplace; por defecto `http://127.0.0.1:3031`. No aparece en `.env.example`. |
+| `VITE_MARKETPLACE_AGENT_URL` | `services/admin/marketplaceAgent.api.ts` | URL del agente Marketplace; por defecto `http://127.0.0.1:3031`. Documentada en `.env.example`. |
 
-`.env.example` documenta las variables esperadas, excepto `VITE_MARKETPLACE_AGENT_URL`. Los flags se comparan contra el literal `'true'`; ausente o cualquier otro valor equivale a `false`. El origen del frontend en dev es siempre `http://localhost:5173`. El Dockerfile actual solo incorpora `VITE_API_URL` como build arg; el resto de las variables no llega al build.
+`.env.example` documenta las variables esperadas, incluida `VITE_MARKETPLACE_AGENT_URL`. Los flags se comparan contra el literal `'true'`; ausente o cualquier otro valor equivale a `false`. El origen del frontend en dev es siempre `http://localhost:5173`. El Dockerfile incorpora `VITE_API_URL`, los flags públicos y `VITE_MARKETPLACE_AGENT_URL` como build args.
 
 ## Autenticación
 
@@ -212,7 +212,6 @@ npm run test:e2e     # Playwright (arranca Vite en 127.0.0.1:5175)
 2. Activar `VITE_FEATURE_COMPRA_PUBLICA` cuando carrito y checkout estén listos en producción; hoy el PDP muestra el CTA bloqueado.
 3. Confirmar si el menú de categorías debe seguir duplicado (aside escritorio + `<details>` móvil) en `/catalogo`; hoy ambos se montan pero solo uno es visible por breakpoint.
 4. Antes del deploy: borrar `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `USERNAME`, `PASSWORD` y `USER_ADMIN_*` de los `.env` del frontend y del backend; desactivar el usuario 5 en dev2; rotar la contraseña de `neondb_owner`; borrar los `.env.*.bak`.
-5. Añadir `VITE_MARKETPLACE_AGENT_URL` a `.env.example` y ampliar el Dockerfile para recibir los flags públicos (`VITE_FEATURE_CATALOGO`, `VITE_FEATURE_CARRITO`, `VITE_FEATURE_COMPRA_PUBLICA`) si se despliega con Docker.
 
 ## Inconsistencias conocidas
 

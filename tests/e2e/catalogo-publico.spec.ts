@@ -212,3 +212,103 @@ test('con precio no disponible se muestra el mensaje y la compra queda bloqueada
   await expect(page.getByRole('button', { name: 'No disponible para este color' })).toBeDisabled();
   await expect(page.getByRole('textbox', { name: 'Cantidad en unidades físicas' })).toBeDisabled();
 });
+
+test('la PDP muestra primero el precio por paquete y permite comprar en packs', async ({ page }) => {
+  const producto = detalle({
+    slug: 'globo-normal-x100',
+    nombre: 'Globo Normal 9 Pulgadas x100',
+    presentaciones: [
+      { idPresentacion: 1, nombre: 'Pack x100', unidadesReferencia: 100, salto: 100, minimo: 100, principal: true, orden: 1 },
+    ],
+    variantes: [variante(1, null, 200, 1)],
+    listasPrecio: [lista(1, 'Principal', [precio(1, '0.18', '18')], true)],
+  });
+
+  await abrirProducto(page, producto);
+
+  const region = page.getByRole('region', { name: 'Precio del producto' });
+  await expect(region.getByText('Bs. 18.00', { exact: true })).toBeVisible();
+  await expect(region.getByText('por Pack x100')).toBeVisible();
+  await expect(region.getByText('Bs. 0.18 por unidad')).toBeVisible();
+
+  const cantidad = page.getByRole('textbox', { name: 'Cantidad en paquetes' });
+  await expect(cantidad).toHaveValue('1');
+  await expect(page.getByText('1 paquete × Bs. 18.00')).toBeVisible();
+  await expect(page.getByText('Total: Bs. 18.00')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Aumentar cantidad' }).click();
+  await expect(cantidad).toHaveValue('2');
+  await expect(page.getByText('Total: Bs. 36.00')).toBeVisible();
+
+  const jsonLd = await page.locator('script[type="application/ld+json"]').first().textContent();
+  expect(JSON.parse(jsonLd ?? '{}')).toMatchObject({
+    '@type': 'Product',
+    offers: { price: '18', priceCurrency: 'BOB' },
+  });
+});
+
+test('un pack sin stock completo muestra cero packs y unidades sueltas', async ({ page }) => {
+  const producto = detalle({
+    slug: 'globo-cromado-x50-sin-stock',
+    nombre: 'Globo Cromado 12 Pulgadas x50',
+    presentaciones: [
+      { idPresentacion: 1, nombre: 'Pack x50', unidadesReferencia: 50, salto: 50, minimo: 50, principal: true, orden: 1 },
+    ],
+    variantes: [variante(1, null, 20, 1)],
+    listasPrecio: [lista(1, 'Principal', [precio(1, '0.68', '34')], true)],
+  });
+
+  await abrirProducto(page, producto);
+
+  await expect(page.locator('aside').getByText('Stock de este color: 0 packs (20 unidades sueltas)').first()).toBeVisible();
+  await expect(page.locator('aside').getByText('Máximo comprable: 0 packs').first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Stock insuficiente para esta presentación' })).toBeDisabled();
+  await expect(page.getByRole('textbox', { name: 'Cantidad en paquetes' })).toBeDisabled();
+});
+
+test('un tramo desde 60 unidades conserva precio unitario y muestra total mínimo', async ({ page }) => {
+  const producto = detalle({
+    slug: 'cortina-desde-60',
+    nombre: 'Cortina Metálica 2m x 1m',
+    presentaciones: [
+      { idPresentacion: 1, nombre: 'Desde 60 unidades', unidadesReferencia: 1, salto: 1, minimo: 60, principal: true, orden: 1 },
+    ],
+    variantes: [variante(1, null, 100, 1)],
+    listasPrecio: [lista(1, 'Principal', [precio(1, '6.83', '6.83')], true)],
+  });
+
+  await abrirProducto(page, producto);
+
+  const region = page.getByRole('region', { name: 'Precio del producto' });
+  await expect(region.getByText('Bs. 6.83', { exact: true })).toBeVisible();
+  await expect(region.getByText('por unidad')).toBeVisible();
+  await expect(region.getByText('Desde 60 unidades · Total mínimo Bs. 409.80')).toBeVisible();
+
+  const cantidad = page.getByRole('textbox', { name: 'Cantidad en unidades físicas' });
+  await expect(cantidad).toHaveValue('60');
+  await expect(page.getByText('60 unidades × Bs. 6.83')).toBeVisible();
+  await expect(page.getByText('Total: Bs. 409.80')).toBeVisible();
+});
+
+test('un producto unitario sigue mostrando precio y cantidad en unidades', async ({ page }) => {
+  const producto = detalle({
+    slug: 'alambre-led-3-metros',
+    nombre: 'Alambre LED 3 Metros',
+    presentaciones: [
+      { idPresentacion: 1, nombre: 'Unidad', unidadesReferencia: 1, salto: 1, minimo: 1, principal: true, orden: 1 },
+    ],
+    variantes: [variante(1, null, 100, 1)],
+    listasPrecio: [lista(1, 'Principal', [precio(1, '5', '5')], true)],
+  });
+
+  await abrirProducto(page, producto);
+
+  const region = page.getByRole('region', { name: 'Precio del producto' });
+  await expect(region.getByText('Bs. 5.00', { exact: true })).toBeVisible();
+  await expect(region.getByText('por unidad')).toBeVisible();
+
+  const cantidad = page.getByRole('textbox', { name: 'Cantidad en unidades físicas' });
+  await expect(cantidad).toHaveValue('1');
+  await expect(page.getByText('1 unidad × Bs. 5.00')).toBeVisible();
+  await expect(page.getByText('Total: Bs. 5.00')).toBeVisible();
+});

@@ -73,6 +73,15 @@ CORS con credenciales desde el origen del frontend.
 | `VITE_FEATURE_COMPRA_PUBLICA` | No | `true` o `false` |
 | `VITE_MARKETPLACE_AGENT_URL` | No | URL pública del agente; sin fallback a localhost en producción |
 
+### Importador personal
+
+No definir `VITE_IMPORTADOR_ENABLED` en Render. Su valor predeterminado es
+`false`. Solo el literal `true` registra las rutas `/admin/importador` y el
+enlace “Importador IA”. En local se usa `frontend/.env.local` con
+`VITE_IMPORTADOR_ENABLED=true`. El `Dockerfile` no declara esta variable, así que
+los builds Docker de producción quedan desactivados. La protección autoritativa
+está en el backend (`IMPORTADOR_ENABLED`).
+
 No incluir secretos: todo `VITE_*` termina en el bundle público.
 
 ## Nginx y rutas

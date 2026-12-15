@@ -9,6 +9,11 @@ import type {
 } from '../../types/catalogo.types';
 import Button from '../ui/Button/Button';
 import Card from '../ui/Card/Card';
+import {
+  calcularMaximoComercial,
+  calcularUnidadesSueltas,
+  clasificarPresentacion,
+} from '../../utils/presentacionVenta';
 import PrecioLineaDisplay from './PrecioLineaDisplay';
 import SelectorCantidad from './SelectorCantidad';
 import SelectorColor from './SelectorColor';
@@ -106,6 +111,18 @@ export default function BuyBox({
   ctaMovilRef,
 }: BuyBoxProps) {
   const [esTelefono, setEsTelefono] = useState(() => window.matchMedia('(max-width: 767px)').matches);
+  const tipoPresentacion = presentacion
+    ? clasificarPresentacion(presentacion)
+    : 'UNIT';
+  const stockComercial = presentacion
+    ? calcularMaximoComercial(stock, presentacion)
+    : stock;
+  const unidadesSueltas = presentacion
+    ? calcularUnidadesSueltas(stock, presentacion)
+    : 0;
+  const maximoComercial = presentacion
+    ? calcularMaximoComercial(maximo, presentacion)
+    : maximo;
 
   useEffect(() => {
     const consulta = window.matchMedia('(max-width: 767px)');
@@ -133,12 +150,25 @@ export default function BuyBox({
         minimo={presentacion?.minimo ?? 1}
         salto={presentacion?.salto ?? 1}
         maximo={maximo}
+        presentacion={presentacion ?? undefined}
         onChange={onCantidadChange}
         disabled={!precio?.disponible}
       />
       <div className="space-y-0.5 text-xs text-muted">
-        <p>Stock de este color: {stock} unidades</p>
-        <p>Máximo comprable: {maximo} unidades</p>
+        <p>
+          {tipoPresentacion === 'PACK' && presentacion
+            ? `Stock de este color: ${stockComercial} ${
+                stockComercial === 1 ? 'pack' : 'packs'
+              } (${unidadesSueltas} unidades sueltas)`
+            : `Stock de este color: ${stock} unidades`}
+        </p>
+        <p>
+          {tipoPresentacion === 'PACK'
+            ? `Máximo comprable: ${maximoComercial} ${
+                maximoComercial === 1 ? 'pack' : 'packs'
+              }`
+            : `Máximo comprable: ${maximo} unidades`}
+        </p>
         {lista ? <p>Lista de precios: {lista.nombre}</p> : null}
       </div>
     </div>

@@ -269,7 +269,7 @@ Cada área tiene su hook y su servicio:
 | Inventario | `useInventario.ts`, `useStockVariante.ts` | `inventario.api.ts`, `stockVariante.api.ts` |
 | Pedidos | `usePedidosAdmin.ts` | `pedido.api.ts` |
 | Entregas | `useEntregasAdmin.ts` | `entrega.api.ts` |
-| Marketplace | Consumo directo en el componente | `marketplaceAgent.api.ts` |
+| Marketplace | `useMarketplaceProducto.ts` | `marketplaceAgent.api.ts` |
 
 El detalle de producto organiza la edición en pestañas: información, imágenes, variantes, listas de precios, presentaciones, atributos, estado y Marketplace.
 
@@ -279,7 +279,12 @@ El detalle de producto organiza la edición en pestañas: información, imágene
 
 - URL base: `VITE_MARKETPLACE_AGENT_URL`. En desarrollo, si falta, se usa `http://127.0.0.1:3031`; en producción no hay fallback y la pestaña muestra un error de configuración.
 - Endpoints: `/health`, `/marketplace/status`, `/marketplace/categories`, `/marketplace/preview` y `/marketplace/prepare`.
-- El estado de preparación se consulta periódicamente mientras está en `preparing`.
+- `useMarketplaceProducto` arma el payload normalizado desde `useVariantesAdmin`, `useListasPrecioAdmin`, `usePreciosPresentacionAdmin`, `usePresentacionesAdmin` y `useProductoAtributosAdmin`; filtra elementos activos y no modifica el backend.
+- Modos: producto completo o variante específica. El precio es el `precioUnitario` de la presentación principal en la lista requerida; si la variante no tiene precio en su lista, se bloquea y no se usa la lista principal.
+- La descripción se puede editar en la vista previa. Una edición manual no se sobrescribe al refrescar; si la descripción automática cambia, se avisa y se puede regenerar. `prepare` envía la descripción final (máximo 9.000 caracteres).
+- La vista previa devuelve `presentationName` y `unitsPerPresentation`; si hay varias unidades por presentación, se muestra una advertencia antes de preparar.
+- El polling consulta cada 1 s en `preparing` y cada 2,5 s en `ready` hasta volver a `idle`, con tope de 10 minutos. El botón solo se habilita en `idle` o `error`.
+- Las variantes preparadas se guardan en `sessionStorage` por producto con marca de tiempo; el aviso dice “ya preparada”, no “ya publicada”.
 - La integración usa `fetch` propio y `AbortController`, no `publicApi` ni `adminApi`.
 
 ## Errores
@@ -299,5 +304,5 @@ El detalle de producto organiza la edición en pestañas: información, imágene
 - `App.css` está vacío; los estilos globales viven en `index.css` y Tailwind.
 - Las respuestas admin no tienen una envoltura uniforme; cada servicio decide si devuelve `data` o `data.data`.
 - `GoogleButton` no está montado en ninguna página.
-- `VITE_MARKETPLACE_AGENT_URL` no está documentada en `.env.example`.
-- El Dockerfile solo incorpora `VITE_API_URL`; el resto de las variables no llega al build.
+- `VITE_MARKETPLACE_AGENT_URL` está documentada en `.env.example` y el Dockerfile la recibe como build arg.
+- El Dockerfile incorpora `VITE_API_URL`, los flags públicos y `VITE_MARKETPLACE_AGENT_URL` como build args.

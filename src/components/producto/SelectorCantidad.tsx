@@ -1,6 +1,15 @@
 import { useId, useState } from 'react';
 import { Minus, Plus } from 'lucide-react';
+import type { PresentacionProductoPublica } from '../../types/catalogo.types';
 import Button from '../ui/Button/Button';
+import {
+  calcularCantidadComercial,
+  calcularMaximoComercial,
+  calcularMinimoComercial,
+  calcularSaltoComercial,
+  clasificarPresentacion,
+  convertirCantidadComercialAFisica,
+} from '../../utils/presentacionVenta';
 import { normalizarCantidad } from './seleccionProducto.utils';
 
 interface Props {
@@ -8,6 +17,7 @@ interface Props {
   minimo: number;
   salto: number;
   maximo: number;
+  presentacion?: PresentacionProductoPublica;
   onChange: (cantidad: number) => void;
   disabled?: boolean;
 }
@@ -17,15 +27,34 @@ export default function SelectorCantidad({
   minimo,
   salto,
   maximo,
+  presentacion,
   onChange,
   disabled = false,
 }: Props) {
   const [edicion, setEdicion] = useState<string | null>(null);
   const inputId = useId();
   const ayudaId = useId();
-  const hayStockSuficiente = maximo >= minimo && maximo > 0;
+  const presentacionVenta = presentacion ?? {
+    unidadesReferencia: 1,
+    salto,
+    minimo,
+  };
+  const tipo = clasificarPresentacion(presentacionVenta);
+  const esPack = tipo === 'PACK';
+  const minimoComercial = calcularMinimoComercial(presentacionVenta);
+  const saltoComercial = calcularSaltoComercial(presentacionVenta);
+  const maximoComercial = esPack
+    ? calcularMaximoComercial(maximo, presentacionVenta)
+    : maximo;
+  const cantidadComercial = calcularCantidadComercial(cantidad, presentacionVenta);
+  const hayStockSuficiente = maximoComercial >= minimoComercial && maximoComercial > 0;
   const bloqueado = disabled || !hayStockSuficiente;
-  const valorVisible = edicion ?? String(cantidad);
+  const valorVisible = edicion ?? String(cantidadComercial);
+  const etiquetaUnidad = esPack ? 'pack' : 'unidad';
+  const etiquetaUnidades = esPack ? 'packs' : 'unidades';
+
+  const aFisica = (cantidadComercialValor: number) =>
+    convertirCantidadComercialAFisica(cantidadComercialValor, presentacionVenta);
 
   const cambiarTexto = (texto: string) => {
     if (!/^\d*$/.test(texto)) return;
@@ -33,37 +62,51 @@ export default function SelectorCantidad({
     const numero = Number(texto);
     if (
       texto !== '' &&
-      numero >= minimo &&
-      numero <= maximo &&
-      numero % salto === 0
+      numero >= minimoComercial &&
+      numero <= maximoComercial &&
+      numero % saltoComercial === 0
     ) {
-      onChange(numero);
+      onChange(aFisica(numero));
     }
   };
 
   const confirmar = () => {
     if (edicion === null) return;
     const numero = Number(edicion);
-    const cantidadValida = edicion === '' || !Number.isFinite(numero)
-      ? cantidad
-      : normalizarCantidad(numero, minimo, salto, maximo);
-    if (cantidadValida !== cantidad) onChange(cantidadValida);
+    const cantidadComercialValida =
+      edicion === '' || !Number.isFinite(numero)
+        ? cantidadComercial
+        : normalizarCantidad(
+            numero,
+            minimoComercial,
+            saltoComercial,
+            maximoComercial,
+          );
+    const cantidadFisica = aFisica(cantidadComercialValida);
+    if (cantidadFisica !== cantidad) onChange(cantidadFisica);
     setEdicion(null);
   };
 
   const ajustar = (direccion: number) => {
     const numeroEditado = Number(edicion);
-    const base = edicion !== null && edicion !== '' && Number.isFinite(numeroEditado)
-      ? numeroEditado
-      : cantidad;
+    const base =
+      edicion !== null && edicion !== '' && Number.isFinite(numeroEditado)
+        ? numeroEditado
+        : cantidadComercial;
     setEdicion(null);
-    onChange(normalizarCantidad(base + direccion * salto, minimo, salto, maximo));
+    const siguienteComercial = normalizarCantidad(
+      base + direccion * saltoComercial,
+      minimoComercial,
+      saltoComercial,
+      maximoComercial,
+    );
+    onChange(aFisica(siguienteComercial));
   };
 
   return (
     <div>
       <label htmlFor={inputId} className="block text-sm font-bold text-ink">
-        Cantidad (unidades físicas)
+        {esPack ? 'Cantidad (paquetes)' : 'Cantidad (unidades físicas)'}
       </label>
       <div className="mt-2 inline-flex max-w-full items-center rounded-md border border-white/50 bg-white/30 p-1 shadow-sm">
         <Button
@@ -71,7 +114,7 @@ export default function SelectorCantidad({
           size="icon"
           className="min-h-11 min-w-11 text-primary-dark hover:bg-primary-light sm:min-h-10 sm:min-w-10"
           onClick={() => ajustar(-1)}
-          disabled={bloqueado || cantidad <= minimo}
+          disabled={bloqueado || cantidadComercial <= minimoComercial}
           aria-label="Disminuir cantidad"
         >
           <Minus className="h-4 w-4" aria-hidden="true" />
@@ -82,11 +125,11 @@ export default function SelectorCantidad({
           inputMode="numeric"
           pattern="[0-9]*"
           autoComplete="off"
-          aria-label="Cantidad en unidades físicas"
+          aria-label={esPack ? 'Cantidad en paquetes' : 'Cantidad en unidades físicas'}
           aria-describedby={ayudaId}
           value={valorVisible}
           onFocus={(event) => {
-            setEdicion(String(cantidad));
+            setEdicion(String(cantidadComercial));
             event.target.select();
           }}
           onChange={(event) => cambiarTexto(event.target.value)}
@@ -102,7 +145,7 @@ export default function SelectorCantidad({
           size="icon"
           className="min-h-11 min-w-11 text-primary-dark hover:bg-primary-light sm:min-h-10 sm:min-w-10"
           onClick={() => ajustar(1)}
-          disabled={bloqueado || cantidad >= maximo}
+          disabled={bloqueado || cantidadComercial >= maximoComercial}
           aria-label="Aumentar cantidad"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
@@ -110,7 +153,9 @@ export default function SelectorCantidad({
       </div>
       <p id={ayudaId} className="mt-1 text-xs text-muted">
         {hayStockSuficiente
-          ? `Mínimo ${minimo} · Paso ${salto} · Máximo ${maximo}`
+          ? esPack
+            ? `Mínimo ${minimoComercial} ${minimoComercial === 1 ? etiquetaUnidad : etiquetaUnidades} · Paso ${saltoComercial} ${saltoComercial === 1 ? etiquetaUnidad : etiquetaUnidades} · Máximo ${maximoComercial} ${maximoComercial === 1 ? etiquetaUnidad : etiquetaUnidades}`
+            : `Mínimo ${minimoComercial} · Paso ${saltoComercial} · Máximo ${maximoComercial}`
           : 'No hay stock suficiente para el mínimo de esta presentación.'}
       </p>
     </div>

@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "type-check": "tsc --noEmit",
     "test:e2e": "playwright test",
+    "test:unit": "playwright test -c playwright.unit.config.ts",
     "lint": "eslint .",
     "preview": "vite preview"
   },

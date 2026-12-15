@@ -539,16 +539,116 @@ Cuerpo de configuración:
 | `POST` | `/marketplace/preview` | Generar vista previa de publicación. |
 | `POST` | `/marketplace/prepare` | Iniciar preparación. |
 
-`POST /marketplace/preview` y `POST /marketplace/prepare` reciben:
+### Payload normalizado
+
+La pestaña arma el payload con los endpoints admin existentes (`useMarketplaceProducto`), sin tocar NestJS:
 
 ```ts
 {
-  product: Producto;
+  modo: 'producto' | 'variante';
+  idVariante?: number;
+  idProducto: number;
+  nombre: string;
+  descripcionCorta: string | null;
+  descripcion: string | null;
+  estado: string;
+  categoria: { nombre: string };
+  atributoPrincipal: { nombre: string } | null;
+  imagenes: MarketplaceSourceImage[];
+  variantes: Array<{
+    idVariante: number;
+    sku: string;
+    idListaPrecio: number;
+    estado: string;
+    valor: string | null;
+    imagenes: MarketplaceSourceImage[];
+  }>;
+  presentaciones: Array<{
+    idPresentacion: number;
+    nombre: string;
+    unidadesReferencia: number;
+    principal: boolean;
+    orden: number;
+  }>;
+  listasPrecio: Array<{
+    idListaPrecio: number;
+    esPrincipal: boolean;
+    precios: Array<{
+      idPresentacion: number;
+      precioUnitario: string;
+    }>;
+  }>;
+  atributos: Array<{ nombre: string; valor: string }>;
+}
+```
+
+El hook usa `useVariantesAdmin`, `useListasPrecioAdmin`, `usePreciosPresentacionAdmin`, `usePresentacionesAdmin` y `useProductoAtributosAdmin`, filtra `estado === 'Activo'` y arma la lista principal y, en modo variante, también la lista de la variante seleccionada.
+
+### Cuerpos
+
+`POST /marketplace/preview` recibe:
+
+```ts
+{
+  product: MarketplaceProductoPayload;
   marketplaceCategory: string;
 }
 ```
 
+`POST /marketplace/prepare` recibe además la descripción final:
+
+```ts
+{
+  product: MarketplaceProductoPayload;
+  marketplaceCategory: string;
+  descripcionFinal: string;
+}
+```
+
+`descripcionFinal` no puede estar vacía y admite hasta 9.000 caracteres. El agente la usa tal cual, sin regenerarla. Si no se envía en preview, el agente genera la descripción automática.
+
+### Respuesta de vista previa
+
+`MarketplacePreview` incluye el anuncio resuelto y metadatos de la presentación:
+
+```ts
+{
+  productId: number;
+  title: string;
+  price: number;
+  description: string;
+  condition: string;
+  category: string;
+  images: string[];
+  sku: string;
+  tags: string[];
+  colors: string[];
+  sizes: string[];
+  materials: string[];
+  company: string;
+  hashtags: string[];
+  presentationName: string;
+  unitsPerPresentation: number;
+}
+```
+
+`price` es el `precioUnitario` de la presentación principal. Si `unitsPerPresentation > 1`, la pestaña muestra una advertencia con el precio por presentación antes de preparar.
+
+### Modos
+
+- `producto`: título `<nombre> para Fiestas`, precio de la lista principal, SKU base común, imágenes del producto primero. Colores/tamaños salen del atributo principal y de los atributos de producto. Si alguna variante activa usa otra lista, la descripción automática agrega “El precio puede variar según color o variante”.
+- `variante`: título `<nombre> <valor de la variante>`, precio de la lista de esa variante, SKU de la variante, imágenes de la variante primero, color/tamaño solo de esa variante y sin la nota de precios variables. Si la lista de la variante no tiene precio para la presentación principal, la preparación se bloquea; no se usa la lista principal como respaldo.
+
+### Estado y polling
+
 Estados del agente: `idle`, `preparing`, `ready`, `error`.
+
+El estado incluye `productId`, `productName` y, en modo variante, `idVariante` y `variantName`. La pestaña:
+
+- consulta cada 1 s mientras está `preparing`;
+- después de `ready`, sigue consultando cada 2,5 s hasta que el agente vuelve a `idle`, con un tope de 10 minutos;
+- solo habilita “Preparar” en `idle` o `error`;
+- guarda en `sessionStorage`, por producto, los `idVariante` preparados con marca de tiempo. El aviso dice “ya preparada”, no “ya publicada”, y se desmarca si el estado pasa a `error`.
 
 ## Errores
 

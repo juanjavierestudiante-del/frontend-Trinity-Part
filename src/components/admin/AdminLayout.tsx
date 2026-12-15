@@ -16,8 +16,10 @@ import {
   HiTruck,
   HiLogout,
   HiMenu,
+  HiChatAlt2,
 } from 'react-icons/hi'
 import { useAuthStore } from '../../store/auth.store'
+import { featureImportador } from '../../config/features'
 
 interface Props {
   children?: React.ReactNode
@@ -82,6 +84,20 @@ export default function AdminLayout({ children }: Props) {
                 >
                   Productos
                 </SidebarItem>
+
+                {/* IMPORTADOR_NAV_START */}
+                {featureImportador ? (
+                  <SidebarItem
+                    as={Link}
+                    to="/admin/importador"
+                    icon={HiChatAlt2}
+                    active={isActive('/admin/importador')}
+                    onClick={() => setSidebarOpen(false)}
+                  >
+                    Importador IA
+                  </SidebarItem>
+                ) : null}
+                {/* IMPORTADOR_NAV_END */}
               </>
             )}
 

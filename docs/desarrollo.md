@@ -168,14 +168,13 @@ Las dependencias de `useMemo` y `useEffect` deben reflejar los datos que realmen
 
 Las variables `VITE_*` se incorporan en build. Cambiarlas no afecta a un servidor ya compilado. Reinicia `npm run dev` o vuelve a ejecutar `npm run build`.
 
-El Dockerfile actual solo recibe `VITE_API_URL` como build arg. Si necesitas flags en producción, revisa [Despliegue](despliegue.md).
+El Dockerfile recibe `VITE_API_URL`, los flags públicos (`VITE_FEATURE_CATALOGO`, `VITE_FEATURE_CARRITO`, `VITE_FEATURE_COMPRA_PUBLICA`) y `VITE_MARKETPLACE_AGENT_URL` como build args. Revisa [Despliegue](despliegue.md) para el detalle.
 
 ## Limitaciones conocidas
 
 - Migración JS/TS incompleta.
 - Sin SSR/SSG.
 - `GoogleButton` no está montado.
-- `VITE_MARKETPLACE_AGENT_URL` no está en `.env.example`.
 - Respuestas admin con envolturas inconsistentes.
 - Especificaciones E2E antiguas aún pueden apuntar a contratos o rutas previas; revisa el estado de cada spec antes de confiar en ella.
 - `getMarcas` limita a 50 marcas hasta que exista un endpoint de opciones.

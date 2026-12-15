@@ -32,6 +32,12 @@ import {
 } from '../../components/producto/seleccionProducto.utils';
 import { featureCompraPublica } from '../../config/features';
 import { calcularTotalLinea } from '../../utils/dinero';
+import {
+  calcularMaximoComercial,
+  calcularPrecioComercial,
+  calcularUnidadesSueltas,
+  clasificarPresentacion,
+} from '../../utils/presentacionVenta';
 
 const ordenarImagenes = (imagenes: ImagenPublica[]): ImagenPublica[] =>
   [...imagenes].sort(
@@ -54,6 +60,14 @@ interface DetallesProps {
 }
 
 function DetallesProducto({ variante, presentacion, categoria, stock }: DetallesProps) {
+  const tipo = presentacion ? clasificarPresentacion(presentacion) : 'UNIT';
+  const stockComercial = presentacion
+    ? calcularMaximoComercial(stock, presentacion)
+    : stock;
+  const unidadesSueltas = presentacion
+    ? calcularUnidadesSueltas(stock, presentacion)
+    : 0;
+
   return (
     <dl className="divide-y divide-white/45 text-sm">
       {variante?.valor ? (
@@ -75,7 +89,11 @@ function DetallesProducto({ variante, presentacion, categoria, stock }: Detalles
       ) : null}
       <div className="flex justify-between gap-4 py-3">
         <dt className="text-muted">Stock de este color</dt>
-        <dd className="text-right font-semibold text-ink">{stock} unidades</dd>
+        <dd className="text-right font-semibold text-ink">
+          {tipo === 'PACK'
+            ? `${stockComercial} ${stockComercial === 1 ? 'pack' : 'packs'} (${unidadesSueltas} unidades sueltas)`
+            : `${stock} unidades`}
+        </dd>
       </div>
       {variante?.sku ? (
         <div className="flex justify-between gap-4 py-3">
@@ -292,6 +310,15 @@ export default function PaginaProducto() {
     stock > 0 &&
     maximoValido >= (presentacionSeleccionada?.minimo ?? 1) &&
     estaDisponible(precioSeleccionado);
+  const precioOferta =
+    presentacionSeleccionada &&
+    precioSeleccionado?.disponible &&
+    precioSeleccionado.precioUnitario
+      ? calcularPrecioComercial(
+          precioSeleccionado.precioUnitario,
+          presentacionSeleccionada,
+        )
+      : null;
   const jsonLdProduct = {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -299,11 +326,11 @@ export default function PaginaProducto() {
     description: producto.descripcion ?? producto.descripcionCorta ?? undefined,
     image: imagenPrincipal,
     sku: varianteSeleccionada?.sku,
-    ...(precioSeleccionado?.disponible && precioSeleccionado.precioUnitario
+    ...(precioOferta !== null
       ? {
           offers: {
             '@type': 'Offer',
-            price: precioSeleccionado.precioUnitario,
+            price: precioOferta.toString(),
             priceCurrency: 'BOB',
             availability: disponibleParaCompra
               ? 'https://schema.org/InStock'

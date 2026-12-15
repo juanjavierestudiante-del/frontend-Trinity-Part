@@ -8,6 +8,7 @@ import ErrorBoundary from "./components/ui/ErrorBoundary/ErrorBoundary";
 import EmptyFeature from "./components/ui/EmptyFeature/EmptyFeature";
 import Loader from "./components/ui/Loader/Loader";
 import { featureCarrito } from "./config/features";
+const IMPORTADOR_ENABLED = import.meta.env.VITE_IMPORTADOR_ENABLED === "true";
 
 // ====================
 // Páginas (carga perezosa / code-splitting por ruta)
@@ -43,6 +44,11 @@ import AdminLayout from "./components/admin/AdminLayout";
 const ProductoFormPage = lazy(() => import("./pages/admin/ProductoFormPage"));
 const ProductosPage = lazy(() => import("./pages/admin/ProductosPage"));
 const ProductoDetallePage = lazy(() => import("./pages/admin/ProductoDetallePage"));
+/* IMPORTADOR_LAZY_START */
+const ImportadorPage = IMPORTADOR_ENABLED
+  ? lazy(() => import("./pages/admin/ImportadorPage"))
+  : null;
+/* IMPORTADOR_LAZY_END */
 const CategoriasPage = lazy(() => import("./pages/admin/CategoriasPage"));
 const CategoriaFormPage = lazy(() => import("./pages/admin/CategoriaFormPage"));
 const MarcasPage = lazy(() => import("./pages/admin/MarcasPage"));
@@ -163,6 +169,20 @@ export default function App() {
                 path="productos/:id/editar"
                 element={<ProtectedRoute roles={["ADMIN"]}><ProductoDetallePage /></ProtectedRoute>}
               />
+              {/* IMPORTADOR_ROUTES_START */}
+              {IMPORTADOR_ENABLED && ImportadorPage ? (
+                <>
+                  <Route
+                    path="importador"
+                    element={<ProtectedRoute roles={["ADMIN"]}><ImportadorPage /></ProtectedRoute>}
+                  />
+                  <Route
+                    path="importador/:id"
+                    element={<ProtectedRoute roles={["ADMIN"]}><ImportadorPage /></ProtectedRoute>}
+                  />
+                </>
+              ) : null}
+              {/* IMPORTADOR_ROUTES_END */}
               <Route
                 path="categorias"
                 element={<ProtectedRoute roles={["ADMIN", "EMPLEADO"]}><CategoriasPage /></ProtectedRoute>}

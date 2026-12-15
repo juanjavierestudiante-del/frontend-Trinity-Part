@@ -11,4 +11,4 @@ export const calcularTotalLinea = (
     .toFixed(2);
 };
 
-export const formatearBs = (valor: string | number): string => `Bs. ${new Decimal(valor).toFixed(2)}`;
+export const formatearBs = (valor: Decimal.Value): string => `Bs. ${new Decimal(valor).toFixed(2)}`;
