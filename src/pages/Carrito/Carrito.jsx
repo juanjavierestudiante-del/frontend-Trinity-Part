@@ -73,7 +73,7 @@ export default function Carrito() {
             <Link
               to="/login"
               state={{ from: location.pathname }}
-              className="text-lg font-bold text-primary hover:underline"
+              className="text-lg font-bold text-primary hover:underline max-md:inline-flex max-md:min-h-11 max-md:items-center"
             >
               Iniciar sesión
             </Link>
@@ -94,7 +94,7 @@ export default function Carrito() {
             </p>
             <Link
               to={user.rol === "ADMIN" ? "/admin/dashboard" : "/admin/pedidos"}
-              className="text-lg font-bold text-primary hover:underline"
+              className="text-lg font-bold text-primary hover:underline max-md:inline-flex max-md:min-h-11 max-md:items-center"
             >
               Ir al panel
             </Link>
@@ -162,7 +162,7 @@ export default function Carrito() {
         ) : items.length === 0 ? (
           <Card variant="default" padding={false} className="p-6 text-center sm:p-12">
             <p className="mb-4 text-2xl text-gray-600">Tu carrito está vacío</p>
-            <Link to="/catalogo" className="text-lg font-bold text-primary hover:underline">
+            <Link to="/catalogo" className="text-lg font-bold text-primary hover:underline max-md:inline-flex max-md:min-h-11 max-md:items-center">
               Continuar comprando
             </Link>
           </Card>

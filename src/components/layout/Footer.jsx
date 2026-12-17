@@ -19,74 +19,74 @@ function IconoWhatsApp({ size = 16 }) {
 export default function Footer() {
   return (
     <footer className="text-white bg-gradient-to-r from-primary via-primary to-secondary">
-      <div className="px-4 py-12 mx-auto max-w-7xl">
-        <div className="grid grid-cols-1 gap-8 mb-8 md:grid-cols-4">
-          <div>
+      <div className="px-4 py-12 mx-auto max-w-7xl max-md:py-8">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-6 mb-8 md:grid-cols-4 md:gap-8">
+          <div className="max-md:col-span-2">
             <h2 className="mb-4 text-xl font-bold font-display">Trinity Party & Events</h2>
             <p className="text-sm text-white/80">
               Tu tienda especializada en artículos para fiestas y celebraciones.
             </p>
           </div>
 
-          <div>
+          <div className="max-md:col-span-2">
             <h2 className="mb-4 font-bold">Navegación</h2>
-            <ul className="space-y-2 text-sm">
+            <ul className="space-y-2 text-sm max-md:grid max-md:grid-cols-2 max-md:gap-x-4 max-md:space-y-0">
               <li>
-                <Link to="/" className="transition text-white/80 hover:text-white">
+                <Link to="/" className="transition text-white/80 hover:text-white max-md:flex max-md:min-h-11 max-md:items-center">
                   Inicio
                 </Link>
               </li>
               <li>
-                <Link to="/catalogo" className="transition text-white/80 hover:text-white">
+                <Link to="/catalogo" className="transition text-white/80 hover:text-white max-md:flex max-md:min-h-11 max-md:items-center">
                   Tienda
                 </Link>
               </li>
               <li>
-                <Link to="/nosotros" className="transition text-white/80 hover:text-white">
+                <Link to="/nosotros" className="transition text-white/80 hover:text-white max-md:flex max-md:min-h-11 max-md:items-center">
                   Nosotros
                 </Link>
               </li>
               <li>
-                <Link to="/contactos" className="transition text-white/80 hover:text-white">
+                <Link to="/contactos" className="transition text-white/80 hover:text-white max-md:flex max-md:min-h-11 max-md:items-center">
                   Contacto
                 </Link>
               </li>
             </ul>
           </div>
 
-          <div>
+          <div className="max-md:col-span-2">
             <h2 className="mb-4 font-bold">Contacto</h2>
-            <ul className="space-y-2 text-sm">
-              <li className="flex items-center gap-2">
+            <ul className="space-y-2 text-sm max-md:space-y-0">
+              <li className="flex items-center gap-2 max-md:min-h-11">
                 <Mail size={16} />
                 <a
                   href="mailto:trinitypartyandevents@gmail.com"
-                  className="text-white/80 transition hover:text-white"
+                  className="text-white/80 transition hover:text-white max-md:flex max-md:min-h-11 max-md:items-center"
                 >
                   trinitypartyandevents@gmail.com
                 </a>
               </li>
-              <li className="flex items-center gap-2">
+              <li className="flex items-center gap-2 max-md:min-h-11">
                 <Phone size={16} />
                 <a
                   href="tel:+59164155834"
-                  className="text-white/80 transition hover:text-white"
+                  className="text-white/80 transition hover:text-white max-md:flex max-md:min-h-11 max-md:items-center"
                 >
                   +591 64155834
                 </a>
               </li>
-              <li className="flex items-center gap-2">
+              <li className="flex items-center gap-2 max-md:min-h-11">
                 <IconoWhatsApp size={16} />
                 <a
                   href="https://wa.me/59164155834"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-white/80 transition hover:text-white"
+                  className="text-white/80 transition hover:text-white max-md:flex max-md:min-h-11 max-md:items-center"
                 >
                   WhatsApp: +591 64155834
                 </a>
               </li>
-              <li className="flex items-center gap-2">
+              <li className="flex items-center gap-2 max-md:min-h-11">
                 <MapPin size={16} />
                 <span className="text-white/80">Calle Tablada, La Paz, Bolivia</span>
               </li>

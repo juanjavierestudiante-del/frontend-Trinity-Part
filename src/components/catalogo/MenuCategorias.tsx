@@ -24,7 +24,7 @@ function NodoCategoria({ categoria, slug, abiertas, toggle, nivel }: NodoCategor
       <div className="flex items-center justify-between">
         <Link
           to={`/categoria/${categoria.slug}`}
-          className={`flex-1 block py-2 pr-2 text-sm transition-all duration-200 rounded-lg ${
+          className={`flex-1 block py-2 pr-2 text-sm max-md:flex max-md:min-h-11 max-md:items-center transition-all duration-200 rounded-lg ${
             esRaiz ? 'px-3 font-semibold' : 'pl-2'
           } ${
             esActiva
@@ -42,7 +42,7 @@ function NodoCategoria({ categoria, slug, abiertas, toggle, nivel }: NodoCategor
           <button
             type="button"
             onClick={() => toggle(categoria.idCategoria)}
-            className="flex h-10 w-10 items-center justify-center rounded-full p-2 text-primary-dark/60 transition-all duration-200 hover:bg-white/30 hover:text-primary-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="flex h-10 w-10 items-center justify-center rounded-full p-2 max-md:h-11 max-md:w-11 text-primary-dark/60 transition-all duration-200 hover:bg-white/30 hover:text-primary-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             aria-label="Expandir subcategorías"
           >
             <ChevronDown
@@ -98,7 +98,7 @@ export default function MenuCategorias() {
         {slug && (
           <Link
             to="/catalogo"
-            className="flex items-center gap-1 text-xs font-semibold text-primary-dark hover:text-primary transition-colors"
+            className="flex items-center gap-1 text-xs font-semibold text-primary-dark hover:text-primary transition-colors max-md:min-h-11 max-md:px-2"
           >
             <X size={12} />
             Quitar filtro

@@ -230,7 +230,7 @@ export default function Nav() {
             {esCliente && (
               <Link
                 to="/carrito"
-                className="relative p-2.5 rounded-full bg-white/10 hover:bg-white/20 transition-all duration-300"
+                className="relative p-2.5 rounded-full bg-white/10 hover:bg-white/20 transition-all duration-300 max-md:flex max-md:h-11 max-md:w-11 max-md:items-center max-md:justify-center max-md:p-0"
                 aria-label={etiquetaCarrito}
               >
                 <ShoppingCart className="w-5 h-5" />

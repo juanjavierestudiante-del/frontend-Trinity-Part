@@ -55,10 +55,12 @@ export function ResumenProducto({
           ) : null}
         </div>
       ) : null}
-      <p className="text-sm font-medium text-ink">
-        {variante?.valor ? `Color: ${variante.valor.valor}` : 'Presentación única'}
-        {presentacion ? ` · ${presentacion.nombre}` : ''}
-      </p>
+      {!compacto ? (
+        <p className="text-sm font-medium text-ink">
+          {variante?.valor ? `Color: ${variante.valor.valor}` : 'Presentación única'}
+          {presentacion ? ` · ${presentacion.nombre}` : ''}
+        </p>
+      ) : null}
       <PrecioLineaDisplay
         precio={precio}
         presentacion={presentacion}
@@ -88,6 +90,7 @@ interface BuyBoxProps {
   onComprar: () => void;
   onComprarAhora: () => void;
   ctaMovilRef: (elemento: HTMLDivElement | null) => void;
+  opcionesMovilRef: (elemento: HTMLDivElement | null) => void;
 }
 
 export default function BuyBox({
@@ -109,6 +112,7 @@ export default function BuyBox({
   onComprar,
   onComprarAhora,
   ctaMovilRef,
+  opcionesMovilRef,
 }: BuyBoxProps) {
   const [esTelefono, setEsTelefono] = useState(() => window.matchMedia('(max-width: 767px)').matches);
   const tipoPresentacion = presentacion
@@ -132,18 +136,20 @@ export default function BuyBox({
   }, []);
 
   const opciones = (
-    <div className="space-y-4">
+    <div className={esTelefono ? 'space-y-2.5' : 'space-y-4'}>
       <SelectorColor
         variantes={producto.variantes}
         seleccionada={variante}
         onSeleccionar={onSeleccionarVariante}
         minimoRequerido={presentacion?.minimo ?? 1}
+        enFila={esTelefono}
       />
       <SelectorPresentacion
         presentaciones={producto.presentaciones}
         seleccionada={presentacion}
         lista={lista}
         onSeleccionar={onSeleccionarPresentacion}
+        compacta={esTelefono}
       />
       <SelectorCantidad
         cantidad={cantidad}
@@ -155,21 +161,25 @@ export default function BuyBox({
         disabled={!precio?.disponible}
       />
       <div className="space-y-0.5 text-xs text-muted">
-        <p>
-          {tipoPresentacion === 'PACK' && presentacion
-            ? `Stock de este color: ${stockComercial} ${
-                stockComercial === 1 ? 'pack' : 'packs'
-              } (${unidadesSueltas} unidades sueltas)`
-            : `Stock de este color: ${stock} unidades`}
-        </p>
-        <p>
-          {tipoPresentacion === 'PACK'
-            ? `Máximo comprable: ${maximoComercial} ${
-                maximoComercial === 1 ? 'pack' : 'packs'
-              }`
-            : `Máximo comprable: ${maximo} unidades`}
-        </p>
-        {lista ? <p>Lista de precios: {lista.nombre}</p> : null}
+        {!esTelefono ? (
+          <>
+            <p>
+              {tipoPresentacion === 'PACK' && presentacion
+                ? `Stock de este color: ${stockComercial} ${
+                    stockComercial === 1 ? 'pack' : 'packs'
+                  } (${unidadesSueltas} unidades sueltas)`
+                : `Stock de este color: ${stock} unidades`}
+            </p>
+            <p>
+              {tipoPresentacion === 'PACK'
+                ? `Máximo comprable: ${maximoComercial} ${
+                    maximoComercial === 1 ? 'pack' : 'packs'
+                  }`
+                : `Máximo comprable: ${maximo} unidades`}
+            </p>
+          </>
+        ) : null}
+        {lista && !esTelefono ? <p>Lista de precios: {lista.nombre}</p> : null}
       </div>
     </div>
   );
@@ -209,7 +219,7 @@ export default function BuyBox({
   );
 
   return (
-    <Card variant="highlight" accent="brand" padding="md" className="overflow-hidden sm:p-4">
+    <Card variant="highlight" accent="brand" padding="sm" className="overflow-hidden sm:p-4">
       <div className="hidden space-y-4 lg:block">
         <ResumenProducto
           producto={producto}
@@ -222,20 +232,28 @@ export default function BuyBox({
         {cta}
       </div>
 
-      <div className="space-y-3 lg:hidden">
-        {esTelefono ? cta : null}
-        <details className="group border-y border-white/55" data-mobile-options>
-          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-3 text-sm font-bold text-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset">
-            <span className="min-w-0 truncate">
-              Opciones
-              {variante?.valor ? ` · ${variante.valor.valor}` : ''}
-              {presentacion ? ` · ${presentacion.nombre}` : ''}
-            </span>
-            <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
-          </summary>
-          <div className="pb-4">{opciones}</div>
-        </details>
-        {!esTelefono ? cta : null}
+      <div className="lg:hidden">
+        {esTelefono ? (
+          <div className="space-y-3">
+            <div ref={opcionesMovilRef}>{opciones}</div>
+            {cta}
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <details className="group border-y border-white/55" data-mobile-options>
+              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-3 text-sm font-bold text-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset">
+                <span className="min-w-0 truncate">
+                  Opciones
+                  {variante?.valor ? ` · ${variante.valor.valor}` : ''}
+                  {presentacion ? ` · ${presentacion.nombre}` : ''}
+                </span>
+                <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
+              </summary>
+              <div className="pb-4">{opciones}</div>
+            </details>
+            {cta}
+          </div>
+        )}
       </div>
     </Card>
   );

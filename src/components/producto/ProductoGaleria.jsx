@@ -110,7 +110,7 @@ export default function ProductoGaleria({ imagenes = [], nombre }) {
       >
         <div
           ref={carruselRef}
-          className="relative aspect-[4/5] touch-pan-y bg-white/20 md:hidden"
+          className="relative h-[35dvh] min-h-40 touch-pan-y bg-white/20 md:hidden"
           onPointerDown={(event) => {
             touchStartX.current = event.clientX;
           }}

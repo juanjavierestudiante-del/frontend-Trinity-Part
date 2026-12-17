@@ -55,7 +55,7 @@ export default function Login() {
       footer={
         <p className="text-center text-sm text-muted">
           ¿No tienes cuenta?{" "}
-          <Link to="/registro" className="font-semibold text-primary hover:text-primary-dark hover:underline">
+          <Link to="/registro" className="font-semibold text-primary hover:text-primary-dark hover:underline max-md:-my-3.5 max-md:inline-block max-md:py-3.5">
             Regístrate aquí
           </Link>
         </p>

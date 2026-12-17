@@ -87,7 +87,7 @@ function CatalogoContenido() {
         }
       />
       <div className="mx-auto max-w-7xl">
-        <header className="mb-7 space-y-4 sm:mb-10">
+        <header className="mb-7 space-y-4 max-md:mt-7 sm:mb-10">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.25em] text-primary sm:text-sm sm:tracking-[0.3em]">Catálogo</p>
             <h1 className="mt-2 text-3xl font-black text-gray-900 font-display sm:text-4xl">{title}</h1>

@@ -46,7 +46,7 @@ export default function Contacto() {
                   <h3 className="font-bold text-ink">Email</h3>
                   <a
                     href="mailto:trinitypartyandevents@gmail.com"
-                    className="text-muted transition hover:text-primary"
+                    className="text-muted transition hover:text-primary max-md:inline-flex max-md:min-h-11 max-md:items-center"
                   >
                     trinitypartyandevents@gmail.com
                   </a>
@@ -61,7 +61,7 @@ export default function Contacto() {
                   <h3 className="font-bold text-ink">Teléfono</h3>
                   <a
                     href="tel:+59164155834"
-                    className="text-muted transition hover:text-primary"
+                    className="text-muted transition hover:text-primary max-md:inline-flex max-md:min-h-11 max-md:items-center"
                   >
                     +591 64155834
                   </a>
@@ -78,7 +78,7 @@ export default function Contacto() {
                     href="https://wa.me/59164155834"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-muted transition hover:text-primary"
+                    className="text-muted transition hover:text-primary max-md:inline-flex max-md:min-h-11 max-md:items-center"
                   >
                     +591 64155834
                   </a>

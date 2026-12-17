@@ -78,7 +78,7 @@ export default function Input(props) {
           required={required}
           aria-invalid={!!error}
           aria-describedby={describedBy}
-          className={`block w-full rounded-md border px-3 ${sizeClass} focus:outline-none focus:ring-2 ${inputClass} ${icon ? 'pl-10' : ''} ${endAdornment ? 'pr-12' : ''} ${error ? 'border-red-500' : ''}`}
+          className={`block w-full rounded-md border px-3 ${sizeClass} max-md:min-h-11 max-md:text-base focus:outline-none focus:ring-2 ${inputClass} ${icon ? 'pl-10' : ''} ${endAdornment ? 'pr-12' : ''} ${error ? 'border-red-500' : ''}`}
           {...rest}
         />
         {endAdornment ? <div className="absolute right-1 top-1/2 -translate-y-1/2">{endAdornment}</div> : null}

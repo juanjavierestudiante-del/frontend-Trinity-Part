@@ -377,7 +377,7 @@ export default function Checkout() {
             <p className="mb-4 text-2xl text-ink">Tu carrito está vacío</p>
             <Link
               to="/catalogo"
-              className="text-lg font-bold text-primary-dark hover:underline"
+              className="text-lg font-bold text-primary-dark hover:underline max-md:inline-flex max-md:min-h-11 max-md:items-center"
             >
               Continuar comprando
             </Link>

@@ -61,14 +61,16 @@ export default function PrecioLineaDisplay({
   if (compacto) {
     return (
       <section aria-label="Precio del producto" aria-live="polite" className="space-y-1">
-        <p className="font-display text-3xl font-black leading-none text-primary-dark">
-          {formatearBs(precioComercial)}
-        </p>
-        <p className="text-xs font-medium text-muted">
-          {tipo === 'PACK' && presentacion
-            ? `por ${presentacion.nombre}`
-            : 'por unidad'}
-        </p>
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+          <p className="font-display text-3xl font-black leading-none text-primary-dark">
+            {formatearBs(precioComercial)}
+          </p>
+          <p className="text-xs font-medium text-muted">
+            {tipo === 'PACK' && presentacion
+              ? `por ${presentacion.nombre}`
+              : 'por unidad'}
+          </p>
+        </div>
         {tipo === 'PACK' && (
           <p className="text-sm font-semibold text-ink">
             {formatearBs(precio.precioUnitario)} por unidad

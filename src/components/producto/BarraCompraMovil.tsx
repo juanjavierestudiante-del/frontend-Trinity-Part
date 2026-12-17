@@ -8,7 +8,9 @@ interface Props {
   motivo: string;
   deshabilitado: boolean;
   estadoCompra?: 'idle' | 'agregado' | 'error';
+  requiereOpcion: boolean;
   onComprar: () => void;
+  onElegirOpciones: () => void;
 }
 
 export default function BarraCompraMovil({
@@ -17,7 +19,9 @@ export default function BarraCompraMovil({
   motivo,
   deshabilitado,
   estadoCompra = 'idle',
+  requiereOpcion,
   onComprar,
+  onElegirOpciones,
 }: Props) {
   const IconoCompra =
     estadoCompra === 'agregado' ? Check : estadoCompra === 'error' ? CircleAlert : ShoppingCart;
@@ -49,9 +53,9 @@ export default function BarraCompraMovil({
           size="md"
           variant={varianteCompra}
           disabled={deshabilitado}
-          onClick={onComprar}
+          onClick={requiereOpcion ? onElegirOpciones : onComprar}
           icon={IconoCompra}
-          className="max-w-40 shrink-0 overflow-hidden px-3 text-xs text-ellipsis sm:text-sm"
+          className="!h-11 max-w-40 shrink-0 overflow-hidden px-3 text-xs text-ellipsis sm:text-sm"
           title={etiqueta}
         >
           {etiqueta}

@@ -110,7 +110,7 @@ export default function Registro() {
       footer={
         <p className="text-center text-sm text-muted">
           ¿Ya tienes cuenta?{" "}
-          <Link to="/login" className="font-semibold text-primary hover:text-primary-dark hover:underline">
+          <Link to="/login" className="font-semibold text-primary hover:text-primary-dark hover:underline max-md:-my-3.5 max-md:inline-block max-md:py-3.5">
             Inicia sesión aquí
           </Link>
         </p>

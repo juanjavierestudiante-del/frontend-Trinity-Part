@@ -40,6 +40,8 @@ import {
   clasificarPresentacion,
 } from '../../utils/presentacionVenta';
 
+const ALTURA_BARRA_MOVIL = 88;
+
 const ordenarImagenes = (imagenes: ImagenPublica[]): ImagenPublica[] =>
   [...imagenes].sort(
     (a, b) => Number(b.principal) - Number(a.principal) || a.orden - b.orden
@@ -132,6 +134,7 @@ export default function PaginaProducto() {
     cantidad: 1,
   });
   const [ctaMovilElemento, setCtaMovilElemento] = useState<HTMLDivElement | null>(null);
+  const [opcionesMovilElemento, setOpcionesMovilElemento] = useState<HTMLDivElement | null>(null);
   const [mostrarBarraMovil, setMostrarBarraMovil] = useState(false);
 
   const limpiarAvisoCompra = () => {
@@ -226,9 +229,11 @@ export default function PaginaProducto() {
     const consultaMovil = window.matchMedia('(max-width: 767px)');
     const actualizar = () => {
       const posicion = elemento.getBoundingClientRect();
-      setMostrarBarraMovil(
-        consultaMovil.matches && (posicion.top > window.innerHeight - 24 || posicion.bottom < 24)
-      );
+      const visibleSobreBarra =
+        posicion.height > 0 &&
+        posicion.top >= 0 &&
+        posicion.bottom <= window.innerHeight - ALTURA_BARRA_MOVIL;
+      setMostrarBarraMovil(consultaMovil.matches && !visibleSobreBarra);
     };
     const observador = new IntersectionObserver(actualizar);
     observador.observe(elemento);
@@ -252,6 +257,14 @@ export default function PaginaProducto() {
     },
     []
   );
+
+  useEffect(() => {
+    if (!mostrarBarraMovil) return undefined;
+    document.body.style.paddingBottom = `calc(${ALTURA_BARRA_MOVIL}px + env(safe-area-inset-bottom))`;
+    return () => {
+      document.body.style.paddingBottom = '';
+    };
+  }, [mostrarBarraMovil]);
 
   if (isLoading) {
     return (
@@ -305,6 +318,10 @@ export default function PaginaProducto() {
           ? 'Agregar al carrito'
           : 'Compra disponible próximamente');
   const compraDeshabilitada = !featureCompraPublica || Boolean(motivoCompra);
+  const requiereOpcion =
+    motivoCompra === 'Elige un color' || motivoCompra === 'Elige una presentación';
+  const irAOpciones = () =>
+    opcionesMovilElemento?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 
   const imagenPrincipal = imagenes.find((imagen) => imagen.principal)?.url ?? imagenes[0]?.url;
   const disponibleParaCompra =
@@ -433,7 +450,7 @@ export default function PaginaProducto() {
   };
 
   return (
-    <div className={`min-h-screen px-4 py-4 sm:py-10 ${mostrarBarraMovil ? 'pb-28 md:pb-10' : ''}`}>
+    <div className="min-h-screen px-4 py-4 sm:py-10">
       <Seo
         title={`${producto.nombre} | Trinity Party & Events`}
         description={producto.descripcionCorta ?? producto.descripcion ?? undefined}
@@ -478,6 +495,7 @@ export default function PaginaProducto() {
               onComprar={agregarAlCarrito}
               onComprarAhora={comprarAhora}
               ctaMovilRef={setCtaMovilElemento}
+              opcionesMovilRef={setOpcionesMovilElemento}
             />
           </aside>
           <div className="hidden space-y-6 lg:col-start-1 lg:row-start-2 lg:block">
@@ -531,9 +549,11 @@ export default function PaginaProducto() {
           total={totalLinea}
           etiqueta={etiquetaCompra}
           motivo={motivoCompra}
-          deshabilitado={compraDeshabilitada}
+          deshabilitado={compraDeshabilitada && !requiereOpcion}
           estadoCompra={estadoCompra}
+          requiereOpcion={requiereOpcion}
           onComprar={agregarAlCarrito}
+          onElegirOpciones={irAOpciones}
         />
       ) : null}
       {avisoCompra ? (
