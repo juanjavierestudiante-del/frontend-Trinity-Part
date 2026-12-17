@@ -234,8 +234,8 @@ export default function Nav() {
                 aria-label={etiquetaCarrito}
               >
                 <ShoppingCart className="w-5 h-5" />
-                {contador ? (
-                  <span className="absolute -top-1 -right-1 bg-secondary text-[10px] font-bold px-1.5 py-0.5 rounded-full border border-primary">
+                {cartCount > 0 ? (
+                  <span className="absolute -top-1 -right-1 bg-secondary text-[10px] max-md:text-xs font-bold px-1.5 py-0.5 rounded-full border border-primary">
                     {cartCount}
                   </span>
                 ) : null}
