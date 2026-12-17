@@ -21,6 +21,7 @@ import Seo from '../../components/seo/Seo';
 import ProductoGaleria from '../../components/producto/ProductoGaleria';
 import BuyBox, { ResumenProducto } from '../../components/producto/BuyBox';
 import BarraCompraMovil from '../../components/producto/BarraCompraMovil';
+import CompartirProductoAdmin from '../../components/producto/CompartirProductoAdmin';
 import {
   estaDisponible,
   maximoComprable,
@@ -551,6 +552,12 @@ export default function PaginaProducto() {
           {avisoCompra.texto}
         </Toast>
       ) : null}
+      <CompartirProductoAdmin
+        producto={producto}
+        varianteSeleccionada={varianteSeleccionada}
+        presentacionSeleccionada={presentacionSeleccionada}
+        imagenesActuales={imagenes}
+      />
     </div>
   );
 }

@@ -1,0 +1,181 @@
+import Decimal from 'decimal.js';
+import type {
+  ImagenPublica,
+  ListaPrecioProductoPublica,
+  PresentacionProductoPublica,
+  ProductoPublicoDetalle,
+  VarianteProductoPublica,
+} from '../types/catalogo.types';
+import {
+  obtenerListaEfectiva,
+  obtenerPrecioPresentacion,
+  ordenarPresentaciones,
+} from '../components/producto/seleccionProducto.utils';
+import { calcularPrecioComercial } from './presentacionVenta';
+
+export const SLUG_PILOTO_COMPARTIR = 'alambre-led-3-metros';
+
+export type ModoCompartir = 'producto' | 'variante';
+
+export interface ColorCompartir {
+  nombre: string;
+  hex: string | null;
+}
+
+export interface DatosCompartir {
+  modo: ModoCompartir;
+  slug: string;
+  nombreProducto: string;
+  imagenUrl: string;
+  precio: string | null;
+  color: ColorCompartir | null;
+  presentacion: string | null;
+  colores: ColorCompartir[];
+}
+
+export const puedeCompartirProducto = (
+  rol: string | null | undefined,
+  slug: string | null | undefined,
+): boolean => rol === 'ADMIN' && slug === SLUG_PILOTO_COMPARTIR;
+
+export const normalizarColorHex = (valor: string | null | undefined): string | null => {
+  if (!valor) return null;
+  const color = valor.trim();
+  if (/^#[0-9a-f]{6}$/i.test(color)) return color.toUpperCase();
+  if (/^#[0-9a-f]{3}$/i.test(color)) {
+    const [r, g, b] = color.slice(1).split('');
+    return `#${r}${r}${g}${g}${b}${b}`.toUpperCase();
+  }
+  return null;
+};
+
+export const formatearPrecioCompartir = (valor: Decimal.Value): string => {
+  const [entero, decimales] = new Decimal(valor).toFixed(2).split('.');
+  const enteroConMiles = entero.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return `Bs ${enteroConMiles},${decimales}`;
+};
+
+const fotoPrincipalProducto = (imagenes: ImagenPublica[]): string | null => {
+  const ordenadas = [...imagenes]
+    .filter((imagen) => Boolean(imagen.url))
+    .sort(
+      (a, b) =>
+        Number(b.principal) - Number(a.principal) ||
+        a.orden - b.orden ||
+        a.idImagen - b.idImagen,
+    );
+  return ordenadas[0]?.url ?? null;
+};
+
+const presentacionPrincipal = (
+  presentaciones: PresentacionProductoPublica[],
+): PresentacionProductoPublica | null => {
+  const ordenadas = ordenarPresentaciones(presentaciones);
+  return ordenadas.find((presentacion) => presentacion.principal) ?? ordenadas[0] ?? null;
+};
+
+const precioComercialDeVariante = (
+  variante: VarianteProductoPublica,
+  presentacion: PresentacionProductoPublica | null,
+  listasPrecio: ListaPrecioProductoPublica[],
+): Decimal | null => {
+  if (!presentacion) return null;
+  const lista = obtenerListaEfectiva(variante, listasPrecio);
+  const precio = obtenerPrecioPresentacion(lista, presentacion.idPresentacion);
+  if (!precio?.disponible || precio.precioUnitario === null) return null;
+  try {
+    const comercial = calcularPrecioComercial(precio.precioUnitario, presentacion);
+    return comercial.isFinite() && comercial.gt(0) ? comercial : null;
+  } catch {
+    return null;
+  }
+};
+
+const coloresActivos = (variantes: VarianteProductoPublica[]): ColorCompartir[] =>
+  variantes.flatMap((variante) => {
+    const nombre = variante.valor?.valor.trim();
+    if (!nombre) return [];
+    return [{ nombre, hex: normalizarColorHex(variante.valor?.visualValue) }];
+  });
+
+export const construirDatosProducto = (
+  producto: ProductoPublicoDetalle,
+): DatosCompartir | null => {
+  const imagenUrl = fotoPrincipalProducto(producto.imagenes);
+  if (!imagenUrl) return null;
+
+  const presentacion = presentacionPrincipal(producto.presentaciones);
+  let precioMinimo: Decimal | null = null;
+  for (const variante of producto.variantes) {
+    const precio = precioComercialDeVariante(variante, presentacion, producto.listasPrecio);
+    if (precio && (!precioMinimo || precio.lt(precioMinimo))) precioMinimo = precio;
+  }
+
+  return {
+    modo: 'producto',
+    slug: producto.slug,
+    nombreProducto: producto.nombre,
+    imagenUrl,
+    precio: precioMinimo ? formatearPrecioCompartir(precioMinimo) : null,
+    color: null,
+    presentacion: null,
+    colores: coloresActivos(producto.variantes),
+  };
+};
+
+export const construirDatosVariante = (
+  producto: ProductoPublicoDetalle,
+  variante: VarianteProductoPublica | null,
+  presentacion: PresentacionProductoPublica | null,
+  imagenUrl: string | null | undefined,
+): DatosCompartir | null => {
+  if (!variante || !imagenUrl) return null;
+
+  const precio = precioComercialDeVariante(variante, presentacion, producto.listasPrecio);
+  const nombreColor = variante.valor?.valor.trim();
+
+  return {
+    modo: 'variante',
+    slug: producto.slug,
+    nombreProducto: producto.nombre,
+    imagenUrl,
+    precio: precio ? formatearPrecioCompartir(precio) : null,
+    color: nombreColor
+      ? { nombre: nombreColor, hex: normalizarColorHex(variante.valor?.visualValue) }
+      : null,
+    presentacion: presentacion?.nombre ?? null,
+    colores: [],
+  };
+};
+
+export const construirTextoCompartir = (datos: DatosCompartir, urlProducto: string): string => {
+  const lineas = [datos.nombreProducto];
+
+  if (datos.modo === 'producto') {
+    if (datos.precio) lineas.push(`Desde ${datos.precio}`);
+    if (datos.colores.length > 0) {
+      lineas.push(`Colores: ${datos.colores.map((color) => color.nombre).join(', ')}`);
+    }
+  } else {
+    if (datos.color) lineas.push(`Color: ${datos.color.nombre}`);
+    if (datos.precio) lineas.push(`Precio: ${datos.precio}`);
+    if (datos.presentacion) lineas.push(`Presentación: ${datos.presentacion}`);
+  }
+
+  lineas.push(urlProducto);
+  return lineas.join('\n');
+};
+
+const slugificar = (valor: string): string =>
+  valor
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
+export const nombreArchivoCompartir = (datos: DatosCompartir): string => {
+  if (datos.modo === 'producto') return `${datos.slug}-producto.png`;
+  const sufijo = datos.color ? slugificar(datos.color.nombre) : '';
+  return `${datos.slug}-${sufijo || 'variante'}.png`;
+};
