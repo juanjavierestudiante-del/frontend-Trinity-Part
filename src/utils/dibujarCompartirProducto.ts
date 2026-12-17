@@ -7,18 +7,42 @@ export const ALTO_IMAGEN_COMPARTIR = 1350;
 const LOGO_COMPARTIR_URL =
   'https://res.cloudinary.com/dslh6rwix/image/upload/q_auto/f_auto/v1780528934/logo_eolnrp.png';
 
-const COLOR_FONDO = '#FAF8FF';
-const COLOR_TARJETA = '#FFFFFF';
-const COLOR_TINTA = '#1A0B2E';
-const COLOR_MUTED = '#6B5FA0';
-const COLOR_PRIMARIO_OSCURO = '#5B1FB8';
-const COLOR_PRIMARIO_CLARO = '#EDE6FF';
-const COLOR_BORDE_TARJETA = '#E7DCFB';
-const COLOR_BORDE_CIRCULO = 'rgba(26, 11, 46, 0.18)';
-const COLOR_BORDE_CIRCULO_NEUTRO = '#D1BDF8';
+const PALETA = {
+  fondo: '#EDE6FF',
+  banda: '#5B1FB8',
+  acento: '#FF5FA3',
+  tinta: '#1A0B2E',
+  textoSecundario: '#3D2A6B',
+  blanco: '#FFFFFF',
+  neutro: '#C9B6F2',
+};
+
+const MARGEN = 64;
+const ANCHO_CONTENIDO = ANCHO_IMAGEN_COMPARTIR - MARGEN * 2;
+const LOGO = { x: MARGEN, y: 44, ancho: 150, alto: 100 };
+const TARJETA = { x: MARGEN, y: 168, ancho: ANCHO_CONTENIDO, alto: 680, radio: 40 };
+const FOTO_INSET = 32;
+const BANDA = { y: 1160, alto: ALTO_IMAGEN_COMPARTIR - 1160, filete: 10 };
+const ZONA_TEXTO = { inicio: TARJETA.y + TARJETA.alto + 36, fin: BANDA.y - 26 };
+const ALTO_FILA_COLOR = 52;
+const LINEA_DESCRIPCION = 38;
+const ESPACIO_TITULO_COLOR = 14;
+const ESPACIO_COLOR_DESCRIPCION = 18;
+const ESPACIO_TITULO_DESCRIPCION = 16;
+const MAXIMO_COLORES_VISIBLES = 6;
 
 const FUENTE_TITULO = '"Bricolage Grotesque", sans-serif';
 const FUENTE_TEXTO = '"DM Sans", sans-serif';
+
+const ESTILOS_CANDIDATOS = [
+  { tamano: 56, lineasTitulo: 2, lineasDescripcion: 3 },
+  { tamano: 56, lineasTitulo: 2, lineasDescripcion: 2 },
+  { tamano: 56, lineasTitulo: 2, lineasDescripcion: 1 },
+  { tamano: 48, lineasTitulo: 2, lineasDescripcion: 2 },
+  { tamano: 48, lineasTitulo: 2, lineasDescripcion: 1 },
+  { tamano: 48, lineasTitulo: 1, lineasDescripcion: 1 },
+  { tamano: 48, lineasTitulo: 1, lineasDescripcion: 0 },
+];
 
 const cacheImagenes = new Map<string, Promise<HTMLImageElement>>();
 
@@ -44,10 +68,10 @@ function cargarImagen(url: string): Promise<HTMLImageElement> {
 async function esperarFuentes(): Promise<void> {
   if (!('fonts' in document)) return;
   await Promise.allSettled([
-    document.fonts.load(`700 44px ${FUENTE_TITULO}`),
+    document.fonts.load(`700 56px ${FUENTE_TITULO}`),
     document.fonts.load(`800 104px ${FUENTE_TITULO}`),
-    document.fonts.load(`600 30px ${FUENTE_TEXTO}`),
-    document.fonts.load(`500 24px ${FUENTE_TEXTO}`),
+    document.fonts.load(`500 30px ${FUENTE_TEXTO}`),
+    document.fonts.load(`600 26px ${FUENTE_TEXTO}`),
     document.fonts.load(`700 20px ${FUENTE_TEXTO}`),
   ]);
   await document.fonts.ready;
@@ -90,11 +114,7 @@ function dibujarImagenContenida(
   );
 }
 
-function recortarConElipsis(
-  ctx: CanvasRenderingContext2D,
-  texto: string,
-  anchoMaximo: number,
-): string {
+function recortarConElipsis(ctx: CanvasRenderingContext2D, texto: string, anchoMaximo: number): string {
   if (ctx.measureText(texto).width <= anchoMaximo) return texto;
   let recortado = texto;
   while (recortado.length > 1 && ctx.measureText(`${recortado}…`).width > anchoMaximo) {
@@ -103,20 +123,13 @@ function recortarConElipsis(
   return `${recortado.trimEnd()}…`;
 }
 
-function envolverTexto(
-  ctx: CanvasRenderingContext2D,
-  texto: string,
-  anchoMaximo: number,
-  maximoLineas: number,
-): string[] {
+function partirEnLineas(ctx: CanvasRenderingContext2D, texto: string, ancho: number): string[] {
   const palabras = texto.trim().split(/\s+/).filter(Boolean);
-  if (palabras.length === 0) return [];
-
   const lineas: string[] = [];
   let actual = '';
   for (const palabra of palabras) {
     const prueba = actual ? `${actual} ${palabra}` : palabra;
-    if (!actual || ctx.measureText(prueba).width <= anchoMaximo) {
+    if (!actual || ctx.measureText(prueba).width <= ancho) {
       actual = prueba;
     } else {
       lineas.push(actual);
@@ -124,35 +137,79 @@ function envolverTexto(
     }
   }
   if (actual) lineas.push(actual);
+  return lineas;
+}
 
+function ajustarLineas(
+  ctx: CanvasRenderingContext2D,
+  texto: string,
+  ancho: number,
+  maximoLineas: number,
+): string[] {
+  if (maximoLineas <= 0) return [];
+  const lineas = partirEnLineas(ctx, texto, ancho);
   if (lineas.length <= maximoLineas) return lineas;
 
   const visibles = lineas.slice(0, maximoLineas);
-  const resto = lineas.slice(maximoLineas).join(' ');
-  visibles[maximoLineas - 1] = recortarConElipsis(
-    ctx,
-    `${visibles[maximoLineas - 1]} ${resto}`,
-    anchoMaximo,
-  );
+  const palabras = visibles[maximoLineas - 1].split(' ');
+  while (palabras.length > 1 && ctx.measureText(`${palabras.join(' ')}…`).width > ancho) {
+    palabras.pop();
+  }
+  visibles[maximoLineas - 1] = `${palabras.join(' ')}…`;
   return visibles;
 }
 
-function dibujarTextoQueAjusta(
-  ctx: CanvasRenderingContext2D,
-  texto: string,
-  x: number,
-  y: number,
-  anchoMaximo: number,
-  tamanoInicial: number,
-  tamanoMinimo: number,
-): void {
-  let tamano = tamanoInicial;
+function fijarFuenteTitulo(ctx: CanvasRenderingContext2D, tamano: number): void {
   ctx.font = `700 ${tamano}px ${FUENTE_TITULO}`;
-  while (tamano > tamanoMinimo && ctx.measureText(texto).width > anchoMaximo) {
-    tamano -= 2;
-    ctx.font = `700 ${tamano}px ${FUENTE_TITULO}`;
+}
+
+function fijarFuenteDescripcion(ctx: CanvasRenderingContext2D): void {
+  ctx.font = `500 30px ${FUENTE_TEXTO}`;
+}
+
+interface PlanTexto {
+  tamanoTitulo: number;
+  lineasTitulo: string[];
+  lineasDescripcion: string[];
+  altoTotal: number;
+}
+
+function planificarTexto(
+  ctx: CanvasRenderingContext2D,
+  datos: DatosCompartir,
+): PlanTexto {
+  const conFilaColor = datos.modo === 'variante' && datos.color !== null;
+
+  for (const estilo of ESTILOS_CANDIDATOS) {
+    fijarFuenteTitulo(ctx, estilo.tamano);
+    const lineasTitulo = ajustarLineas(ctx, datos.nombreProducto, ANCHO_CONTENIDO, estilo.lineasTitulo);
+    fijarFuenteDescripcion(ctx);
+    const lineasDescripcion = datos.descripcion
+      ? ajustarLineas(ctx, datos.descripcion, ANCHO_CONTENIDO, estilo.lineasDescripcion)
+      : [];
+
+    const altoTitulo = lineasTitulo.length * Math.round(estilo.tamano * 1.12);
+    const altoColor = conFilaColor ? ESPACIO_TITULO_COLOR + ALTO_FILA_COLOR : 0;
+    const altoDescripcion =
+      lineasDescripcion.length > 0
+        ? ESPACIO_COLOR_DESCRIPCION * (conFilaColor ? 1 : 0) +
+          ESPACIO_TITULO_DESCRIPCION +
+          lineasDescripcion.length * LINEA_DESCRIPCION
+        : 0;
+    const altoTotal = altoTitulo + altoColor + altoDescripcion;
+
+    if (ZONA_TEXTO.inicio + altoTotal <= ZONA_TEXTO.fin) {
+      return { tamanoTitulo: estilo.tamano, lineasTitulo, lineasDescripcion, altoTotal };
+    }
   }
-  ctx.fillText(recortarConElipsis(ctx, texto, anchoMaximo), x, y);
+
+  fijarFuenteTitulo(ctx, 48);
+  return {
+    tamanoTitulo: 48,
+    lineasTitulo: ajustarLineas(ctx, datos.nombreProducto, ANCHO_CONTENIDO, 1),
+    lineasDescripcion: [],
+    altoTotal: 0,
+  };
 }
 
 function inicialColor(nombre: string): string {
@@ -170,20 +227,21 @@ function dibujarCirculoColor(
   centroX: number,
   centroY: number,
   diametro: number,
+  anillo: string,
 ): void {
   const radio = diametro / 2;
   ctx.save();
   ctx.beginPath();
   ctx.arc(centroX, centroY, radio, 0, Math.PI * 2);
-  ctx.fillStyle = color.hex ?? COLOR_PRIMARIO_CLARO;
+  ctx.fillStyle = color.hex ?? PALETA.neutro;
   ctx.fill();
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = color.hex ? COLOR_BORDE_CIRCULO : COLOR_BORDE_CIRCULO_NEUTRO;
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = anillo;
   ctx.stroke();
 
   if (!color.hex) {
-    ctx.fillStyle = COLOR_PRIMARIO_OSCURO;
-    ctx.font = `700 20px ${FUENTE_TEXTO}`;
+    ctx.fillStyle = PALETA.tinta;
+    ctx.font = `700 ${Math.round(diametro * 0.42)}px ${FUENTE_TEXTO}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(inicialColor(color.nombre), centroX, centroY + 1);
@@ -197,184 +255,188 @@ function dibujarCirculoConteo(
   centroX: number,
   centroY: number,
   diametro: number,
+  colorFondo: string,
+  colorTexto: string,
 ): void {
-  const radio = diametro / 2;
   ctx.save();
   ctx.beginPath();
-  ctx.arc(centroX, centroY, radio, 0, Math.PI * 2);
-  ctx.fillStyle = COLOR_PRIMARIO_CLARO;
+  ctx.arc(centroX, centroY, diametro / 2, 0, Math.PI * 2);
+  ctx.fillStyle = colorFondo;
   ctx.fill();
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = COLOR_BORDE_CIRCULO_NEUTRO;
-  ctx.stroke();
-  ctx.fillStyle = COLOR_PRIMARIO_OSCURO;
-  ctx.font = `700 19px ${FUENTE_TEXTO}`;
+  ctx.fillStyle = colorTexto;
+  ctx.font = `700 22px ${FUENTE_TEXTO}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(`+${cantidadRestante}`, centroX, centroY + 1);
   ctx.restore();
 }
 
-function dibujarFilaColores(ctx: CanvasRenderingContext2D, colores: ColorCompartir[]): void {
-  const maximoVisibles = 6;
-  const diametro = 56;
-  const separacion = 16;
-  const inicioX = 72 + diametro / 2;
-  const centroY = 1280;
+function dibujarHilera(
+  ctx: CanvasRenderingContext2D,
+  colores: ColorCompartir[],
+  inicioX: number,
+  centroY: number,
+  diametro: number,
+  separacion: number,
+  anillo: string,
+  fondoContador: string,
+  textoContador: string,
+): void {
+  const sobra = colores.length > MAXIMO_COLORES_VISIBLES;
+  const visibles = sobra ? colores.slice(0, MAXIMO_COLORES_VISIBLES - 1) : colores;
 
-  if (colores.length <= maximoVisibles) {
-    colores.forEach((color, indice) => {
-      dibujarCirculoColor(
-        ctx,
-        color,
-        inicioX + indice * (diametro + separacion),
-        centroY,
-        diametro,
-      );
-    });
-    return;
-  }
-
-  const visibles = colores.slice(0, maximoVisibles - 1);
   visibles.forEach((color, indice) => {
     dibujarCirculoColor(
       ctx,
       color,
-      inicioX + indice * (diametro + separacion),
+      inicioX + diametro / 2 + indice * (diametro + separacion),
       centroY,
       diametro,
+      anillo,
     );
   });
-  dibujarCirculoConteo(
-    ctx,
-    colores.length - visibles.length,
-    inicioX + visibles.length * (diametro + separacion),
-    centroY,
-    diametro,
-  );
+  if (sobra) {
+    dibujarCirculoConteo(
+      ctx,
+      colores.length - visibles.length,
+      inicioX + diametro / 2 + visibles.length * (diametro + separacion),
+      centroY,
+      diametro,
+      fondoContador,
+      textoContador,
+    );
+  }
+}
+
+function anchoHilera(cantidad: number, diametro: number, separacion: number): number {
+  const elementos = Math.min(cantidad, MAXIMO_COLORES_VISIBLES);
+  return elementos * diametro + (elementos - 1) * separacion;
 }
 
 function dibujarLogo(ctx: CanvasRenderingContext2D, logo: HTMLImageElement): void {
-  dibujarImagenContenida(ctx, logo, 64, 42, 190, 128);
+  dibujarImagenContenida(ctx, logo, LOGO.x, LOGO.y, LOGO.ancho, LOGO.alto);
 }
 
 function dibujarTarjetaFoto(ctx: CanvasRenderingContext2D, foto: HTMLImageElement): void {
-  const tarjeta = { x: 64, y: 172, ancho: 952, alto: 770, radio: 52 };
   ctx.save();
-  pathRectanguloRedondeado(
-    ctx,
-    tarjeta.x,
-    tarjeta.y,
-    tarjeta.ancho,
-    tarjeta.alto,
-    tarjeta.radio,
-  );
-  ctx.shadowColor = 'rgba(134, 59, 255, 0.16)';
+  pathRectanguloRedondeado(ctx, TARJETA.x, TARJETA.y, TARJETA.ancho, TARJETA.alto, TARJETA.radio);
+  ctx.shadowColor = 'rgba(91, 31, 184, 0.22)';
   ctx.shadowBlur = 40;
-  ctx.shadowOffsetY = 16;
-  ctx.fillStyle = COLOR_TARJETA;
+  ctx.shadowOffsetY = 18;
+  ctx.fillStyle = PALETA.blanco;
   ctx.fill();
   ctx.restore();
 
   ctx.save();
   pathRectanguloRedondeado(
     ctx,
-    tarjeta.x,
-    tarjeta.y,
-    tarjeta.ancho,
-    tarjeta.alto,
-    tarjeta.radio,
-  );
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = COLOR_BORDE_TARJETA;
-  ctx.stroke();
-  ctx.restore();
-
-  const margenFoto = 32;
-  ctx.save();
-  pathRectanguloRedondeado(
-    ctx,
-    tarjeta.x + margenFoto,
-    tarjeta.y + margenFoto,
-    tarjeta.ancho - margenFoto * 2,
-    tarjeta.alto - margenFoto * 2,
-    34,
+    TARJETA.x + FOTO_INSET,
+    TARJETA.y + FOTO_INSET,
+    TARJETA.ancho - FOTO_INSET * 2,
+    TARJETA.alto - FOTO_INSET * 2,
+    TARJETA.radio - 12,
   );
   ctx.clip();
   dibujarImagenContenida(
     ctx,
     foto,
-    tarjeta.x + margenFoto,
-    tarjeta.y + margenFoto,
-    tarjeta.ancho - margenFoto * 2,
-    tarjeta.alto - margenFoto * 2,
+    TARJETA.x + FOTO_INSET,
+    TARJETA.y + FOTO_INSET,
+    TARJETA.ancho - FOTO_INSET * 2,
+    TARJETA.alto - FOTO_INSET * 2,
   );
   ctx.restore();
 }
 
-function dibujarPie(ctx: CanvasRenderingContext2D): void {
-  ctx.save();
-  ctx.fillStyle = COLOR_MUTED;
-  ctx.font = `500 24px ${FUENTE_TEXTO}`;
-  ctx.textAlign = 'right';
-  ctx.textBaseline = 'alphabetic';
-  ctx.fillText('trinitypartyevent.com', 1008, 1295);
-  ctx.restore();
-}
-
-function dibujarProducto(
-  ctx: CanvasRenderingContext2D,
-  datos: DatosCompartir,
-): void {
-  ctx.fillStyle = COLOR_TINTA;
-  ctx.font = `700 44px ${FUENTE_TITULO}`;
+function dibujarTexto(ctx: CanvasRenderingContext2D, datos: DatosCompartir, plan: PlanTexto): void {
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
-  const lineas = envolverTexto(ctx, datos.nombreProducto, 952, 2);
-  lineas.forEach((linea, indice) => {
-    ctx.fillText(linea, 64, 996 + indice * 52);
+  let cursor = ZONA_TEXTO.inicio;
+
+  fijarFuenteTitulo(ctx, plan.tamanoTitulo);
+  ctx.fillStyle = PALETA.tinta;
+  const salto = Math.round(plan.tamanoTitulo * 1.12);
+  plan.lineasTitulo.forEach((linea, indice) => {
+    ctx.fillText(linea, MARGEN, cursor + plan.tamanoTitulo + indice * salto);
   });
+  cursor += plan.lineasTitulo.length * salto;
 
-  if (datos.precio) {
-    ctx.fillStyle = COLOR_MUTED;
-    ctx.font = `600 28px ${FUENTE_TEXTO}`;
-    ctx.fillText('Desde', 68, 1100);
-
-    ctx.fillStyle = COLOR_PRIMARIO_OSCURO;
-    ctx.font = `800 104px ${FUENTE_TITULO}`;
-    ctx.fillText(recortarConElipsis(ctx, datos.precio, 940), 64, 1204);
+  if (datos.modo === 'variante' && datos.color) {
+    cursor += ESPACIO_TITULO_COLOR;
+    dibujarCirculoColor(ctx, datos.color, MARGEN + 26, cursor + ALTO_FILA_COLOR / 2, ALTO_FILA_COLOR, PALETA.banda);
+    fijarFuenteTitulo(ctx, 40);
+    ctx.fillStyle = PALETA.tinta;
+    ctx.fillText(
+      recortarConElipsis(ctx, datos.color.nombre, ANCHO_CONTENIDO - 78),
+      MARGEN + 78,
+      cursor + ALTO_FILA_COLOR / 2 + 14,
+    );
+    cursor += ALTO_FILA_COLOR;
   }
 
-  if (datos.colores.length > 0) {
-    dibujarFilaColores(ctx, datos.colores);
+  if (plan.lineasDescripcion.length > 0) {
+    cursor += ESPACIO_TITULO_DESCRIPCION + (datos.modo === 'variante' && datos.color ? ESPACIO_COLOR_DESCRIPCION : 0);
+    fijarFuenteDescripcion(ctx);
+    ctx.fillStyle = PALETA.textoSecundario;
+    plan.lineasDescripcion.forEach((linea, indice) => {
+      ctx.fillText(linea, MARGEN, cursor + 30 + indice * LINEA_DESCRIPCION);
+    });
   }
 }
 
-function dibujarVariante(
+function dibujarBanda(
   ctx: CanvasRenderingContext2D,
   datos: DatosCompartir,
 ): void {
+  ctx.fillStyle = PALETA.banda;
+  ctx.fillRect(0, BANDA.y, ANCHO_IMAGEN_COMPARTIR, BANDA.alto);
+  ctx.fillStyle = PALETA.acento;
+  ctx.fillRect(0, BANDA.y, ANCHO_IMAGEN_COMPARTIR, BANDA.filete);
+
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = COLOR_MUTED;
-  ctx.font = `600 30px ${FUENTE_TEXTO}`;
-  ctx.fillText(recortarConElipsis(ctx, datos.nombreProducto, 952), 64, 992);
-
-  if (datos.color) {
-    dibujarCirculoColor(ctx, datos.color, 94, 1038, 44);
-    ctx.fillStyle = COLOR_TINTA;
-    dibujarTextoQueAjusta(ctx, datos.color.nombre, 132, 1057, 876, 58, 38);
-  }
+  const baseline = BANDA.y + 150;
+  let anchoPrecio = 0;
 
   if (datos.precio) {
-    const etiqueta = datos.presentacion ? `Precio · ${datos.presentacion}` : 'Precio';
-    ctx.fillStyle = COLOR_MUTED;
-    ctx.font = `600 28px ${FUENTE_TEXTO}`;
-    ctx.fillText(recortarConElipsis(ctx, etiqueta, 952), 68, 1100);
+    ctx.fillStyle = PALETA.fondo;
+    ctx.font = `600 26px ${FUENTE_TEXTO}`;
+    ctx.fillText('Desde', MARGEN, BANDA.y + 56);
 
-    ctx.fillStyle = COLOR_PRIMARIO_OSCURO;
-    ctx.font = `800 104px ${FUENTE_TITULO}`;
-    ctx.fillText(recortarConElipsis(ctx, datos.precio, 940), 64, 1204);
+    const tamanoPrecio = 104;
+    ctx.fillStyle = PALETA.blanco;
+    ctx.font = `800 ${tamanoPrecio}px ${FUENTE_TITULO}`;
+    ctx.fillText(datos.precio, MARGEN, baseline);
+    anchoPrecio = ctx.measureText(datos.precio).width;
+  }
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = PALETA.fondo;
+  ctx.font = `600 24px ${FUENTE_TEXTO}`;
+  ctx.fillText('trinitypartyevent.com', ANCHO_IMAGEN_COMPARTIR - MARGEN, BANDA.y + 56);
+
+  if (datos.modo === 'producto') {
+    const diametro = 44;
+    const separacion = 12;
+    const ancho = anchoHilera(datos.colores.length, diametro, separacion);
+    const inicioX = ANCHO_IMAGEN_COMPARTIR - MARGEN - ancho;
+    if (datos.colores.length > 0 && inicioX - (MARGEN + anchoPrecio) > 40) {
+      dibujarHilera(
+        ctx,
+        datos.colores,
+        inicioX,
+        BANDA.y + 113,
+        diametro,
+        separacion,
+        PALETA.fondo,
+        PALETA.fondo,
+        PALETA.tinta,
+      );
+    }
+  } else if (datos.presentacion) {
+    ctx.fillStyle = PALETA.blanco;
+    ctx.font = `600 30px ${FUENTE_TEXTO}`;
+    ctx.fillText(datos.presentacion, ANCHO_IMAGEN_COMPARTIR - MARGEN, baseline);
   }
 }
 
@@ -398,29 +460,12 @@ export async function renderizarImagenCompartir(
   ctx.save();
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
-
-  ctx.fillStyle = COLOR_FONDO;
-  ctx.fillRect(0, 0, ANCHO_IMAGEN_COMPARTIR, ALTO_IMAGEN_COMPARTIR);
-
-  const brilloSuperiorDerecho = ctx.createRadialGradient(1030, -20, 0, 1030, -20, 540);
-  brilloSuperiorDerecho.addColorStop(0, 'rgba(255, 95, 163, 0.14)');
-  brilloSuperiorDerecho.addColorStop(1, 'rgba(255, 95, 163, 0)');
-  ctx.fillStyle = brilloSuperiorDerecho;
-  ctx.fillRect(0, 0, ANCHO_IMAGEN_COMPARTIR, ALTO_IMAGEN_COMPARTIR);
-
-  const brilloInferiorIzquierdo = ctx.createRadialGradient(20, 1350, 0, 20, 1350, 560);
-  brilloInferiorIzquierdo.addColorStop(0, 'rgba(134, 59, 255, 0.12)');
-  brilloInferiorIzquierdo.addColorStop(1, 'rgba(134, 59, 255, 0)');
-  ctx.fillStyle = brilloInferiorIzquierdo;
+  ctx.fillStyle = PALETA.fondo;
   ctx.fillRect(0, 0, ANCHO_IMAGEN_COMPARTIR, ALTO_IMAGEN_COMPARTIR);
 
   dibujarLogo(ctx, logo);
   dibujarTarjetaFoto(ctx, foto);
-  if (datos.modo === 'producto') {
-    dibujarProducto(ctx, datos);
-  } else {
-    dibujarVariante(ctx, datos);
-  }
-  dibujarPie(ctx);
+  dibujarTexto(ctx, datos, planificarTexto(ctx, datos));
+  dibujarBanda(ctx, datos);
   ctx.restore();
 }
