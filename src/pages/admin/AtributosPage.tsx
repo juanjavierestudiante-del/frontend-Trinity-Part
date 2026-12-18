@@ -111,11 +111,12 @@ function ModalAtributo({
   return (
     <Modal
       isOpen
+      surface="dark"
       onClose={accionEnCurso ? undefined : onClose}
       title={esEdicion ? `Editar atributo #${editing.atributo.idAtributo}` : 'Nuevo atributo'}
       footer={
         <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
-          <Button variant="ghost" onClick={onClose} disabled={accionEnCurso}>
+          <Button variant="gray" onClick={onClose} disabled={accionEnCurso}>
             Cancelar
           </Button>
           <Button onClick={guardar} loading={accionEnCurso} disabled={accionEnCurso}>
@@ -264,6 +265,7 @@ function ModalValor({
   return (
     <Modal
       isOpen
+      surface="dark"
       onClose={accionEnCurso ? undefined : onClose}
       title={
         esEdicion
@@ -272,7 +274,7 @@ function ModalValor({
       }
       footer={
         <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
-          <Button variant="ghost" onClick={onClose} disabled={accionEnCurso}>
+          <Button variant="gray" onClick={onClose} disabled={accionEnCurso}>
             Cancelar
           </Button>
           <Button onClick={guardar} loading={accionEnCurso} disabled={accionEnCurso}>
@@ -310,7 +312,7 @@ function ModalValor({
                 onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
                   setUsarNeutro(event.target.checked)
                 }
-                className="h-4 w-4 rounded border-gray-600 bg-gray-700 text-primary focus:ring-primary"
+                className="h-4 w-4 rounded border-gray-600 bg-gray-700 accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-gray-900"
               />
               <Label htmlFor="valor-neutro" dark className="mb-0">
                 Sin color (neutro)

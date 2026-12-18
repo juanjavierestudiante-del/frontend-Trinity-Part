@@ -20,9 +20,29 @@ export const SLUGS_PILOTO_COMPARTIR = [
 
 export type ModoCompartir = 'producto' | 'variante';
 
+export type OpcionCompartir = ModoCompartir | 'colores';
+
+export const COLORES_POR_LAMINA = 4;
+
 export interface ColorCompartir {
   nombre: string;
   hex: string | null;
+}
+
+export interface ColorLaminaCompartir extends ColorCompartir {
+  imagenUrl: string | null;
+  precio: string | null;
+}
+
+export interface DatosLaminaColores {
+  modo: 'colores';
+  slug: string;
+  nombreProducto: string;
+  presentacion: string | null;
+  colores: ColorLaminaCompartir[];
+  totalColores: number;
+  numeroPagina: number;
+  totalPaginas: number;
 }
 
 export interface DatosCompartir {
@@ -159,6 +179,71 @@ export const construirDatosVariante = (
     descripcion: textoDescripcion(producto),
   };
 };
+
+const fotoPrincipalVariante = (imagenes: ImagenPublica[]): string | null => {
+  const ordenadas = [...imagenes]
+    .filter((imagen) => Boolean(imagen.url))
+    .sort(
+      (a, b) =>
+        Number(b.principal) - Number(a.principal) ||
+        a.orden - b.orden ||
+        a.idImagen - b.idImagen,
+    );
+  return ordenadas[0]?.url ?? null;
+};
+
+export const construirPaginasColores = (
+  producto: ProductoPublicoDetalle,
+): DatosLaminaColores[] => {
+  const presentacion = presentacionPrincipal(producto.presentaciones);
+  const colores: ColorLaminaCompartir[] = [];
+
+  for (const variante of producto.variantes) {
+    const nombre = variante.valor?.valor.trim();
+    if (!nombre) continue;
+    const precio = precioComercialDeVariante(variante, presentacion, producto.listasPrecio);
+    colores.push({
+      nombre,
+      hex: normalizarColorHex(variante.valor?.visualValue),
+      imagenUrl: fotoPrincipalVariante(variante.imagenes),
+      precio: precio ? formatearPrecioCompartir(precio) : null,
+    });
+  }
+
+  const totalPaginas = Math.ceil(colores.length / COLORES_POR_LAMINA);
+  return Array.from({ length: totalPaginas }, (_, indice) => ({
+    modo: 'colores',
+    slug: producto.slug,
+    nombreProducto: producto.nombre,
+    presentacion: presentacion?.nombre ?? null,
+    colores: colores.slice(
+      indice * COLORES_POR_LAMINA,
+      indice * COLORES_POR_LAMINA + COLORES_POR_LAMINA,
+    ),
+    totalColores: colores.length,
+    numeroPagina: indice + 1,
+    totalPaginas,
+  }));
+};
+
+export const construirTextoColores = (
+  paginas: DatosLaminaColores[],
+  urlProducto: string,
+): string => {
+  if (paginas.length === 0) return urlProducto;
+
+  const lineas = [paginas[0].nombreProducto, 'Colores:'];
+  for (const pagina of paginas) {
+    for (const color of pagina.colores) {
+      lineas.push(`• ${color.nombre} — ${color.precio ?? 'Precio no disponible'}`);
+    }
+  }
+  lineas.push(urlProducto);
+  return lineas.join('\n');
+};
+
+export const nombreArchivoLaminaColores = (datos: DatosLaminaColores): string =>
+  `${datos.slug}-colores-${datos.numeroPagina}.png`;
 
 export const construirTextoCompartir = (datos: DatosCompartir, urlProducto: string): string => {
   const lineas = [datos.nombreProducto];

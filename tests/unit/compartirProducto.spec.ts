@@ -5,12 +5,16 @@ import type {
   VarianteProductoPublica,
 } from '../../src/types/catalogo.types';
 import {
+  COLORES_POR_LAMINA,
   construirDatosProducto,
   construirDatosVariante,
+  construirPaginasColores,
+  construirTextoColores,
   construirTextoCompartir,
   formatearPrecioCompartir,
   normalizarColorHex,
   nombreArchivoCompartir,
+  nombreArchivoLaminaColores,
   puedeCompartirProducto,
   SLUGS_PILOTO_COMPARTIR,
 } from '../../src/utils/compartirProducto';
@@ -281,6 +285,126 @@ test('si la descripción está vacía usa la descripción corta y, si tampoco ha
 
   const sinTexto = productoBase({ descripcion: null, descripcionCorta: '  ' });
   expect(construirDatosProducto(sinTexto)?.descripcion).toBeNull();
+});
+
+test('reparte los colores en láminas de 4 respetando estrictamente el orden del catálogo', () => {
+  const ordenCatalogo = ['Zeta', 'Alfa', 'Menta', 'Rojo', 'Azul', 'Verde', 'Negro', 'Rosa', 'Oro', 'Lila'];
+  const producto = productoBase({
+    slug: SLUG_CORTINA,
+    nombre: 'Cortina Metálica 2m x 1m',
+    variantes: [
+      ...ordenCatalogo.map((color, indice) => variante(indice + 1, color, null, 0)),
+      { ...variante(99, 'Sin valor', null, 0), valor: null },
+    ],
+    listasPrecio: [lista(1, [{ idPresentacion: 9, precioUnitario: '10.0000' }], true)],
+  });
+
+  const paginas = construirPaginasColores(producto);
+
+  expect(COLORES_POR_LAMINA).toBe(4);
+  expect(paginas).toHaveLength(3);
+  expect(paginas.map((pagina) => pagina.colores.length)).toEqual([4, 4, 2]);
+  expect(paginas.map((pagina) => pagina.numeroPagina)).toEqual([1, 2, 3]);
+  expect(paginas.flatMap((pagina) => pagina.colores.map((color) => color.nombre))).toEqual(
+    ordenCatalogo,
+  );
+  expect(paginas[0]).toMatchObject({
+    modo: 'colores',
+    slug: SLUG_CORTINA,
+    nombreProducto: 'Cortina Metálica 2m x 1m',
+    presentacion: 'Unidad',
+    totalColores: 10,
+    totalPaginas: 3,
+  });
+});
+
+test('ningún color se excluye por falta de precio y el listado copiado lo identifica', () => {
+  const producto = productoBase({
+    slug: SLUG_CORTINA,
+    nombre: 'Cortina Metálica 2m x 1m',
+    variantes: [
+      variante(1, 'Azul', '#0057FF', 0, 1),
+      variante(2, 'Rosa Gold', null, 0, 2),
+      variante(3, 'Rojo', '#E53935', 0, 1),
+    ],
+    listasPrecio: [
+      lista(1, [{ idPresentacion: 9, precioUnitario: '10.0000' }], true),
+      lista(2, []),
+    ],
+  });
+
+  const paginas = construirPaginasColores(producto);
+
+  expect(paginas).toHaveLength(1);
+  expect(paginas[0].colores.map((color) => color.nombre)).toEqual(['Azul', 'Rosa Gold', 'Rojo']);
+  expect(paginas[0].colores.map((color) => color.precio)).toEqual(['Bs 10,00', null, 'Bs 10,00']);
+  expect(JSON.stringify(paginas)).not.toMatch(/stock|disponib|agotad/i);
+
+  expect(
+    construirTextoColores(
+      paginas,
+      'https://www.trinitypartyevent.com/productos/cortina-metalica-2m-x-1m',
+    ),
+  ).toBe(
+    [
+      'Cortina Metálica 2m x 1m',
+      'Colores:',
+      '• Azul — Bs 10,00',
+      '• Rosa Gold — Precio no disponible',
+      '• Rojo — Bs 10,00',
+      'https://www.trinitypartyevent.com/productos/cortina-metalica-2m-x-1m',
+    ].join('\n'),
+  );
+});
+
+test('las láminas usan la foto propia de cada color y dejan sin foto a los colores que no la tienen', () => {
+  const conImagenes = (
+    idVariante: number,
+    nombreColor: string,
+    imagenes: Array<{ idImagen: number; url: string; principal: boolean; orden: number }>,
+  ): VarianteProductoPublica => ({
+    ...variante(idVariante, nombreColor, null, 0),
+    imagenes,
+  });
+  const producto = productoBase({
+    variantes: [
+      conImagenes(1, 'Azul', [
+        { idImagen: 11, url: 'https://imagenes.test/azul-secundaria.png', principal: false, orden: 1 },
+        { idImagen: 12, url: 'https://imagenes.test/azul-principal.png', principal: true, orden: 2 },
+      ]),
+      conImagenes(2, 'Rojo', [
+        { idImagen: 13, url: 'https://imagenes.test/rojo.png', principal: false, orden: 1 },
+      ]),
+      conImagenes(3, 'Verde', []),
+    ],
+  });
+
+  const colores = construirPaginasColores(producto)[0].colores;
+
+  expect(colores.map((color) => color.imagenUrl)).toEqual([
+    'https://imagenes.test/azul-principal.png',
+    'https://imagenes.test/rojo.png',
+    null,
+  ]);
+});
+
+test('sin colores activos no se generan láminas y el nombre de archivo incluye la página', () => {
+  const sinColores = productoBase({
+    variantes: [{ ...variante(1, 'Único', null, 10), valor: null }],
+  });
+  expect(construirPaginasColores(sinColores)).toEqual([]);
+
+  const paginas = construirPaginasColores(
+    productoBase({
+      slug: SLUG_CORTINA,
+      variantes: Array.from({ length: 5 }, (_, indice) =>
+        variante(indice + 1, `Color ${indice + 1}`, null, 0),
+      ),
+    }),
+  );
+  expect(nombreArchivoLaminaColores(paginas[1])).toBe(
+    'cortina-metalica-2m-x-1m-colores-2.png',
+  );
 });
 
 test('propone nombres de archivo estables para producto y variante', () => {

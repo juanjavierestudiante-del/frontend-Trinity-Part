@@ -4,10 +4,10 @@ import { cloudinaryUrl } from './cloudinary';
 export const ANCHO_IMAGEN_COMPARTIR = 1080;
 export const ALTO_IMAGEN_COMPARTIR = 1350;
 
-const LOGO_COMPARTIR_URL =
+export const LOGO_COMPARTIR_URL =
   'https://res.cloudinary.com/dslh6rwix/image/upload/q_auto/f_auto/v1780528934/logo_eolnrp.png';
 
-const PALETA = {
+export const PALETA = {
   fondo: '#EDE6FF',
   banda: '#5B1FB8',
   acento: '#FF5FA3',
@@ -17,12 +17,12 @@ const PALETA = {
   neutro: '#C9B6F2',
 };
 
-const MARGEN = 64;
-const ANCHO_CONTENIDO = ANCHO_IMAGEN_COMPARTIR - MARGEN * 2;
-const LOGO = { x: MARGEN, y: 44, ancho: 150, alto: 100 };
+export const MARGEN = 64;
+export const ANCHO_CONTENIDO = ANCHO_IMAGEN_COMPARTIR - MARGEN * 2;
+export const LOGO = { x: MARGEN, y: 44, ancho: 150, alto: 100 };
 const TARJETA = { x: MARGEN, y: 168, ancho: ANCHO_CONTENIDO, alto: 680, radio: 40 };
 const FOTO_INSET = 32;
-const BANDA = { y: 1160, alto: ALTO_IMAGEN_COMPARTIR - 1160, filete: 10 };
+export const BANDA = { y: 1160, alto: ALTO_IMAGEN_COMPARTIR - 1160, filete: 10 };
 const ZONA_TEXTO = { inicio: TARJETA.y + TARJETA.alto + 36, fin: BANDA.y - 26 };
 const ALTO_FILA_COLOR = 52;
 const LINEA_DESCRIPCION = 38;
@@ -31,8 +31,8 @@ const ESPACIO_COLOR_DESCRIPCION = 18;
 const ESPACIO_TITULO_DESCRIPCION = 16;
 const MAXIMO_COLORES_VISIBLES = 6;
 
-const FUENTE_TITULO = '"Bricolage Grotesque", sans-serif';
-const FUENTE_TEXTO = '"DM Sans", sans-serif';
+export const FUENTE_TITULO = '"Bricolage Grotesque", sans-serif';
+export const FUENTE_TEXTO = '"DM Sans", sans-serif';
 
 const ESTILOS_CANDIDATOS = [
   { tamano: 56, lineasTitulo: 2, lineasDescripcion: 3 },
@@ -44,9 +44,9 @@ const ESTILOS_CANDIDATOS = [
   { tamano: 48, lineasTitulo: 1, lineasDescripcion: 0 },
 ];
 
-const cacheImagenes = new Map<string, Promise<HTMLImageElement>>();
+export const cacheImagenes = new Map<string, Promise<HTMLImageElement>>();
 
-function cargarImagen(url: string): Promise<HTMLImageElement> {
+export function cargarImagen(url: string): Promise<HTMLImageElement> {
   const existente = cacheImagenes.get(url);
   if (existente) return existente;
 
@@ -65,7 +65,7 @@ function cargarImagen(url: string): Promise<HTMLImageElement> {
   return promesa;
 }
 
-async function esperarFuentes(): Promise<void> {
+export async function esperarFuentes(): Promise<void> {
   if (!('fonts' in document)) return;
   await Promise.allSettled([
     document.fonts.load(`700 56px ${FUENTE_TITULO}`),
@@ -77,7 +77,7 @@ async function esperarFuentes(): Promise<void> {
   await document.fonts.ready;
 }
 
-function pathRectanguloRedondeado(
+export function pathRectanguloRedondeado(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
@@ -94,7 +94,7 @@ function pathRectanguloRedondeado(
   ctx.closePath();
 }
 
-function dibujarImagenContenida(
+export function dibujarImagenContenida(
   ctx: CanvasRenderingContext2D,
   imagen: HTMLImageElement,
   x: number,
@@ -114,7 +114,7 @@ function dibujarImagenContenida(
   );
 }
 
-function recortarConElipsis(ctx: CanvasRenderingContext2D, texto: string, anchoMaximo: number): string {
+export function recortarConElipsis(ctx: CanvasRenderingContext2D, texto: string, anchoMaximo: number): string {
   if (ctx.measureText(texto).width <= anchoMaximo) return texto;
   let recortado = texto;
   while (recortado.length > 1 && ctx.measureText(`${recortado}…`).width > anchoMaximo) {
@@ -221,7 +221,7 @@ function inicialColor(nombre: string): string {
   return primera ? primera.toUpperCase() : '?';
 }
 
-function dibujarCirculoColor(
+export function dibujarCirculoColor(
   ctx: CanvasRenderingContext2D,
   color: ColorCompartir,
   centroX: number,
@@ -313,7 +313,7 @@ function anchoHilera(cantidad: number, diametro: number, separacion: number): nu
   return elementos * diametro + (elementos - 1) * separacion;
 }
 
-function dibujarLogo(ctx: CanvasRenderingContext2D, logo: HTMLImageElement): void {
+export function dibujarLogo(ctx: CanvasRenderingContext2D, logo: HTMLImageElement): void {
   dibujarImagenContenida(ctx, logo, LOGO.x, LOGO.y, LOGO.ancho, LOGO.alto);
 }
 

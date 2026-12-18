@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Copy, Download, Share2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Copy, Download, Share2 } from 'lucide-react';
 import type {
   ImagenPublica,
   PresentacionProductoPublica,
@@ -10,16 +10,20 @@ import { useAuthStore } from '../../store/auth.store';
 import {
   construirDatosProducto,
   construirDatosVariante,
+  construirPaginasColores,
+  construirTextoColores,
   construirTextoCompartir,
   nombreArchivoCompartir,
+  nombreArchivoLaminaColores,
   puedeCompartirProducto,
-  type ModoCompartir,
+  type OpcionCompartir,
 } from '../../utils/compartirProducto';
 import {
   ALTO_IMAGEN_COMPARTIR,
   ANCHO_IMAGEN_COMPARTIR,
   renderizarImagenCompartir,
 } from '../../utils/dibujarCompartirProducto';
+import { renderizarLaminaColores } from '../../utils/dibujarCompartirColores';
 import Button from '../ui/Button/Button';
 import Modal from '../ui/Modal/Modal';
 
@@ -31,13 +35,21 @@ interface Props {
 }
 
 interface EstadoPreview {
-  modo: ModoCompartir | null;
+  modo: OpcionCompartir | null;
+  pagina: number | null;
   fase: 'inactivo' | 'generando' | 'listo' | 'error';
 }
 
 const MENSAJE_SIN_IMAGEN = 'Esta opción no tiene una imagen disponible para generar el PNG.';
 const MENSAJE_ERROR_PREVIEW =
   'No se pudo generar la vista previa. Revisa la conexión e inténtalo de nuevo.';
+
+const claseOpcion = (activa: boolean): string =>
+  `min-h-11 rounded-xl border px-4 py-2.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${
+    activa
+      ? 'border-primary bg-primary text-white shadow-brand'
+      : 'border-primary/20 bg-white/70 text-primary-dark hover:bg-white'
+  }`;
 
 async function copiarTextoAlPortapapeles(texto: string): Promise<void> {
   let copiado = false;
@@ -63,6 +75,33 @@ async function copiarTextoAlPortapapeles(texto: string): Promise<void> {
   if (!resultado) throw new Error('No se pudo copiar el texto.');
 }
 
+function canvasAPngBlob(canvas: HTMLCanvasElement | null): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    if (!canvas) {
+      reject(new Error('No hay una vista previa disponible.'));
+      return;
+    }
+    canvas.toBlob((blob) => {
+      if (blob) resolve(blob);
+      else reject(new Error('No se pudo exportar la imagen.'));
+    }, 'image/png');
+  });
+}
+
+function iniciarDescarga(blob: Blob, nombreArchivo: string): void {
+  const url = URL.createObjectURL(blob);
+  const enlace = document.createElement('a');
+  enlace.href = url;
+  enlace.download = nombreArchivo;
+  document.body.appendChild(enlace);
+  enlace.click();
+  enlace.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+const esperar = (milisegundos: number): Promise<void> =>
+  new Promise((resolve) => window.setTimeout(resolve, milisegundos));
+
 function CompartirProductoAdminPanel({
   producto,
   varianteSeleccionada,
@@ -70,8 +109,13 @@ function CompartirProductoAdminPanel({
   imagenesActuales,
 }: Props) {
   const [abierto, setAbierto] = useState(false);
-  const [modo, setModo] = useState<ModoCompartir>('producto');
-  const [preview, setPreview] = useState<EstadoPreview>({ modo: null, fase: 'inactivo' });
+  const [modo, setModo] = useState<OpcionCompartir>('producto');
+  const [paginaColor, setPaginaColor] = useState(1);
+  const [preview, setPreview] = useState<EstadoPreview>({
+    modo: null,
+    pagina: null,
+    fase: 'inactivo',
+  });
   const [mensajePreview, setMensajePreview] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [errorAccion, setErrorAccion] = useState<string | null>(null);
@@ -95,62 +139,93 @@ function CompartirProductoAdminPanel({
       ),
     [producto, varianteSeleccionada, presentacionSeleccionada, imagenVariante],
   );
-  const datos = modo === 'producto' ? datosProducto : datosVariante;
-  const previewLista = Boolean(
-    datos && preview.modo === datos.modo && preview.fase === 'listo',
-  );
+  const paginasColores = useMemo(() => construirPaginasColores(producto), [producto]);
+  const laminaColor = useMemo(() => {
+    if (paginasColores.length === 0) return null;
+    const indice = Math.min(Math.max(paginaColor, 1), paginasColores.length) - 1;
+    return paginasColores[indice];
+  }, [paginasColores, paginaColor]);
+  const datos = modo === 'producto' ? datosProducto : modo === 'variante' ? datosVariante : null;
+  const sinObjetivo = modo === 'colores' ? !laminaColor : !datos;
+  const previewLista =
+    modo === 'colores'
+      ? Boolean(
+          laminaColor &&
+            preview.modo === 'colores' &&
+            preview.pagina === laminaColor.numeroPagina &&
+            preview.fase === 'listo',
+        )
+      : Boolean(
+          datos &&
+            preview.modo === datos.modo &&
+            preview.pagina === null &&
+            preview.fase === 'listo',
+        );
 
   useEffect(() => {
     if (!abierto) return undefined;
 
     const canvasVisible = canvasRef.current;
-    if (!datos || !canvasVisible) {
-      setPreview({ modo: null, fase: 'error' });
-      setMensajePreview(MENSAJE_SIN_IMAGEN);
-      setAviso(null);
-      setErrorAccion(null);
-      return undefined;
+    if (!canvasVisible || sinObjetivo) return undefined;
+
+    const canvasTrabajo = document.createElement('canvas');
+    let modoObjetivo: OpcionCompartir;
+    let paginaObjetivo: number | null;
+    let iniciarRender: () => Promise<void>;
+
+    if (modo === 'colores') {
+      if (!laminaColor) return undefined;
+      modoObjetivo = 'colores';
+      paginaObjetivo = laminaColor.numeroPagina;
+      iniciarRender = () => renderizarLaminaColores(canvasTrabajo, laminaColor);
+    } else {
+      if (!datos) return undefined;
+      modoObjetivo = datos.modo;
+      paginaObjetivo = null;
+      iniciarRender = () => renderizarImagenCompartir(canvasTrabajo, datos);
     }
 
     const solicitud = ++solicitudRef.current;
-    const canvasTrabajo = document.createElement('canvas');
-    setPreview({ modo: datos.modo, fase: 'generando' });
-    setMensajePreview(null);
-    setAviso(null);
-    setErrorAccion(null);
 
-    void renderizarImagenCompartir(canvasTrabajo, datos)
-      .then(() => {
+    const ejecutar = async () => {
+      await Promise.resolve();
+      if (solicitud !== solicitudRef.current) return;
+
+      setPreview({ modo: modoObjetivo, pagina: paginaObjetivo, fase: 'generando' });
+      setMensajePreview(null);
+      setAviso(null);
+      setErrorAccion(null);
+
+      try {
+        await iniciarRender();
         if (solicitud !== solicitudRef.current) return;
         const lienzoVisible = canvasRef.current;
         const contextoVisible = lienzoVisible?.getContext('2d');
         if (!lienzoVisible || !contextoVisible) {
-          setPreview({ modo: datos.modo, fase: 'error' });
+          setPreview({ modo: modoObjetivo, pagina: paginaObjetivo, fase: 'error' });
           setMensajePreview(MENSAJE_ERROR_PREVIEW);
           return;
         }
-        contextoVisible.clearRect(
-          0,
-          0,
-          ANCHO_IMAGEN_COMPARTIR,
-          ALTO_IMAGEN_COMPARTIR,
-        );
+        contextoVisible.clearRect(0, 0, ANCHO_IMAGEN_COMPARTIR, ALTO_IMAGEN_COMPARTIR);
         contextoVisible.drawImage(canvasTrabajo, 0, 0);
-        setPreview({ modo: datos.modo, fase: 'listo' });
-      })
-      .catch(() => {
+        setPreview({ modo: modoObjetivo, pagina: paginaObjetivo, fase: 'listo' });
+      } catch {
         if (solicitud !== solicitudRef.current) return;
-        setPreview({ modo: datos.modo, fase: 'error' });
+        setPreview({ modo: modoObjetivo, pagina: paginaObjetivo, fase: 'error' });
         setMensajePreview(MENSAJE_ERROR_PREVIEW);
-      });
+      }
+    };
+
+    void ejecutar();
 
     return () => {
       solicitudRef.current += 1;
     };
-  }, [abierto, datos]);
+  }, [abierto, modo, datos, laminaColor, sinObjetivo]);
 
   const abrir = () => {
     setModo('producto');
+    setPaginaColor(1);
     setMensajePreview(null);
     setAviso(null);
     setErrorAccion(null);
@@ -159,47 +234,71 @@ function CompartirProductoAdminPanel({
 
   const cerrar = useCallback(() => setAbierto(false), []);
 
-  const cambiarModo = (siguiente: ModoCompartir) => {
+  const cambiarModo = (siguiente: OpcionCompartir) => {
     setModo(siguiente);
+    if (siguiente === 'colores') setPaginaColor(1);
     setAviso(null);
     setErrorAccion(null);
   };
 
-  const obtenerBlob = (): Promise<Blob> =>
-    new Promise((resolve, reject) => {
-      const canvas = canvasRef.current;
-      if (!canvas) {
-        reject(new Error('No hay una vista previa disponible.'));
-        return;
-      }
-      canvas.toBlob((blob) => {
-        if (blob) resolve(blob);
-        else reject(new Error('No se pudo exportar la imagen.'));
-      }, 'image/png');
-    });
+  const cambiarPaginaColor = (delta: number) => {
+    if (!laminaColor) return;
+    const destino = Math.min(
+      Math.max(laminaColor.numeroPagina + delta, 1),
+      paginasColores.length,
+    );
+    if (destino === laminaColor.numeroPagina) return;
+    setPaginaColor(destino);
+    setAviso(null);
+    setErrorAccion(null);
+  };
 
-  const descargarImagen = async () => {
-    if (!datos || !previewLista) return;
+  const descargarImagenActual = async () => {
+    if (!previewLista) return;
+    let nombreArchivo: string | null = null;
+    if (modo === 'colores' && laminaColor) {
+      nombreArchivo = nombreArchivoLaminaColores(laminaColor);
+    } else if (datos) {
+      nombreArchivo = nombreArchivoCompartir(datos);
+    }
+    if (!nombreArchivo) return;
+
     setAviso(null);
     setErrorAccion(null);
     try {
-      const blob = await obtenerBlob();
-      const url = URL.createObjectURL(blob);
-      const enlace = document.createElement('a');
-      enlace.href = url;
-      enlace.download = nombreArchivoCompartir(datos);
-      document.body.appendChild(enlace);
-      enlace.click();
-      enlace.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      const blob = await canvasAPngBlob(canvasRef.current);
+      iniciarDescarga(blob, nombreArchivo);
       setAviso('Imagen descargada.');
     } catch {
       setErrorAccion('No se pudo descargar la imagen. Inténtalo de nuevo.');
     }
   };
 
+  const descargarTodasLasLaminas = async () => {
+    if (!previewLista || paginasColores.length === 0) return;
+    setAviso(null);
+    setErrorAccion(null);
+    try {
+      for (let indice = 0; indice < paginasColores.length; indice += 1) {
+        const pagina = paginasColores[indice];
+        if (indice > 0) await esperar(250);
+        const canvasTrabajo = document.createElement('canvas');
+        await renderizarLaminaColores(canvasTrabajo, pagina);
+        const blob = await canvasAPngBlob(canvasTrabajo);
+        iniciarDescarga(blob, nombreArchivoLaminaColores(pagina));
+      }
+      setAviso(
+        paginasColores.length > 1
+          ? `${paginasColores.length} láminas descargadas.`
+          : 'Imagen descargada.',
+      );
+    } catch {
+      setErrorAccion('No se pudieron descargar todas las láminas. Inténtalo de nuevo.');
+    }
+  };
+
   const copiarImagen = async () => {
-    if (!datos || !previewLista) return;
+    if (!previewLista) return;
     setAviso(null);
     setErrorAccion(null);
     if (!puedeCopiarImagen) {
@@ -207,7 +306,7 @@ function CompartirProductoAdminPanel({
       return;
     }
     try {
-      const blob = await obtenerBlob();
+      const blob = await canvasAPngBlob(canvasRef.current);
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
       setAviso('Imagen copiada.');
     } catch {
@@ -216,19 +315,32 @@ function CompartirProductoAdminPanel({
   };
 
   const copiarDatos = async () => {
-    if (!datos) return;
+    let texto: string;
+    if (modo === 'colores') {
+      if (paginasColores.length === 0) return;
+      const urlProducto = `${window.location.origin}/productos/${paginasColores[0].slug}`;
+      texto = construirTextoColores(paginasColores, urlProducto);
+    } else {
+      if (!datos) return;
+      const urlProducto = `${window.location.origin}/productos/${datos.slug}`;
+      texto = construirTextoCompartir(datos, urlProducto);
+    }
+
     setAviso(null);
     setErrorAccion(null);
-    const urlProducto = `${window.location.origin}/productos/${datos.slug}`;
     try {
-      await copiarTextoAlPortapapeles(construirTextoCompartir(datos, urlProducto));
+      await copiarTextoAlPortapapeles(texto);
       setAviso('Datos copiados.');
     } catch {
       setErrorAccion('No se pudieron copiar los datos. Inténtalo de nuevo.');
     }
   };
 
-  const accionDeshabilitada = !datos || !previewLista;
+  const accionDeshabilitada = !previewLista;
+  const descargaMultiple = modo === 'colores' && paginasColores.length > 1;
+  const etiquetaDescargaPrincipal = descargaMultiple
+    ? `Descargar todas (${paginasColores.length} PNG)`
+    : 'Descargar imagen';
 
   return (
     <>
@@ -253,36 +365,70 @@ function CompartirProductoAdminPanel({
                 height={ALTO_IMAGEN_COMPARTIR}
                 role="img"
                 aria-label={
-                  datos
-                    ? `Vista previa para enviar ${modo === 'producto' ? 'el producto' : 'la variante actual'}`
-                    : 'Vista previa no disponible'
+                  modo === 'colores' && laminaColor
+                    ? `Vista previa de la lámina de colores ${laminaColor.numeroPagina} de ${laminaColor.totalPaginas}`
+                    : datos
+                      ? `Vista previa para enviar ${modo === 'producto' ? 'el producto' : 'la variante actual'}`
+                      : 'Vista previa no disponible'
                 }
-                data-modo={preview.modo ?? ''}
-                data-estado={preview.fase}
+                data-modo={sinObjetivo ? '' : preview.modo ?? ''}
+                data-pagina={sinObjetivo ? '' : preview.pagina ?? ''}
+                data-estado={sinObjetivo ? 'error' : preview.fase}
                 className="block h-auto w-full"
               />
               {!previewLista ? (
                 <div className="absolute inset-0 flex items-center justify-center bg-white/75 p-5 text-center text-sm font-semibold text-primary-dark">
-                  {mensajePreview ?? 'Generando vista previa…'}
+                  {sinObjetivo
+                    ? MENSAJE_SIN_IMAGEN
+                    : mensajePreview ?? 'Generando vista previa…'}
                 </div>
               ) : null}
             </div>
+
+            {modo === 'colores' && laminaColor && paginasColores.length > 1 ? (
+              <div className="mt-3 flex items-center justify-between gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="glass"
+                  icon={ChevronLeft}
+                  onClick={() => cambiarPaginaColor(-1)}
+                  disabled={laminaColor.numeroPagina <= 1}
+                  aria-label="Página anterior"
+                >
+                  Anterior
+                </Button>
+                <p
+                  className="text-sm font-semibold text-primary-dark"
+                  aria-live="polite"
+                >
+                  Página {laminaColor.numeroPagina} de {paginasColores.length}
+                </p>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="glass"
+                  icon={ChevronRight}
+                  onClick={() => cambiarPaginaColor(1)}
+                  disabled={laminaColor.numeroPagina >= paginasColores.length}
+                  aria-label="Página siguiente"
+                >
+                  Siguiente
+                </Button>
+              </div>
+            ) : null}
           </div>
 
           <div className="min-w-0 space-y-4">
             <fieldset>
               <legend className="mb-2 text-sm font-semibold text-ink">¿Qué quieres enviar?</legend>
-              <div className="flex flex-col gap-2 sm:flex-row">
+              <div className="grid gap-2">
                 <button
                   type="button"
                   aria-pressed={modo === 'producto'}
                   onClick={() => cambiarModo('producto')}
                   disabled={!datosProducto}
-                  className={`min-h-11 flex-1 rounded-xl border px-4 py-2.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${
-                    modo === 'producto'
-                      ? 'border-primary bg-primary text-white shadow-brand'
-                      : 'border-primary/20 bg-white/70 text-primary-dark hover:bg-white'
-                  }`}
+                  className={claseOpcion(modo === 'producto')}
                 >
                   Enviar producto
                 </button>
@@ -291,13 +437,18 @@ function CompartirProductoAdminPanel({
                   aria-pressed={modo === 'variante'}
                   onClick={() => cambiarModo('variante')}
                   disabled={!datosVariante}
-                  className={`min-h-11 flex-1 rounded-xl border px-4 py-2.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${
-                    modo === 'variante'
-                      ? 'border-primary bg-primary text-white shadow-brand'
-                      : 'border-primary/20 bg-white/70 text-primary-dark hover:bg-white'
-                  }`}
+                  className={claseOpcion(modo === 'variante')}
                 >
                   Enviar variante actual
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={modo === 'colores'}
+                  onClick={() => cambiarModo('colores')}
+                  disabled={paginasColores.length === 0}
+                  className={claseOpcion(modo === 'colores')}
+                >
+                  Enviar colores
                 </button>
               </div>
             </fieldset>
@@ -307,12 +458,29 @@ function CompartirProductoAdminPanel({
                 type="button"
                 size="md"
                 icon={Download}
-                onClick={() => void descargarImagen()}
+                onClick={() =>
+                  void (descargaMultiple
+                    ? descargarTodasLasLaminas()
+                    : descargarImagenActual())
+                }
                 disabled={accionDeshabilitada}
                 className="w-full"
               >
-                Descargar imagen
+                {etiquetaDescargaPrincipal}
               </Button>
+              {descargaMultiple ? (
+                <Button
+                  type="button"
+                  size="md"
+                  variant="glass"
+                  icon={Download}
+                  onClick={() => void descargarImagenActual()}
+                  disabled={accionDeshabilitada}
+                  className="w-full"
+                >
+                  Descargar página actual
+                </Button>
+              ) : null}
               <Button
                 type="button"
                 size="md"

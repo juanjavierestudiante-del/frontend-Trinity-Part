@@ -10,6 +10,7 @@ import {
 } from './support/api';
 
 const CARPETA_IMAGENES = join(process.cwd(), 'test-results', 'compartir-producto');
+const CARPETA_COLORES = join(process.cwd(), 'test-results', 'compartir-colores');
 const ORIGEN_APP = 'http://127.0.0.1:5175';
 
 const productoPiloto: ProductoPublicoDetalle = {
@@ -121,13 +122,141 @@ const productoPiloto: ProductoPublicoDetalle = {
   ],
 };
 
+const fotosCortina = {
+  dorado: [
+    {
+      idImagen: 4,
+      url: 'https://res.cloudinary.com/dslh6rwix/image/upload/v1788785440/variantes/mue9q3w5fnh0acghiglj.jpg',
+      principal: true,
+      orden: 1,
+    },
+  ],
+  morado: [
+    {
+      idImagen: 10,
+      url: 'https://res.cloudinary.com/dslh6rwix/image/upload/v1788785478/variantes/qcchryetfoguivhmkphq.jpg',
+      principal: true,
+      orden: 1,
+    },
+  ],
+  rojo: [
+    {
+      idImagen: 8,
+      url: 'https://res.cloudinary.com/dslh6rwix/image/upload/v1788785472/variantes/qvvkwdk7cdhrsekl4diq.jpg',
+      principal: true,
+      orden: 1,
+    },
+    {
+      idImagen: 9,
+      url: 'https://res.cloudinary.com/dslh6rwix/image/upload/v1788785473/variantes/ilgzx20l4na2pr9ndyp2.jpg',
+      principal: false,
+      orden: 2,
+    },
+  ],
+  rosa: [
+    {
+      idImagen: 7,
+      url: 'https://res.cloudinary.com/dslh6rwix/image/upload/v1788785460/variantes/glmo4hbjeblxnsmy04ro.jpg',
+      principal: true,
+      orden: 1,
+    },
+  ],
+  verde: [
+    {
+      idImagen: 5,
+      url: 'https://res.cloudinary.com/dslh6rwix/image/upload/v1788785448/variantes/abu360nflixgivogj3fv.jpg',
+      principal: true,
+      orden: 1,
+    },
+    {
+      idImagen: 6,
+      url: 'https://res.cloudinary.com/dslh6rwix/image/upload/v1788785448/variantes/zs4edyogsqvkdrm8w0g1.jpg',
+      principal: false,
+      orden: 2,
+    },
+  ],
+};
+
+const varianteCortina = (
+  idVariante: number,
+  color: string,
+  hex: string | null,
+  imagenes: ProductoPublicoDetalle['variantes'][number]['imagenes'],
+): ProductoPublicoDetalle['variantes'][number] => ({
+  idVariante,
+  sku: `P00006-${String(idVariante).padStart(3, '0')}`,
+  idListaPrecio: 5,
+  valor: { idValor: idVariante, valor: color, visualValue: hex },
+  stockActual: 0,
+  imagenes,
+});
+
 const productoCortina: ProductoPublicoDetalle = {
-  ...productoPiloto,
   idProducto: 6,
   slug: 'cortina-metalica-2m-x-1m',
   nombre: 'Cortina Metálica 2m x 1m',
-  imagenes: [],
-  variantes: [],
+  descripcionCorta: 'Cortina metálica de 2 m por 1 m.',
+  descripcion:
+    'Cortina metálica de 2 metros por 1 metro, ideal para decorar fondos y paredes en fiestas y eventos.',
+  destacado: false,
+  rating: null,
+  categoria: { idCategoria: 3, nombre: 'Cortinas Metálicas', slug: 'cortinas-metalicas' },
+  imagenes: [
+    {
+      idImagen: 3,
+      url: 'https://res.cloudinary.com/dslh6rwix/image/upload/v1788785400/productos/qandsz2npmoft4hzuclx.jpg',
+      principal: true,
+      orden: 1,
+    },
+    {
+      idImagen: 4,
+      url: 'https://res.cloudinary.com/dslh6rwix/image/upload/v1788785401/productos/jeth9jv0iegwqqs5lxqr.jpg',
+      principal: false,
+      orden: 2,
+    },
+  ],
+  presentaciones: [
+    {
+      idPresentacion: 5,
+      nombre: 'Unidad',
+      unidadesReferencia: 1,
+      salto: 1,
+      minimo: 1,
+      principal: true,
+      orden: 1,
+    },
+  ],
+  precioUnitarioDesde: '10.0000',
+  variantes: [
+    varianteCortina(28, 'Azul', '#0057FF', []),
+    varianteCortina(29, 'Blanco', null, []),
+    varianteCortina(30, 'Celeste', null, []),
+    varianteCortina(31, 'Dorado', '#D4AF37', fotosCortina.dorado),
+    varianteCortina(32, 'Fucsia', '#D81B60', []),
+    varianteCortina(33, 'Morado', null, fotosCortina.morado),
+    varianteCortina(34, 'Negro', null, []),
+    varianteCortina(35, 'Plateado', '#C0C0C0', []),
+    varianteCortina(36, 'Rojo', '#E53935', fotosCortina.rojo),
+    varianteCortina(37, 'Rosa', '#FD2B9B', fotosCortina.rosa),
+    varianteCortina(38, 'Rosa Gold', null, []),
+    varianteCortina(39, 'Verde', '#00A651', fotosCortina.verde),
+  ],
+  listasPrecio: [
+    {
+      idListaPrecio: 5,
+      nombre: 'Principal',
+      orden: 1,
+      esPrincipal: true,
+      precios: [
+        {
+          idPresentacion: 5,
+          precioUnitario: '10.0000',
+          precioReferencia: '10.0000',
+          disponible: true,
+        },
+      ],
+    },
+  ],
 };
 
 const otroProducto: ProductoPublicoDetalle = {
@@ -191,15 +320,25 @@ const botonCompartir = (page: Page) =>
 const dialogoCompartir = (page: Page) =>
   page.getByRole('dialog', { name: 'Compartir producto' });
 
-async function abrirDialogoAdmin(page: Page): Promise<void> {
-  await abrirProducto(page, 'ADMIN');
+async function abrirDialogoAdmin(
+  page: Page,
+  producto: ProductoPublicoDetalle = productoPiloto,
+): Promise<void> {
+  await abrirProducto(page, 'ADMIN', producto);
   await botonCompartir(page).click();
   await expect(dialogoCompartir(page)).toBeVisible();
 }
 
-async function esperarPreview(page: Page, modo: 'producto' | 'variante'): Promise<void> {
+async function esperarPreview(
+  page: Page,
+  modo: 'producto' | 'variante' | 'colores',
+  pagina?: number,
+): Promise<void> {
+  const selectorPagina = pagina === undefined ? '' : `[data-pagina="${pagina}"]`;
   await expect(
-    dialogoCompartir(page).locator(`canvas[data-modo="${modo}"][data-estado="listo"]`),
+    dialogoCompartir(page).locator(
+      `canvas[data-modo="${modo}"]${selectorPagina}[data-estado="listo"]`,
+    ),
   ).toBeVisible();
 }
 
@@ -363,4 +502,147 @@ test('el ADMIN copia la imagen como PNG al portapapeles', async ({ page, context
     return elementos.flatMap((elemento) => elemento.types);
   });
   expect(tipos).toContain('image/png');
+});
+
+test('el ADMIN descarga la lámina de colores de Alambre como PNG 1080x1350', async ({ page }) => {
+  await abrirDialogoAdmin(page);
+  await dialogoCompartir(page).getByRole('button', { name: 'Enviar colores' }).click();
+  await expect(
+    dialogoCompartir(page).getByRole('button', { name: 'Enviar colores' }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await esperarPreview(page, 'colores', 1);
+  await expect(dialogoCompartir(page).getByText(/^Página \d+ de \d+$/)).toHaveCount(0);
+
+  const descargaPromesa = page.waitForEvent('download');
+  await dialogoCompartir(page).getByRole('button', { name: 'Descargar imagen' }).click();
+  const descarga = await descargaPromesa;
+  expect(descarga.suggestedFilename()).toBe('alambre-led-3-metros-colores-1.png');
+
+  mkdirSync(CARPETA_COLORES, { recursive: true });
+  const ruta = join(CARPETA_COLORES, 'alambre-led-3-metros-colores-1.png');
+  await descarga.saveAs(ruta);
+  verificarPng1080x1350(ruta);
+});
+
+test('el ADMIN recorre y descarga las 3 láminas de colores de Cortina', async ({ page }) => {
+  await abrirDialogoAdmin(page, productoCortina);
+  await dialogoCompartir(page).getByRole('button', { name: 'Enviar colores' }).click();
+  await esperarPreview(page, 'colores', 1);
+  await expect(dialogoCompartir(page).getByText('Página 1 de 3')).toBeVisible();
+  await expect(dialogoCompartir(page).getByRole('button', { name: 'Página anterior' })).toBeDisabled();
+
+  await dialogoCompartir(page).getByRole('button', { name: 'Página siguiente' }).click();
+  await esperarPreview(page, 'colores', 2);
+  await expect(dialogoCompartir(page).getByText('Página 2 de 3')).toBeVisible();
+
+  await dialogoCompartir(page).getByRole('button', { name: 'Página siguiente' }).click();
+  await esperarPreview(page, 'colores', 3);
+  await expect(dialogoCompartir(page).getByText('Página 3 de 3')).toBeVisible();
+  await expect(dialogoCompartir(page).getByRole('button', { name: 'Página siguiente' })).toBeDisabled();
+
+  mkdirSync(CARPETA_COLORES, { recursive: true });
+  const nombres: string[] = [];
+  const guardados: Promise<void>[] = [];
+  page.on('download', (descarga) => {
+    nombres.push(descarga.suggestedFilename());
+    guardados.push(descarga.saveAs(join(CARPETA_COLORES, descarga.suggestedFilename())));
+  });
+
+  await dialogoCompartir(page).getByRole('button', { name: 'Descargar todas (3 PNG)' }).click();
+  await expect(dialogoCompartir(page).getByText('3 láminas descargadas.')).toBeVisible({
+    timeout: 15000,
+  });
+  await expect.poll(() => nombres.length, { timeout: 15000 }).toBe(3);
+  await Promise.all(guardados);
+
+  expect(nombres).toEqual([
+    'cortina-metalica-2m-x-1m-colores-1.png',
+    'cortina-metalica-2m-x-1m-colores-2.png',
+    'cortina-metalica-2m-x-1m-colores-3.png',
+  ]);
+  for (const nombre of nombres) {
+    verificarPng1080x1350(join(CARPETA_COLORES, nombre));
+  }
+});
+
+test('Copiar datos en Enviar colores incluye los 12 colores de Cortina en orden y sin stock', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: ORIGEN_APP });
+  await abrirDialogoAdmin(page, productoCortina);
+  await dialogoCompartir(page).getByRole('button', { name: 'Enviar colores' }).click();
+  await esperarPreview(page, 'colores', 1);
+
+  await dialogoCompartir(page).getByRole('button', { name: 'Copiar datos' }).click();
+  await expect(dialogoCompartir(page).getByText('Datos copiados.')).toBeVisible();
+  const texto = await page.evaluate(() => navigator.clipboard.readText());
+  expect(texto).toBe(
+    [
+      'Cortina Metálica 2m x 1m',
+      'Colores:',
+      '• Azul — Bs 10,00',
+      '• Blanco — Bs 10,00',
+      '• Celeste — Bs 10,00',
+      '• Dorado — Bs 10,00',
+      '• Fucsia — Bs 10,00',
+      '• Morado — Bs 10,00',
+      '• Negro — Bs 10,00',
+      '• Plateado — Bs 10,00',
+      '• Rojo — Bs 10,00',
+      '• Rosa — Bs 10,00',
+      '• Rosa Gold — Bs 10,00',
+      '• Verde — Bs 10,00',
+      `${ORIGEN_APP}/productos/cortina-metalica-2m-x-1m`,
+    ].join('\n'),
+  );
+  expect(texto).not.toMatch(/stock|disponib|agotad/i);
+});
+
+test('un color sin precio se incluye en la lámina y se identifica al copiar los datos', async ({
+  page,
+  context,
+}) => {
+  const productoSinPrecio: ProductoPublicoDetalle = {
+    ...productoPiloto,
+    variantes: [
+      productoPiloto.variantes[0],
+      { ...productoPiloto.variantes[1], idListaPrecio: 8 },
+    ],
+    listasPrecio: [
+      ...productoPiloto.listasPrecio,
+      {
+        idListaPrecio: 8,
+        nombre: 'Sin precio',
+        orden: 2,
+        esPrincipal: false,
+        precios: [
+          {
+            idPresentacion: 9,
+            precioUnitario: null,
+            precioReferencia: null,
+            disponible: false,
+          },
+        ],
+      },
+    ],
+  };
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: ORIGEN_APP });
+  await abrirDialogoAdmin(page, productoSinPrecio);
+  await dialogoCompartir(page).getByRole('button', { name: 'Enviar colores' }).click();
+  await esperarPreview(page, 'colores', 1);
+
+  await dialogoCompartir(page).getByRole('button', { name: 'Copiar datos' }).click();
+  await expect(dialogoCompartir(page).getByText('Datos copiados.')).toBeVisible();
+  const texto = await page.evaluate(() => navigator.clipboard.readText());
+  expect(texto).toBe(
+    [
+      'Alambre LED 3 Metros',
+      'Colores:',
+      '• Amarillo Cálido — Bs 5,00',
+      '• Blanco Frío — Precio no disponible',
+      `${ORIGEN_APP}/productos/alambre-led-3-metros`,
+    ].join('\n'),
+  );
+  expect(texto).not.toMatch(/stock|agotad/i);
 });
