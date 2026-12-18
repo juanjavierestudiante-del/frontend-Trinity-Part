@@ -13,7 +13,10 @@ import {
 } from '../components/producto/seleccionProducto.utils';
 import { calcularPrecioComercial } from './presentacionVenta';
 
-export const SLUG_PILOTO_COMPARTIR = 'alambre-led-3-metros';
+export const SLUGS_PILOTO_COMPARTIR = [
+  'alambre-led-3-metros',
+  'cortina-metalica-2m-x-1m',
+] as const;
 
 export type ModoCompartir = 'producto' | 'variante';
 
@@ -40,7 +43,10 @@ const textoDescripcion = (producto: ProductoPublicoDetalle): string | null =>
 export const puedeCompartirProducto = (
   rol: string | null | undefined,
   slug: string | null | undefined,
-): boolean => rol === 'ADMIN' && slug === SLUG_PILOTO_COMPARTIR;
+): boolean => {
+  if (rol !== 'ADMIN' || !slug) return false;
+  return (SLUGS_PILOTO_COMPARTIR as readonly string[]).includes(slug);
+};
 
 export const normalizarColorHex = (valor: string | null | undefined): string | null => {
   if (!valor) return null;

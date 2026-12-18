@@ -121,6 +121,15 @@ const productoPiloto: ProductoPublicoDetalle = {
   ],
 };
 
+const productoCortina: ProductoPublicoDetalle = {
+  ...productoPiloto,
+  idProducto: 6,
+  slug: 'cortina-metalica-2m-x-1m',
+  nombre: 'Cortina Metálica 2m x 1m',
+  imagenes: [],
+  variantes: [],
+};
+
 const otroProducto: ProductoPublicoDetalle = {
   ...productoPiloto,
   idProducto: 5,
@@ -201,18 +210,25 @@ function verificarPng1080x1350(ruta: string): void {
   expect(bytes.readUInt32BE(20)).toBe(1350);
 }
 
-for (const rol of [null, 'CLIENTE', 'EMPLEADO'] as const) {
-  test(`no muestra el botón de compartir para ${rol ?? 'visitante'}`, async ({ page }) => {
-    await abrirProducto(page, rol);
+for (const producto of [productoPiloto, productoCortina]) {
+  for (const rol of [null, 'CLIENTE', 'EMPLEADO'] as const) {
+    test(`no muestra el botón de compartir para ${rol ?? 'visitante'} en ${producto.slug}`, async ({
+      page,
+    }) => {
+      await abrirProducto(page, rol, producto);
 
-    await expect(botonCompartir(page)).toHaveCount(0);
-    await expect(page.getByRole('dialog', { name: 'Compartir producto' })).toHaveCount(0);
-  });
+      await expect(botonCompartir(page)).toHaveCount(0);
+      await expect(page.getByRole('dialog', { name: 'Compartir producto' })).toHaveCount(0);
+    });
+  }
 }
 
-test('muestra el botón solo al ADMIN en el producto piloto', async ({ page }) => {
-  await abrirProducto(page, 'ADMIN');
-  await expect(botonCompartir(page)).toBeVisible();
+test('muestra el botón al ADMIN en Alambre y Cortina, y no en otro producto', async ({ page }) => {
+  for (const producto of [productoPiloto, productoCortina]) {
+    await page.unrouteAll();
+    await abrirProducto(page, 'ADMIN', producto);
+    await expect(botonCompartir(page)).toBeVisible();
+  }
 
   await page.unrouteAll();
   await abrirProducto(page, 'ADMIN', otroProducto);

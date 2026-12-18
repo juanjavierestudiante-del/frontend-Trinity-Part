@@ -12,8 +12,11 @@ import {
   normalizarColorHex,
   nombreArchivoCompartir,
   puedeCompartirProducto,
-  SLUG_PILOTO_COMPARTIR,
+  SLUGS_PILOTO_COMPARTIR,
 } from '../../src/utils/compartirProducto';
+
+const SLUG_ALAMBRE = 'alambre-led-3-metros';
+const SLUG_CORTINA = 'cortina-metalica-2m-x-1m';
 
 const variante = (
   idVariante: number,
@@ -50,7 +53,7 @@ const productoBase = (
   overrides: Partial<ProductoPublicoDetalle> = {},
 ): ProductoPublicoDetalle => ({
   idProducto: 8,
-  slug: SLUG_PILOTO_COMPARTIR,
+  slug: SLUG_ALAMBRE,
   nombre: 'Alambre LED 3 Metros',
   descripcionCorta: null,
   descripcion: null,
@@ -81,12 +84,17 @@ const productoBase = (
   ...overrides,
 });
 
-test('el acceso al botón exige rol ADMIN y el slug del piloto', () => {
-  expect(puedeCompartirProducto('ADMIN', SLUG_PILOTO_COMPARTIR)).toBe(true);
-  expect(puedeCompartirProducto('CLIENTE', SLUG_PILOTO_COMPARTIR)).toBe(false);
-  expect(puedeCompartirProducto('EMPLEADO', SLUG_PILOTO_COMPARTIR)).toBe(false);
-  expect(puedeCompartirProducto(null, SLUG_PILOTO_COMPARTIR)).toBe(false);
-  expect(puedeCompartirProducto('admin', SLUG_PILOTO_COMPARTIR)).toBe(false);
+test('el acceso al botón exige rol ADMIN y uno de los slugs permitidos', () => {
+  expect(SLUGS_PILOTO_COMPARTIR).toEqual([SLUG_ALAMBRE, SLUG_CORTINA]);
+
+  for (const slug of [SLUG_ALAMBRE, SLUG_CORTINA]) {
+    expect(puedeCompartirProducto('ADMIN', slug)).toBe(true);
+    expect(puedeCompartirProducto('CLIENTE', slug)).toBe(false);
+    expect(puedeCompartirProducto('EMPLEADO', slug)).toBe(false);
+    expect(puedeCompartirProducto(null, slug)).toBe(false);
+    expect(puedeCompartirProducto('admin', slug)).toBe(false);
+  }
+
   expect(puedeCompartirProducto('ADMIN', 'otro-producto')).toBe(false);
   expect(puedeCompartirProducto('CLIENTE', 'otro-producto')).toBe(false);
 });
@@ -105,7 +113,7 @@ test('el producto general usa la foto principal, el precio mínimo y todos los c
   expect(datos).not.toBeNull();
   expect(datos).toMatchObject({
     modo: 'producto',
-    slug: SLUG_PILOTO_COMPARTIR,
+    slug: SLUG_ALAMBRE,
     nombreProducto: 'Alambre LED 3 Metros',
     imagenUrl: 'https://imagenes.test/general-principal.png',
     precio: 'Bs 5,00',
