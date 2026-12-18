@@ -31,7 +31,11 @@ export interface DatosCompartir {
   color: ColorCompartir | null;
   presentacion: string | null;
   colores: ColorCompartir[];
+  descripcion: string | null;
 }
+
+const textoDescripcion = (producto: ProductoPublicoDetalle): string | null =>
+  producto.descripcion?.trim() || producto.descripcionCorta?.trim() || null;
 
 export const puedeCompartirProducto = (
   rol: string | null | undefined,
@@ -120,6 +124,7 @@ export const construirDatosProducto = (
     color: null,
     presentacion: null,
     colores: coloresActivos(producto.variantes),
+    descripcion: textoDescripcion(producto),
   };
 };
 
@@ -145,6 +150,7 @@ export const construirDatosVariante = (
       : null,
     presentacion: presentacion?.nombre ?? null,
     colores: [],
+    descripcion: textoDescripcion(producto),
   };
 };
 

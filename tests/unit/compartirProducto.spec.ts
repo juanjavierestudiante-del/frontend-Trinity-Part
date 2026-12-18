@@ -249,6 +249,32 @@ test('normaliza solo colores hexadecimales válidos', () => {
   expect(normalizarColorHex(null)).toBeNull();
 });
 
+test('la variante usa la descripción del producto principal', () => {
+  const producto = productoBase({
+    descripcion: '  Guirnalda de cobre con luces cálidas.  ',
+    descripcionCorta: 'Corta',
+  });
+  const datosVariante = construirDatosVariante(
+    producto,
+    producto.variantes[0],
+    producto.presentaciones[0],
+    'https://imagenes.test/variante.png',
+  );
+
+  expect(datosVariante?.descripcion).toBe('Guirnalda de cobre con luces cálidas.');
+  expect(construirDatosProducto(producto)?.descripcion).toBe(
+    'Guirnalda de cobre con luces cálidas.',
+  );
+});
+
+test('si la descripción está vacía usa la descripción corta y, si tampoco hay, no muestra nada', () => {
+  const conCorta = productoBase({ descripcion: '   ', descripcionCorta: 'Alambre flexible.' });
+  expect(construirDatosProducto(conCorta)?.descripcion).toBe('Alambre flexible.');
+
+  const sinTexto = productoBase({ descripcion: null, descripcionCorta: '  ' });
+  expect(construirDatosProducto(sinTexto)?.descripcion).toBeNull();
+});
+
 test('propone nombres de archivo estables para producto y variante', () => {
   const producto = productoBase();
   const datosProducto = construirDatosProducto(producto);
