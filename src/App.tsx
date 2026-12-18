@@ -4,6 +4,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { useAuthStore } from "./store/auth.store";
 
 import PublicLayout from "./components/layout/PublicLayout";
+import ScrollToTop from "./components/layout/ScrollToTop";
 import ErrorBoundary from "./components/ui/ErrorBoundary/ErrorBoundary";
 import EmptyFeature from "./components/ui/EmptyFeature/EmptyFeature";
 import Loader from "./components/ui/Loader/Loader";
@@ -85,6 +86,7 @@ export default function App() {
 
   return (
     <BrowserRouter>
+        <ScrollToTop />
         <ErrorBoundary>
         <Suspense fallback={<PageFallback />}>
           <Routes>
