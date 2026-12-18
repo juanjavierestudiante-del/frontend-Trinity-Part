@@ -28,6 +28,7 @@ import Select from '../../components/ui/Select/Select'
 import Label from '../../components/ui/Label/Label'
 import Modal from '../../components/ui/Modal/Modal'
 import Alert from '../../components/ui/Alert/Alert'
+import BotonMostrarDesactivados from '../../components/admin/BotonMostrarDesactivados'
 
 const LIMITE = 10
 
@@ -68,6 +69,7 @@ export default function ProductosPage() {
 
   const [pagina, setPagina] = useState(1)
   const [estado, setEstado] = useState('')
+  const [mostrarDesactivados, setMostrarDesactivados] = useState(false)
   const [idCategoria, setIdCategoria] = useState('')
   const [busqueda, setBusqueda] = useState('')
   const [busquedaAplicada, setBusquedaAplicada] = useState('')
@@ -79,6 +81,15 @@ export default function ProductosPage() {
   const [errorAccion, setErrorAccion] = useState<string | null>(null)
   const [accionEnCurso, setAccionEnCurso] = useState<number | null>(null)
 
+  const toggleMostrarDesactivados = () => {
+    const siguiente = !mostrarDesactivados
+    setMostrarDesactivados(siguiente)
+    if (!siguiente && (estado === 'Inactivo' || estado === 'Descontinuado')) {
+      setEstado('')
+    }
+    setPagina(1)
+  }
+
   const { data: categoriasRes } = useCategoriasAdmin()
   const categorias = aplanarCategorias(categoriasRes ?? [])
 
@@ -88,6 +99,7 @@ export default function ProductosPage() {
     estado: (estado || undefined) as EstadoProductoAdmin | undefined,
     idCategoria: idCategoria ? Number(idCategoria) : undefined,
     busqueda: busquedaAplicada || undefined,
+    mostrarDesactivados,
   })
 
   const productos = data?.data ?? []
@@ -139,11 +151,17 @@ export default function ProductosPage() {
             {isLoading ? 'Cargando…' : `${meta.total} producto${meta.total === 1 ? '' : 's'} en total`}
           </p>
         </div>
-        {isAdmin && (
-          <Button size="md" icon={HiPlus} onClick={() => navigate('/admin/productos/nuevo')}>
-            Nuevo producto
-          </Button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <BotonMostrarDesactivados
+            mostrar={mostrarDesactivados}
+            onToggle={toggleMostrarDesactivados}
+          />
+          {isAdmin && (
+            <Button size="md" icon={HiPlus} onClick={() => navigate('/admin/productos/nuevo')}>
+              Nuevo producto
+            </Button>
+          )}
+        </div>
       </div>
 
       {!isAdmin && (
@@ -172,7 +190,11 @@ export default function ProductosPage() {
             value={estado}
             dark
             onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
-              setEstado(e.target.value)
+              const valor = e.target.value
+              setEstado(valor)
+              if (valor === 'Inactivo' || valor === 'Descontinuado') {
+                setMostrarDesactivados(true)
+              }
               setPagina(1)
             }}
           >

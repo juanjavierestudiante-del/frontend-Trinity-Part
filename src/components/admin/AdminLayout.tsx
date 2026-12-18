@@ -17,6 +17,7 @@ import {
   HiLogout,
   HiMenu,
   HiChatAlt2,
+  HiHome,
 } from 'react-icons/hi'
 import { useAuthStore } from '../../store/auth.store'
 import { featureImportador } from '../../config/features'
@@ -163,6 +164,14 @@ export default function AdminLayout({ children }: Props) {
           </SidebarItemGroup>
 
           <SidebarItemGroup>
+            <SidebarItem
+              as={Link}
+              to="/"
+              icon={HiHome}
+              onClick={() => setSidebarOpen(false)}
+            >
+              Volver a la página principal
+            </SidebarItem>
             <div className="px-3 py-2 text-sm text-gray-400">
               <p className="font-medium text-gray-200">{user?.nombre}</p>
               <p className="text-xs">{user?.rol}</p>

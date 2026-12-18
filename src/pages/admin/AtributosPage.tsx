@@ -29,6 +29,7 @@ import Input from '../../components/ui/Input/Input';
 import Label from '../../components/ui/Label/Label';
 import Alert from '../../components/ui/Alert/Alert';
 import Select from '../../components/ui/Select/Select';
+import BotonMostrarDesactivados from '../../components/admin/BotonMostrarDesactivados';
 
 const ETIQUETAS_TIPO: Record<TipoAtributo, string> = {
   TEXTO: 'Texto',
@@ -365,7 +366,13 @@ function PanelValores({
   onError: (mensaje: string) => void;
 }) {
   const [pagina, setPagina] = useState(1);
-  const { data, isLoading } = useValoresAtributoAdmin(atributo.idAtributo, pagina);
+  const [mostrarDesactivados, setMostrarDesactivados] = useState(false);
+  const { data, isLoading } = useValoresAtributoAdmin(
+    atributo.idAtributo,
+    pagina,
+    20,
+    mostrarDesactivados,
+  );
   const cambiarEstadoValor = useCambiarEstadoValorAtributoAdmin();
   const [editingValor, setEditingValor] = useState<ValorAtributoAdmin | null>(null);
   const [creandoValor, setCreandoValor] = useState(false);
@@ -400,8 +407,17 @@ function PanelValores({
 
   return (
     <div className="rounded-b-lg border-t border-gray-700 bg-gray-900/40 p-4">
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <p className="text-sm text-gray-400">{total} valor(es)</p>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-sm text-gray-400">{total} valor(es)</p>
+          <BotonMostrarDesactivados
+            mostrar={mostrarDesactivados}
+            onToggle={() => {
+              setMostrarDesactivados((prev) => !prev);
+              setPagina(1);
+            }}
+          />
+        </div>
         {isAdmin && (
           <Button size="sm" onClick={() => setCreandoValor(true)}>
             Nuevo valor
@@ -410,7 +426,11 @@ function PanelValores({
       </div>
 
       {valores.length === 0 ? (
-        <p className="py-4 text-center text-sm text-gray-500">Este atributo no tiene valores.</p>
+        <p className="py-4 text-center text-sm text-gray-500">
+          {mostrarDesactivados
+            ? 'Este atributo no tiene valores.'
+            : 'Este atributo no tiene valores activos. Usa "Mostrar desactivados" para ver todos.'}
+        </p>
       ) : (
         <ul className="space-y-2">
           {valores.map((valor) => (
@@ -521,7 +541,12 @@ export default function AtributosPage() {
   const isAdmin = usuario?.rol === 'ADMIN';
 
   const [pagina, setPagina] = useState(1);
-  const { data, isLoading, isError, error } = useAtributosAdmin(pagina);
+  const [mostrarDesactivados, setMostrarDesactivados] = useState(false);
+  const { data, isLoading, isError, error } = useAtributosAdmin(
+    pagina,
+    20,
+    mostrarDesactivados,
+  );
 
   const cambiarEstado = useCambiarEstadoAtributoAdmin();
   const accionEnCurso = cambiarEstado.isPending;
@@ -535,6 +560,11 @@ export default function AtributosPage() {
   const atributos = data?.data ?? [];
   const total = data?.meta.total ?? 0;
   const totalPaginas = Math.max(1, Math.ceil(total / 20));
+
+  const toggleMostrarDesactivados = () => {
+    setMostrarDesactivados((prev) => !prev);
+    setPagina(1);
+  };
 
   const toggleExpanded = (idAtributo: number) => {
     setExpanded((prev) => {
@@ -582,8 +612,12 @@ export default function AtributosPage() {
     <div className="w-full min-w-0 max-w-full">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
         <h1 className="text-2xl font-bold text-gray-100">Atributos</h1>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <p className="text-sm text-gray-400">{total} atributo(s)</p>
+          <BotonMostrarDesactivados
+            mostrar={mostrarDesactivados}
+            onToggle={toggleMostrarDesactivados}
+          />
           {isAdmin && (
             <Button
               size="sm"
@@ -705,7 +739,11 @@ export default function AtributosPage() {
       </div>
 
       {atributos.length === 0 && (
-        <p className="py-12 text-center text-gray-500">No hay atributos todavía.</p>
+        <p className="py-12 text-center text-gray-500">
+          {mostrarDesactivados
+            ? 'No hay atributos todavía.'
+            : 'No hay atributos activos. Usa "Mostrar desactivados" para ver todos.'}
+        </p>
       )}
 
       {total > 20 && (

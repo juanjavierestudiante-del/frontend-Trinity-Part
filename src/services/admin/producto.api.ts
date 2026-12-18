@@ -25,6 +25,7 @@ export interface ProductosAdminParams {
   idCategoria?: number;
   estado?: EstadoProductoAdmin;
   busqueda?: string;
+  mostrarDesactivados?: boolean;
 }
 
 export interface ProductoAdminListadoItem {

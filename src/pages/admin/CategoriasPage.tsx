@@ -17,6 +17,7 @@ import { mensajeErrorApi } from '../../utils/apiError';
 import type { CategoriaAdmin } from '../../types/catalogo.types';
 import Card from '../../components/ui/Card/Card';
 import { cloudinaryUrl } from '../../utils/cloudinary';
+import BotonMostrarDesactivados from '../../components/admin/BotonMostrarDesactivados';
 
 // ── Fila de categoría en el árbol ──────────────────────────────────
 
@@ -164,6 +165,15 @@ function FilaCategoria({
 
 // ── Página principal ───────────────────────────────────────────────
 
+function filtrarCategoriasActivas(categorias: CategoriaAdmin[]): CategoriaAdmin[] {
+  return categorias
+    .filter((categoria) => categoria.estado !== 'Inactivo')
+    .map((categoria) => ({
+      ...categoria,
+      subcategorias: filtrarCategoriasActivas(categoria.subcategorias ?? []),
+    }));
+}
+
 export default function CategoriasPage() {
   const navigate = useNavigate();
   const usuario = useAuthStore((state) => state.user);
@@ -172,6 +182,7 @@ export default function CategoriasPage() {
   const { mutate: cambiarEstado } = useCambiarEstadoCategoria();
 
   const [expanded, setExpanded] = useState<Set<number>>(new Set());
+  const [mostrarDesactivados, setMostrarDesactivados] = useState(false);
   const [errorAccion, setErrorAccion] = useState('');
   const [dialog, setDialog] = useState<{
     open: boolean;
@@ -189,9 +200,12 @@ export default function CategoriasPage() {
     });
   };
 
+  const categoriasVisibles = mostrarDesactivados
+    ? (categorias ?? [])
+    : filtrarCategoriasActivas(categorias ?? []);
+
   // Expandir todo
   const expandirTodo = () => {
-    if (!categorias) return;
     const ids = new Set<number>();
     const collect = (cats: CategoriaAdmin[]) => {
       cats.forEach((c) => {
@@ -201,7 +215,7 @@ export default function CategoriasPage() {
         }
       });
     };
-    collect(categorias);
+    collect(categoriasVisibles);
     setExpanded(ids);
   };
 
@@ -272,7 +286,11 @@ export default function CategoriasPage() {
     <div>
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
         <h1 className="text-2xl font-bold text-gray-100">Categorías</h1>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <BotonMostrarDesactivados
+            mostrar={mostrarDesactivados}
+            onToggle={() => setMostrarDesactivados((prev) => !prev)}
+          />
           <Button variant="gray" size="sm" onClick={expandirTodo}>
             <span className="hidden sm:inline">Expandir todo</span>
             <span className="sm:hidden">Expandir</span>
@@ -294,7 +312,7 @@ export default function CategoriasPage() {
 
       {/* Árbol de categorías */}
       <Card variant="admin" padding="none" className="overflow-hidden">
-        {categorias?.map((cat) => (
+        {categoriasVisibles.map((cat) => (
           <FilaCategoria
             key={cat.idCategoria}
             categoria={cat}
@@ -308,8 +326,12 @@ export default function CategoriasPage() {
         ))}
       </Card>
 
-      {categorias?.length === 0 && (
-        <p className="py-12 text-center text-gray-500">No hay categorías todavía.</p>
+      {categoriasVisibles.length === 0 && (
+        <p className="py-12 text-center text-gray-500">
+          {mostrarDesactivados
+            ? 'No hay categorías todavía.'
+            : 'No hay categorías activas. Usa "Mostrar desactivados" para ver todas.'}
+        </p>
       )}
 
       {/* Diálogo de confirmación */}

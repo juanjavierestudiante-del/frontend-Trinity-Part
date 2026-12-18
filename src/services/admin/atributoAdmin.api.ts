@@ -42,8 +42,11 @@ export interface ValorAtributoPayload {
 export const getAtributosAdmin = async (
   page = 1,
   limit = 20,
+  mostrarDesactivados = true,
 ): Promise<{ data: AtributoAdmin[]; meta: PaginacionMeta }> => {
-  const { data } = await adminApi.get('/admin/atributos', { params: { page, limit } });
+  const { data } = await adminApi.get('/admin/atributos', {
+    params: { page, limit, mostrarDesactivados },
+  });
   return data;
 };
 
@@ -51,9 +54,10 @@ export const getValoresAtributoAdmin = async (
   idAtributo: number,
   page = 1,
   limit = 20,
+  mostrarDesactivados = true,
 ): Promise<{ data: ValorAtributoAdmin[]; meta: PaginacionMeta }> => {
   const { data } = await adminApi.get(`/admin/atributos/${idAtributo}/valores`, {
-    params: { page, limit },
+    params: { page, limit, mostrarDesactivados },
   });
   return data;
 };

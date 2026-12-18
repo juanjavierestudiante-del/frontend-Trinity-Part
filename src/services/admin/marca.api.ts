@@ -13,8 +13,14 @@ export interface MarcasPaginadas {
   meta: { page: number; limit: number; total: number };
 }
 
-export const getMarcasAdmin = async (page = 1, limit = 20): Promise<MarcasPaginadas> => {
-  const { data } = await adminApi.get('/admin/marcas', { params: { page, limit } });
+export const getMarcasAdmin = async (
+  page = 1,
+  limit = 20,
+  mostrarDesactivados = true,
+): Promise<MarcasPaginadas> => {
+  const { data } = await adminApi.get('/admin/marcas', {
+    params: { page, limit, mostrarDesactivados },
+  });
   return data;
 };
 

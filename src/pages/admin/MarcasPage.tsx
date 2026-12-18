@@ -25,13 +25,15 @@ import TableBody from '../../components/ui/Table/TableBody';
 import TableRow from '../../components/ui/Table/TableRow';
 import TableCell from '../../components/ui/Table/TableCell';
 import TableHeadCell from '../../components/ui/Table/TableHeadCell';
+import BotonMostrarDesactivados from '../../components/admin/BotonMostrarDesactivados';
 
 export default function MarcasPage() {
   const usuario = useAuthStore((state) => state.user);
   const isAdmin = usuario?.rol === 'ADMIN';
 
   const [pagina, setPagina] = useState(1);
-  const { data, isLoading, isError, error } = useMarcasAdmin(pagina);
+  const [mostrarDesactivados, setMostrarDesactivados] = useState(false);
+  const { data, isLoading, isError, error } = useMarcasAdmin(pagina, mostrarDesactivados);
 
   const crear = useCrearMarca();
   const actualizar = useActualizarMarca();
@@ -46,6 +48,11 @@ export default function MarcasPage() {
   const marcas = data?.data ?? [];
   const total = data?.meta.total ?? 0;
   const totalPaginas = Math.max(1, Math.ceil(total / 20));
+
+  const toggleMostrarDesactivados = () => {
+    setMostrarDesactivados((prev) => !prev);
+    setPagina(1);
+  };
 
   const abrirCrear = () => {
     setErrorAccion('');
@@ -116,8 +123,12 @@ export default function MarcasPage() {
     <div className="w-full min-w-0 max-w-full">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
         <h1 className="text-2xl font-bold text-gray-100">Marcas</h1>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <p className="text-sm text-gray-400">{total} marca(s)</p>
+          <BotonMostrarDesactivados
+            mostrar={mostrarDesactivados}
+            onToggle={toggleMostrarDesactivados}
+          />
           {isAdmin && (
             <Button size="sm" onClick={abrirCrear} disabled={accionEnCurso}>
               Nueva marca
@@ -201,7 +212,11 @@ export default function MarcasPage() {
       </div>
 
       {marcas.length === 0 && (
-        <p className="py-12 text-center text-gray-500">No hay marcas todavía.</p>
+        <p className="py-12 text-center text-gray-500">
+          {mostrarDesactivados
+            ? 'No hay marcas todavía.'
+            : 'No hay marcas activas. Usa "Mostrar desactivados" para ver todas.'}
+        </p>
       )}
 
       {total > 20 && (

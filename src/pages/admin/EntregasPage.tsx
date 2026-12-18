@@ -12,6 +12,7 @@ import Input from '../../components/ui/Input/Input';
 import Loader from '../../components/ui/Loader/Loader';
 import Select from '../../components/ui/Select/Select';
 import Textarea from '../../components/ui/Textarea/Textarea';
+import BotonMostrarDesactivados from '../../components/admin/BotonMostrarDesactivados';
 import {
   useActualizarConfiguracionEntrega,
   useActualizarPuntoEntrega,
@@ -23,7 +24,6 @@ import {
 import { mensajeErrorApi } from '../../utils/apiError';
 import type {
   ConfiguracionEntregaAdmin,
-  EstadoGenerico,
   PuntoEntregaAdmin,
   PuntoEntregaPayload,
   TipoPuntoEntrega,
@@ -43,7 +43,6 @@ const tipoLegible: Record<TipoPuntoEntrega, string> = {
 };
 
 type FiltroTipo = 'TODOS' | TipoPuntoEntrega;
-type FiltroEstado = 'TODOS' | EstadoGenerico;
 
 function FormularioConfiguracionDelivery({
   configuracion,
@@ -156,12 +155,12 @@ export default function EntregasPage() {
 
   const [pagina, setPagina] = useState(1);
   const [filtroTipo, setFiltroTipo] = useState<FiltroTipo>('TODOS');
-  const [filtroEstado, setFiltroEstado] = useState<FiltroEstado>('TODOS');
+  const [mostrarDesactivados, setMostrarDesactivados] = useState(false);
 
   const puntos = usePuntosEntregaAdmin({
     page: pagina,
     ...(filtroTipo !== 'TODOS' ? { tipo: filtroTipo } : {}),
-    ...(filtroEstado !== 'TODOS' ? { estado: filtroEstado } : {}),
+    ...(mostrarDesactivados ? {} : { estado: 'Activo' }),
   });
   const configuracion = useConfiguracionEntregaAdmin();
   const crear = useCrearPuntoEntrega();
@@ -182,8 +181,8 @@ export default function EntregasPage() {
     setFiltroTipo(value);
     setPagina(1);
   };
-  const cambiarFiltroEstado = (value: FiltroEstado) => {
-    setFiltroEstado(value);
+  const toggleMostrarDesactivados = () => {
+    setMostrarDesactivados((prev) => !prev);
     setPagina(1);
   };
 
@@ -309,20 +308,10 @@ export default function EntregasPage() {
                 ),
               )}
             </div>
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar por estado">
-              {([['TODOS', 'Todos'], ['Activo', 'Activos'], ['Inactivo', 'Inactivos']] as const).map(
-                ([key, label]) => (
-                  <Button
-                    key={key}
-                    size="sm"
-                    variant={filtroEstado === key ? 'primary' : 'gray'}
-                    onClick={() => cambiarFiltroEstado(key)}
-                  >
-                    {label}
-                  </Button>
-                ),
-              )}
-            </div>
+            <BotonMostrarDesactivados
+              mostrar={mostrarDesactivados}
+              onToggle={toggleMostrarDesactivados}
+            />
           </div>
 
           <div className="space-y-3">

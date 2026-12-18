@@ -12,10 +12,10 @@ const invalidarMarcas = (qc: ReturnType<typeof useQueryClient>) => {
   void qc.invalidateQueries({ queryKey: ['admin', 'marcas'] });
 };
 
-export const useMarcasAdmin = (page = 1) =>
+export const useMarcasAdmin = (page = 1, mostrarDesactivados = true) =>
   useQuery({
-    queryKey: ['admin', 'marcas-admin', page],
-    queryFn: () => getMarcasAdmin(page, 20),
+    queryKey: ['admin', 'marcas-admin', page, mostrarDesactivados],
+    queryFn: () => getMarcasAdmin(page, 20, mostrarDesactivados),
     placeholderData: keepPreviousData,
   });
 
