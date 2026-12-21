@@ -14,7 +14,6 @@ import type {
 } from '../../services/admin/listaPrecio.api'
 import type { PresentacionAdmin } from '../../services/admin/presentacion.api'
 import { mensajeErrorApi } from '../../utils/apiError'
-import { formatearBs } from '../../utils/dinero'
 import { precioPositivoValido } from '../../utils/precio'
 import {
   calcularPrecioComercial,
@@ -37,12 +36,13 @@ const etiquetaPrecio = (presentacion: PresentacionAdmin): string =>
   clasificarPresentacion(presentacion) === 'PACK' ? 'Bs por paquete' : 'Bs por unidad'
 
 const valorComercialInicial = (
-  precioUnitario: string,
+  precio: PrecioPresentacionAdmin,
   presentacion: PresentacionAdmin,
 ): string =>
-  clasificarPresentacion(presentacion) === 'PACK'
-    ? calcularPrecioComercial(precioUnitario, presentacion).toString()
-    : precioUnitario
+  precio.precioComercial ??
+  (clasificarPresentacion(presentacion) === 'PACK'
+    ? calcularPrecioComercial(precio.precioUnitario, presentacion).toString()
+    : precio.precioUnitario)
 
 const convertirPrecio = (
   precioComercial: string,
@@ -126,7 +126,7 @@ export default function PreciosListaEditor({ idProducto, lista, onError }: Props
     crear.mutate(
       {
         idPresentacion: seleccionada.idPresentacion,
-        precioUnitario: conversion.precioUnitario,
+        precioComercial: precioNuevo.trim(),
       },
       {
         onSuccess: () => {
@@ -147,7 +147,7 @@ export default function PreciosListaEditor({ idProducto, lista, onError }: Props
       >
         <h3 className="text-sm font-semibold text-gray-100">Asignar precio</h3>
         <p className="mt-1 text-xs text-gray-400">
-          El precio se guarda por unidad física. En los paquetes, captura el precio comercial.
+          El precio comercial es la fuente de verdad; el precio unitario se calcula solo como referencia.
         </p>
         <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_170px_auto] sm:items-end">
           <div>
@@ -196,7 +196,7 @@ export default function PreciosListaEditor({ idProducto, lista, onError }: Props
           <p className="mt-2 text-xs text-gray-400">
             {seleccionada.nombre}: {seleccionada.unidadesReferencia} unidades por paquete.
             {conversionNueva?.ok
-              ? ` Precio unitario equivalente: ${formatearBs(conversionNueva.precioUnitario)}.`
+              ? ` Precio unitario de referencia: Bs. ${conversionNueva.precioUnitario}.`
               : conversionNueva
                 ? ` ${conversionNueva.motivo}`
                 : ''}
@@ -232,7 +232,7 @@ export default function PreciosListaEditor({ idProducto, lista, onError }: Props
 
           return (
             <FilaPrecio
-              key={`${precio.idPrecio}-${precio.precioUnitario}-${precio.estado}`}
+              key={`${precio.idPrecio}-${precio.precioComercial ?? precio.precioUnitario}-${precio.estado}`}
               idProducto={idProducto}
               lista={lista}
               presentacion={presentacion}
@@ -262,7 +262,7 @@ function FilaPrecio({
   onError,
 }: FilaPrecioProps) {
   const tipo = clasificarPresentacion(presentacion)
-  const valorInicial = valorComercialInicial(precio.precioUnitario, presentacion)
+  const valorInicial = valorComercialInicial(precio, presentacion)
   const [valor, setValor] = useState(valorInicial)
   const [valorOriginal] = useState(valorInicial)
   const actualizar = useActualizarPrecioPresentacion(idProducto, lista.idListaPrecio)
@@ -297,7 +297,7 @@ function FilaPrecio({
     actualizar.mutate(
       {
         idPrecio: precio.idPrecio,
-        body: { precioUnitario: conversionPrecio.precioUnitario },
+        body: { precioComercial: valor.trim() },
       },
       {
         onError: (err) =>
@@ -368,7 +368,7 @@ function FilaPrecio({
         />
         {tipo === 'PACK' && conversion?.ok && (
           <p className="mt-1 text-xs text-gray-400">
-            Unitario: {formatearBs(conversion.precioUnitario)}
+            Unitario de referencia: Bs. {conversion.precioUnitario}
           </p>
         )}
         {tipo === 'PACK' && conversion && !conversion.ok && (

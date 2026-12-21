@@ -53,9 +53,9 @@ export default function Login() {
         "Aprovecha promociones y novedades desde tu cuenta personal.",
       ]}
       footer={
-        <p className="text-center text-sm text-muted">
+        <p className="text-center text-sm text-muted-strong">
           ¿No tienes cuenta?{" "}
-          <Link to="/registro" className="font-semibold text-primary hover:text-primary-dark hover:underline max-md:-my-3.5 max-md:inline-block max-md:py-3.5">
+          <Link to="/registro" className="font-semibold text-primary-dark hover:text-primary-dark hover:underline max-md:-my-3.5 max-md:inline-block max-md:py-3.5">
             Regístrate aquí
           </Link>
         </p>
@@ -88,14 +88,11 @@ export default function Login() {
           name="password"
           required
           autoComplete="current-password"
-          endAdornment={<button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"} title={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"} className="flex h-11 w-11 items-center justify-center rounded-md text-primary-dark hover:bg-white/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary lg:h-10 lg:w-10">{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button>}
+          endAdornment={<button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"} title={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"} className="flex h-11 w-11 items-center justify-center rounded-md text-primary-dark hover:bg-glass/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary lg:h-10 lg:w-10">{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button>}
         />
 
         {error && (
-          <Alert
-            type="danger"
-            className="border-rose-200/70 bg-rose-50/80 text-rose-900 backdrop-blur-md"
-          >
+          <Alert type="danger">
             {error}
           </Alert>
         )}

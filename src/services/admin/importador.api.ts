@@ -2,16 +2,28 @@ import adminApi from '../axios.admin';
 import type {
   ActualizarAtributoPropuestaBody,
   ActualizarBorradorBody,
+  ActualizarCategoriaPropuestaBody,
+  ActualizarEjeVariantePropuestaBody,
   ActualizarPresentacionPropuestaBody,
   ActualizarProductoPropuestaBody,
   ActualizarVariantePropuestaBody,
+  AprobarFichaBody,
+  AtributoCatalogoOpcion,
+  CategoriaHojaOpcion,
+  CrearAtributoPropuestaBody,
+  CrearPresentacionPropuestaBody,
   Borrador,
   BorradorResumen,
   CrearBorradorBody,
   CrearVariantePropuestaBody,
   EnviarMensajeBody,
+  FichaSnapshot,
   OpenCodeStatus,
+  ProductoOpcionImportador,
+  PublicarProductoBody,
+  PublicarProductoRespuesta,
   RunBorrador,
+  SolicitarPropuestaBody,
 } from '../../types/importador.types';
 
 const base = '/admin/importador';
@@ -38,6 +50,21 @@ export const reiniciarOpenCode = async (): Promise<OpenCodeStatus> => {
 
 export const listarBorradores = async (): Promise<BorradorResumen[]> => {
   const { data } = await adminApi.get<{ data: BorradorResumen[] }>(`${base}/drafts`);
+  return data.data;
+};
+
+export const listarProductosImportador = async (
+  search?: string,
+): Promise<ProductoOpcionImportador[]> => {
+  const { data } = await adminApi.get<{ data: ProductoOpcionImportador[] }>(
+    `${base}/products`,
+    {
+      params: {
+        ...(search?.trim() ? { search: search.trim() } : {}),
+        limit: 20,
+      },
+    },
+  );
   return data.data;
 };
 
@@ -128,22 +155,115 @@ export const cancelarOperacion = async (id: string): Promise<{ status: string }>
 
 export const generarPropuesta = async (
   id: string,
-  attachmentIds?: string[],
+  body: SolicitarPropuestaBody = {},
 ): Promise<{ runId: string }> => {
   const { data } = await adminApi.post<{ data: { runId: string } }>(
     `${base}/drafts/${id}/proposals/generate`,
-    attachmentIds?.length ? { attachmentIds } : {},
+    body,
   );
   return data.data;
 };
 
 export const reintentarPropuesta = async (
   id: string,
-  attachmentIds?: string[],
+  body: SolicitarPropuestaBody = {},
 ): Promise<{ runId: string }> => {
   const { data } = await adminApi.post<{ data: { runId: string } }>(
     `${base}/drafts/${id}/proposals/retry`,
-    attachmentIds?.length ? { attachmentIds } : {},
+    body,
+  );
+  return data.data;
+};
+
+export const actualizarEjeVariantePropuesta = async (
+  id: string,
+  body: ActualizarEjeVariantePropuestaBody,
+): Promise<Borrador> => {
+  const { data } = await adminApi.patch<{ data: Borrador }>(
+    `${base}/drafts/${id}/proposals/variant-axis`,
+    body,
+  );
+  return data.data;
+};
+
+export const aprobarFicha = async (
+  id: string,
+  body: AprobarFichaBody = {},
+): Promise<Borrador> => {
+  const { data } = await adminApi.post<{ data: Borrador }>(
+    `${base}/drafts/${id}/approve`,
+    body,
+  );
+  return data.data;
+};
+
+export const listarSnapshotsFicha = async (id: string): Promise<FichaSnapshot[]> => {
+  const { data } = await adminApi.get<{ data: FichaSnapshot[] }>(
+    `${base}/drafts/${id}/snapshots`,
+  );
+  return data.data;
+};
+
+export const obtenerSnapshotFicha = async (
+  id: string,
+  snapshotId: string,
+): Promise<FichaSnapshot> => {
+  const { data } = await adminApi.get<{ data: FichaSnapshot }>(
+    `${base}/drafts/${id}/snapshots/${snapshotId}`,
+  );
+  return data.data;
+};
+
+export const publicarBorrador = async (
+  id: string,
+  body: PublicarProductoBody,
+): Promise<PublicarProductoRespuesta> => {
+  const { data } = await adminApi.post<{ data: PublicarProductoRespuesta }>(
+    `${base}/drafts/${id}/publish`,
+    body,
+  );
+  return data.data;
+};
+
+export const listarCategoriasImportador = async (): Promise<CategoriaHojaOpcion[]> => {
+  const { data } = await adminApi.get<{ data: CategoriaHojaOpcion[] }>(`${base}/categories`);
+  return data.data;
+};
+
+export const listarAtributosImportador = async (): Promise<AtributoCatalogoOpcion[]> => {
+  const { data } = await adminApi.get<{ data: AtributoCatalogoOpcion[] }>(`${base}/attributes`);
+  return data.data;
+};
+
+export const crearAtributoPropuesta = async (
+  id: string,
+  body: CrearAtributoPropuestaBody,
+): Promise<Borrador> => {
+  const { data } = await adminApi.post<{ data: Borrador }>(
+    `${base}/drafts/${id}/proposals/attributes`,
+    body,
+  );
+  return data.data;
+};
+
+export const actualizarCategoriaPropuesta = async (
+  id: string,
+  body: ActualizarCategoriaPropuestaBody,
+): Promise<Borrador> => {
+  const { data } = await adminApi.patch<{ data: Borrador }>(
+    `${base}/drafts/${id}/proposals/category`,
+    body,
+  );
+  return data.data;
+};
+
+export const crearPresentacionPropuesta = async (
+  id: string,
+  body: CrearPresentacionPropuestaBody,
+): Promise<Borrador> => {
+  const { data } = await adminApi.post<{ data: Borrador }>(
+    `${base}/drafts/${id}/proposals/presentations`,
+    body,
   );
   return data.data;
 };

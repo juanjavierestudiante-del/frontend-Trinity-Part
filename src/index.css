@@ -1,3 +1,5 @@
+@import "./styles/tokens.css";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -5,7 +7,7 @@
 @layer base {
   html,
   body {
-    background-color: #faf8ff;
+    background-color: rgb(var(--color-page-bg));
   }
 
   body {
@@ -17,7 +19,7 @@
     isolation: isolate;
     min-height: 100vh;
     min-height: 100dvh;
-    background-color: #faf8ff;
+    background-color: rgb(var(--color-page-bg));
   }
 
   #root::before {

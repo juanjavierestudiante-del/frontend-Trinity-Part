@@ -49,7 +49,7 @@ export default function Loader(props) {
       </svg>
 
       {showText && text && (
-        <p className={`${txtSz} font-medium text-gray-500 animate-pulse`}>
+        <p className={`${txtSz} font-medium text-neutral animate-pulse`}>
           {text}
         </p>
       )}

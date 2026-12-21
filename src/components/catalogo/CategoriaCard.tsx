@@ -11,7 +11,7 @@ export default function CategoriaCard({ categoria }: Props) {
   return (
     <Link to={`/categoria/${categoria.slug}`} className="group block">
       <Card variant="interactive" padding="none" className="overflow-hidden">
-        <div className="flex items-center justify-center overflow-hidden bg-gradient-to-br from-primary-light via-primary-light/70 to-secondary/30 aspect-[16/9]">
+        <div className="flex items-center justify-center overflow-hidden bg-gradient-to-br from-primary-light via-primary-light/60 to-gradient-rose/35 aspect-[16/9]">
           {categoria.imagenUrl ? (
             <img
               src={cloudinaryUrl(categoria.imagenUrl, 'w_400,q_auto,f_auto')}

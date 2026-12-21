@@ -9,6 +9,7 @@ import {
   getListasPrecioAdmin,
   getPreciosPresentacionAdmin,
   type ActualizarListaPrecioBody,
+  type ActualizarPrecioPresentacionBody,
   type CambiarEstadoListaPrecioBody,
   type CambiarEstadoPrecioPresentacionBody,
   type CrearListaPrecioBody,
@@ -99,7 +100,7 @@ export const useActualizarPrecioPresentacion = (
       body,
     }: {
       idPrecio: number;
-      body: { precioUnitario: string };
+      body: ActualizarPrecioPresentacionBody;
     }) => actualizarPrecioPresentacion(idProducto, idListaPrecio, idPrecio, body),
     onSuccess: () => invalidar(qc, idProducto),
   });

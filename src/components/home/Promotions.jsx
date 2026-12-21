@@ -19,17 +19,17 @@ export default function Promotions() {
   ];
 
   return (
-    <section className="relative mx-auto mt-8 max-w-7xl overflow-hidden rounded-[2rem] border border-white/30 bg-gradient-to-br from-white/25 via-white/10 to-white/5 px-4 py-12 shadow-brand backdrop-blur-xl sm:px-6">
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(255,255,255,0.35),_transparent_45%)]" />
+    <section className="relative mx-auto mt-8 max-w-7xl overflow-hidden rounded-[2rem] border border-glass/35 bg-gradient-to-br from-glass/25 via-glass/10 to-glass/5 px-4 py-12 shadow-brand backdrop-blur-xl sm:px-6">
+      <div className="absolute inset-0 bg-promotions" />
       <div className="relative">
         <div className="mx-auto max-w-3xl text-center">
-          <span className="inline-flex items-center rounded-full border border-white/35 bg-white/20 px-3 py-1 text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark backdrop-blur-md">
+          <span className="inline-flex items-center rounded-full border border-glass/35 bg-glass/25 px-3 py-1 text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark backdrop-blur-md">
             Ofertas destacadas
           </span>
           <h2 className="mt-4 text-3xl font-black text-ink sm:text-4xl font-display">
             Promociones
           </h2>
-          <p className="mt-3 text-base leading-7 text-muted sm:text-lg">
+          <p className="mt-3 text-base leading-7 text-muted-strong sm:text-lg">
             Combos, descuentos y packs listos para sumar color sin salirte del estilo de la tienda.
           </p>
         </div>
@@ -43,27 +43,27 @@ export default function Promotions() {
               interactive
               className="overflow-hidden"
             >
-              <div className="absolute -right-6 -top-8 h-28 w-28 rounded-full bg-secondary/15 blur-3xl" />
+              <div className="absolute -right-6 -top-8 h-28 w-28 rounded-full bg-gradient-rose/15 blur-3xl" />
               <div className="relative flex items-start justify-between gap-6">
                 <div className="space-y-3">
-                  <span className="inline-flex w-fit rounded-full border border-white/35 bg-white/20 px-3 py-1 text-xs font-semibold uppercase tracking-[0.28em] text-primary-dark backdrop-blur-md">
+                  <span className="inline-flex w-fit rounded-full border border-glass/35 bg-glass/25 px-3 py-1 text-xs font-semibold uppercase tracking-[0.28em] text-primary-dark backdrop-blur-md">
                     {promo.badge}
                   </span>
                   <div>
                     <h3 className="text-2xl font-black text-ink font-display">
                       {promo.title}
                     </h3>
-                    <p className="mt-2 max-w-lg text-sm leading-6 text-muted">
+                    <p className="mt-2 max-w-lg text-sm leading-6 text-muted-strong">
                       {promo.description}
                     </p>
                   </div>
                 </div>
 
                 <div className="flex shrink-0 flex-col items-end gap-2">
-                  <span className="rounded-2xl border border-white/40 bg-white/20 px-4 py-3 text-3xl font-black tracking-tight text-primary-dark shadow-sm backdrop-blur-md">
+                  <span className="rounded-2xl border border-glass/35 bg-glass/25 px-4 py-3 text-3xl font-black tracking-tight text-primary-dark shadow-sm backdrop-blur-md">
                     {promo.discount}%
                   </span>
-                  <span className="text-xs font-semibold uppercase tracking-[0.24em] text-muted">
+                  <span className="text-xs font-semibold uppercase tracking-[0.24em] text-muted-strong">
                     Ahorro
                   </span>
                 </div>

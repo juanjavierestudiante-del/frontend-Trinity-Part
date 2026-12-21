@@ -56,14 +56,15 @@ function ControlesCantidad({ item, onQuantityChange, pending, mobile = false }) 
         </Button>
       </div>
       {stockInsuficienteMinimo ? (
-        <p className="text-xs font-semibold text-red-700">Stock insuficiente para el mínimo</p>
+        <p className="text-xs font-semibold text-danger-strong">Stock insuficiente para el mínimo</p>
       ) : null}
     </div>
   );
 }
 
 function PrecioLinea({ item }) {
-  return item.precioUnitario === null ? "—" : formatearBs(item.precioUnitario);
+  const precio = item.precioComercial ?? item.precioUnitario;
+  return precio === null || precio === undefined ? "—" : formatearBs(precio);
 }
 
 function TotalLinea({ item }) {
@@ -78,15 +79,15 @@ function DetalleProducto({ item }) {
 
   return (
     <>
-      {detalle ? <p className="mt-0.5 text-xs text-muted">{detalle}</p> : null}
-      <p className="mt-1 text-xs text-muted">
+      {detalle ? <p className="mt-0.5 text-xs text-muted-strong">{detalle}</p> : null}
+      <p className="mt-1 text-xs text-muted-strong">
         <PrecioLinea item={item} /> por presentación
       </p>
       {item.motivo ? (
-        <p className="mt-1 text-xs font-semibold text-red-700">{item.motivo}</p>
+        <p className="mt-1 text-xs font-semibold text-danger-strong">{item.motivo}</p>
       ) : null}
       {mostrarStock ? (
-        <p className="mt-1 text-xs text-muted">Stock disponible: {item.stockActual}</p>
+        <p className="mt-1 text-xs text-muted-strong">Stock disponible: {item.stockActual}</p>
       ) : null}
     </>
   );
@@ -95,7 +96,7 @@ function DetalleProducto({ item }) {
 export default function CartItem({ item, onRemove, onQuantityChange, pending = false, mobile = false }) {
   if (mobile) {
     return (
-      <article className="rounded-card border border-white/45 bg-white/30 p-3 shadow-sm backdrop-blur-lg">
+      <article className="rounded-card border border-glass/50 bg-glass/35 p-3 shadow-sm backdrop-blur-lg">
         <div className="flex min-w-0 gap-3">
           <ImagenProducto item={item} className="h-20 w-20" />
           <div className="min-w-0 flex-1">
@@ -111,7 +112,7 @@ export default function CartItem({ item, onRemove, onQuantityChange, pending = f
                 disabled={pending}
                 variant="ghost"
                 size="icon"
-                className="min-h-11 min-w-11 shrink-0 text-red-600 hover:bg-red-50"
+                className="min-h-11 min-w-11 shrink-0 text-danger hover:bg-danger-surface"
                 aria-label={`Eliminar ${item.producto.nombre}`}
                 title="Eliminar artículo"
               >
@@ -121,7 +122,7 @@ export default function CartItem({ item, onRemove, onQuantityChange, pending = f
             <div className="mt-3 flex flex-col items-stretch gap-2 border-t border-primary/10 pt-2.5 min-[375px]:flex-row min-[375px]:items-center min-[375px]:justify-between min-[375px]:gap-3">
               <ControlesCantidad item={item} onQuantityChange={onQuantityChange} pending={pending} mobile />
               <div className="min-w-0 text-left min-[375px]:text-right">
-                <p className="text-xs text-muted">Subtotal</p>
+                <p className="text-xs text-muted-strong">Subtotal</p>
                 <p className="whitespace-nowrap font-display text-lg font-black text-primary-dark">
                   <TotalLinea item={item} />
                 </p>
@@ -134,12 +135,12 @@ export default function CartItem({ item, onRemove, onQuantityChange, pending = f
   }
 
   return (
-    <tr className="transition-colors border-b hover:bg-gray-50">
+    <tr className="transition-colors border-b hover:bg-neutral-bg">
       <td className="px-6 py-4">
         <div className="flex items-center gap-4">
           <ImagenProducto item={item} className="h-16 w-16" />
           <div className="min-w-0">
-            <h4 className="font-semibold text-gray-800">{item.producto.nombre}</h4>
+            <h4 className="font-semibold text-ink">{item.producto.nombre}</h4>
             <DetalleProducto item={item} />
           </div>
         </div>
@@ -147,7 +148,7 @@ export default function CartItem({ item, onRemove, onQuantityChange, pending = f
       <td className="px-6 py-4 text-center">
         <ControlesCantidad item={item} onQuantityChange={onQuantityChange} pending={pending} />
       </td>
-      <td className="px-6 py-4 font-bold text-right text-primary">
+      <td className="px-6 py-4 font-bold text-right text-primary-dark">
         <TotalLinea item={item} />
       </td>
       <td className="px-6 py-4 text-center">
@@ -156,7 +157,7 @@ export default function CartItem({ item, onRemove, onQuantityChange, pending = f
           disabled={pending}
           variant="ghost"
           size="icon"
-          className="text-red-500"
+          className="text-danger"
           aria-label={`Eliminar ${item.producto.nombre}`}
           title="Eliminar artículo"
         >

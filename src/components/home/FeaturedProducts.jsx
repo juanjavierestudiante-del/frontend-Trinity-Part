@@ -18,7 +18,7 @@ export default function FeaturedProducts() {
 
   return (
     <section className="px-4 py-16 mx-auto max-w-7xl" aria-busy={isLoading}>
-      <h2 className="mb-12 text-3xl font-black text-center text-gray-800 font-display">
+      <h2 className="mb-12 text-3xl font-black text-center text-ink font-display">
         PRODUCTOS DESTACADOS
       </h2>
 

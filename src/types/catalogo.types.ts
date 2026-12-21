@@ -157,6 +157,7 @@ export interface VarianteProductoPublica {
 
 export interface PrecioPresentacionPublica {
   idPresentacion: number;
+  precioComercial?: string | null;
   precioUnitario: string | null;
   precioReferencia: string | null;
   disponible: boolean;

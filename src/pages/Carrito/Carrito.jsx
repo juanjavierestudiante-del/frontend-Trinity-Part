@@ -69,11 +69,11 @@ export default function Carrito() {
       <div className="min-h-screen">
         <div className="max-w-6xl px-4 py-6 sm:py-8 mx-auto">
           <Card variant="default" padding={false} className="p-6 text-center sm:p-12">
-            <p className="mb-4 text-2xl text-gray-600">Debes iniciar sesión para ver tu carrito</p>
+            <p className="mb-4 text-2xl text-ink">Debes iniciar sesión para ver tu carrito</p>
             <Link
               to="/login"
               state={{ from: location.pathname }}
-              className="text-lg font-bold text-primary hover:underline max-md:inline-flex max-md:min-h-11 max-md:items-center"
+              className="text-lg font-bold text-primary-dark hover:underline max-md:inline-flex max-md:min-h-11 max-md:items-center"
             >
               Iniciar sesión
             </Link>
@@ -88,13 +88,13 @@ export default function Carrito() {
       <div className="min-h-screen">
         <div className="max-w-6xl px-4 py-6 sm:py-8 mx-auto">
           <Card variant="default" padding={false} className="p-6 text-center sm:p-12">
-            <p className="mb-2 text-2xl text-gray-700">El carrito es exclusivo para clientes</p>
-            <p className="mb-4 text-gray-600">
+            <p className="mb-2 text-2xl text-ink">El carrito es exclusivo para clientes</p>
+            <p className="mb-4 text-muted-strong">
               Tu sesión es de {user.rol === "ADMIN" ? "administrador" : "empleado"}. Desde el panel puedes gestionar la tienda.
             </p>
             <Link
               to={user.rol === "ADMIN" ? "/admin/dashboard" : "/admin/pedidos"}
-              className="text-lg font-bold text-primary hover:underline max-md:inline-flex max-md:min-h-11 max-md:items-center"
+              className="text-lg font-bold text-primary-dark hover:underline max-md:inline-flex max-md:min-h-11 max-md:items-center"
             >
               Ir al panel
             </Link>
@@ -114,9 +114,9 @@ export default function Carrito() {
               <div
                 role="alertdialog"
                 aria-labelledby="vaciar-titulo"
-                className="flex flex-wrap items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-3"
+                className="flex flex-wrap items-center gap-2 rounded-xl border border-danger-border bg-danger-surface p-3"
               >
-                <p id="vaciar-titulo" className="text-sm font-semibold text-red-800">
+                <p id="vaciar-titulo" className="text-sm font-semibold text-danger-text">
                   ¿Vaciar el carrito?
                 </p>
                 <Button
@@ -161,8 +161,8 @@ export default function Carrito() {
           <Alert type="danger">{mensajeErrorApi(error, "No se pudo cargar el carrito")}</Alert>
         ) : items.length === 0 ? (
           <Card variant="default" padding={false} className="p-6 text-center sm:p-12">
-            <p className="mb-4 text-2xl text-gray-600">Tu carrito está vacío</p>
-            <Link to="/catalogo" className="text-lg font-bold text-primary hover:underline max-md:inline-flex max-md:min-h-11 max-md:items-center">
+            <p className="mb-4 text-2xl text-ink">Tu carrito está vacío</p>
+            <Link to="/catalogo" className="text-lg font-bold text-primary-dark hover:underline max-md:inline-flex max-md:min-h-11 max-md:items-center">
               Continuar comprando
             </Link>
           </Card>
@@ -193,7 +193,7 @@ export default function Carrito() {
                   <Card variant="elevated" padding="none" className="overflow-hidden">
                     <div className="overflow-x-auto">
                       <table className="w-full">
-                        <thead className="border-b bg-gray-100">
+                        <thead className="border-b bg-neutral-bg-soft">
                           <tr>
                             <th className="px-6 py-3 font-bold text-left">Producto</th>
                             <th className="px-6 py-3 font-bold text-center">Cantidad</th>

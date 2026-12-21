@@ -72,16 +72,16 @@ function DetallesProducto({ variante, presentacion, categoria, stock }: Detalles
     : 0;
 
   return (
-    <dl className="divide-y divide-white/45 text-sm">
+    <dl className="divide-y divide-glass/50 text-sm">
       {variante?.valor ? (
         <div className="flex justify-between gap-4 py-3">
-          <dt className="text-muted">Color</dt>
+          <dt className="text-muted-strong">Color</dt>
           <dd className="text-right font-semibold text-ink">{variante.valor.valor}</dd>
         </div>
       ) : null}
       {presentacion ? (
         <div className="flex justify-between gap-4 py-3">
-          <dt className="text-muted">Presentación</dt>
+          <dt className="text-muted-strong">Presentación</dt>
           <dd className="text-right font-semibold text-ink">
             {presentacion.nombre}
             {presentacion.unidadesReferencia > 1
@@ -91,7 +91,7 @@ function DetallesProducto({ variante, presentacion, categoria, stock }: Detalles
         </div>
       ) : null}
       <div className="flex justify-between gap-4 py-3">
-        <dt className="text-muted">Stock de este color</dt>
+        <dt className="text-muted-strong">Stock de este color</dt>
         <dd className="text-right font-semibold text-ink">
           {tipo === 'PACK'
             ? `${stockComercial} ${stockComercial === 1 ? 'pack' : 'packs'} (${unidadesSueltas} unidades sueltas)`
@@ -100,13 +100,13 @@ function DetallesProducto({ variante, presentacion, categoria, stock }: Detalles
       </div>
       {variante?.sku ? (
         <div className="flex justify-between gap-4 py-3">
-          <dt className="text-muted">SKU</dt>
+          <dt className="text-muted-strong">SKU</dt>
           <dd className="text-right font-semibold text-ink">{variante.sku}</dd>
         </div>
       ) : null}
       {categoria?.nombre ? (
         <div className="flex justify-between gap-4 py-3">
-          <dt className="text-muted">Categoría</dt>
+          <dt className="text-muted-strong">Categoría</dt>
           <dd className="text-right font-semibold text-ink">{categoria.nombre}</dd>
         </div>
       ) : null}
@@ -293,8 +293,13 @@ export default function PaginaProducto() {
       )
     : 0;
   const totalLinea =
-    estaDisponible(precioSeleccionado) && precioSeleccionado?.precioUnitario
-      ? calcularTotalLinea(precioSeleccionado.precioUnitario, cantidadEfectiva)
+    estaDisponible(precioSeleccionado) &&
+    (precioSeleccionado?.precioComercial ?? precioSeleccionado?.precioUnitario)
+      ? calcularTotalLinea(
+          precioSeleccionado?.precioComercial ?? precioSeleccionado?.precioUnitario,
+          cantidadEfectiva,
+          presentacionSeleccionada,
+        )
       : null;
 
   const motivoCompra = !varianteSeleccionada
@@ -331,11 +336,14 @@ export default function PaginaProducto() {
   const precioOferta =
     presentacionSeleccionada &&
     precioSeleccionado?.disponible &&
-    precioSeleccionado.precioUnitario
-      ? calcularPrecioComercial(
-          precioSeleccionado.precioUnitario,
-          presentacionSeleccionada,
-        )
+    (precioSeleccionado.precioComercial ?? precioSeleccionado.precioUnitario)
+      ? precioSeleccionado.precioComercial ??
+        (precioSeleccionado.precioUnitario
+          ? calcularPrecioComercial(
+              precioSeleccionado.precioUnitario,
+              presentacionSeleccionada,
+            )
+          : null)
       : null;
   const jsonLdProduct = {
     '@context': 'https://schema.org',
@@ -501,7 +509,7 @@ export default function PaginaProducto() {
           <div className="hidden space-y-6 lg:col-start-1 lg:row-start-2 lg:block">
             <Card variant="subtle" padding="lg">
               <h2 className="text-2xl font-bold text-ink">Descripción</h2>
-              <p className="mt-4 whitespace-pre-line leading-relaxed text-muted">
+              <p className="mt-4 whitespace-pre-line leading-relaxed text-muted-strong">
                 {producto.descripcion || producto.descripcionCorta || 'Sin descripción adicional.'}
               </p>
             </Card>
@@ -517,13 +525,13 @@ export default function PaginaProducto() {
               </div>
             </Card>
           </div>
-          <div className="divide-y divide-white/55 lg:hidden">
+          <div className="divide-y divide-glass/50 lg:hidden">
             <details className="group">
               <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-3 text-sm font-bold text-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset">
                 <span>Descripción</span>
                 <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden="true" />
               </summary>
-              <p className="whitespace-pre-line pb-4 text-sm leading-relaxed text-muted">
+              <p className="whitespace-pre-line pb-4 text-sm leading-relaxed text-muted-strong">
                 {producto.descripcion || producto.descripcionCorta || 'Sin descripción adicional.'}
               </p>
             </details>

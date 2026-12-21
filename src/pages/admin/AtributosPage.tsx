@@ -2,7 +2,7 @@
 // Los valores se listan paginados aparte (no embebidos). EMPLEADO solo lee.
 
 import { Fragment, useState } from 'react';
-import { HiChevronDown, HiChevronRight } from 'react-icons/hi';
+import { HiCheck, HiChevronDown, HiChevronRight } from 'react-icons/hi';
 import { useAuthStore } from '../../store/auth.store';
 import {
   useAtributosAdmin,
@@ -44,6 +44,50 @@ const ETIQUETAS_VISUAL: Record<TipoVisualizacionAtributo, string> = {
 };
 
 const ES_HEX = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
+
+const PALETA_COLORES: Array<{ nombre: string; hex: string }> = [
+  { nombre: 'Blanco', hex: '#FFFFFF' },
+  { nombre: 'Negro', hex: '#000000' },
+  { nombre: 'Gris', hex: '#6B7280' },
+  { nombre: 'Plateado', hex: '#C0C0C0' },
+  { nombre: 'Beige', hex: '#D6C7A1' },
+  { nombre: 'Rojo', hex: '#EF4444' },
+  { nombre: 'Coral', hex: '#FB7185' },
+  { nombre: 'Naranja', hex: '#F97316' },
+  { nombre: 'Amarillo', hex: '#FACC15' },
+  { nombre: 'Lima', hex: '#84CC16' },
+  { nombre: 'Verde', hex: '#22C55E' },
+  { nombre: 'Menta', hex: '#6EE7B7' },
+  { nombre: 'Turquesa', hex: '#14B8A6' },
+  { nombre: 'Celeste', hex: '#38BDF8' },
+  { nombre: 'Azul', hex: '#3B82F6' },
+  { nombre: 'Índigo', hex: '#6366F1' },
+  { nombre: 'Violeta', hex: '#8B5CF6' },
+  { nombre: 'Lavanda', hex: '#C4B5FD' },
+  { nombre: 'Fucsia', hex: '#D946EF' },
+  { nombre: 'Rosa', hex: '#EC4899' },
+  { nombre: 'Café', hex: '#78350F' },
+  { nombre: 'Marrón', hex: '#B45309' },
+  { nombre: 'Oliva', hex: '#808000' },
+  { nombre: 'Dorado', hex: '#D4AF37' },
+];
+
+function hexCompleto(valor: string): string | null {
+  const limpio = valor.trim();
+  if (!ES_HEX.test(limpio)) return null;
+  const hex = limpio.slice(1);
+  const expandido = hex.length === 3 ? [...hex].map((c) => c + c).join('') : hex;
+  return `#${expandido.toUpperCase()}`;
+}
+
+function esColorClaro(hex: string): boolean {
+  const completo = hexCompleto(hex);
+  if (!completo) return false;
+  const r = parseInt(completo.slice(1, 3), 16);
+  const g = parseInt(completo.slice(3, 5), 16);
+  const b = parseInt(completo.slice(5, 7), 16);
+  return 0.299 * r + 0.587 * g + 0.114 * b > 160;
+}
 
 interface EstadoAccion {
   error: string;
@@ -342,6 +386,66 @@ function ModalValor({
                       ES_HEX.test(visualValue.trim()) ? { backgroundColor: visualValue.trim() } : undefined
                     }
                   />
+                </div>
+                <div className="mt-3 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p id="paleta-color-label" className="text-sm font-medium text-gray-200">
+                      Paleta de colores
+                    </p>
+                    <label className="relative inline-flex cursor-pointer items-center gap-2 rounded-md border border-gray-600 bg-gray-700 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-gray-600 focus-within:outline-none focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2 focus-within:ring-offset-gray-900">
+                      <span
+                        aria-hidden="true"
+                        className="h-4 w-4 rounded-full border border-gray-400"
+                        style={{
+                          backgroundColor: hexCompleto(visualValue) ?? undefined,
+                        }}
+                      />
+                      Elegir otro color
+                      <input
+                        type="color"
+                        aria-label="Elegir un color personalizado"
+                        value={(hexCompleto(visualValue) ?? '#000000').toLowerCase()}
+                        onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
+                          setVisualValue(event.target.value.toUpperCase())
+                        }
+                        className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                      />
+                    </label>
+                  </div>
+                  <div
+                    role="group"
+                    aria-labelledby="paleta-color-label"
+                    className="grid grid-cols-6 gap-2 sm:grid-cols-12"
+                  >
+                    {PALETA_COLORES.map((color) => {
+                      const seleccionado = hexCompleto(visualValue) === color.hex;
+                      return (
+                        <button
+                          key={color.hex}
+                          type="button"
+                          aria-label={`${color.nombre} ${color.hex}`}
+                          aria-pressed={seleccionado}
+                          title={`${color.nombre} (${color.hex})`}
+                          onClick={() => setVisualValue(color.hex)}
+                          className={`relative flex aspect-square w-full items-center justify-center rounded-full border transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-gray-900 ${
+                            seleccionado
+                              ? 'border-white ring-2 ring-primary ring-offset-2 ring-offset-gray-900'
+                              : 'border-gray-600'
+                          }`}
+                          style={{ backgroundColor: color.hex }}
+                        >
+                          {seleccionado && (
+                            <HiCheck
+                              aria-hidden="true"
+                              className={`h-4 w-4 ${
+                                esColorClaro(color.hex) ? 'text-gray-900' : 'text-white'
+                              }`}
+                            />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             )}

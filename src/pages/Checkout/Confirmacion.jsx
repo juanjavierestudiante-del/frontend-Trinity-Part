@@ -59,17 +59,17 @@ function EstadoPedido({ titulo, mensaje }) {
     <div className="min-h-screen">
       <div className="mx-auto max-w-md px-4 py-16">
         <Card variant="elevated" padding={false} className="p-6 text-center sm:p-8">
-          <div className="mx-auto mb-6 inline-flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-primary to-secondary text-white">
+          <div className="mx-auto mb-6 inline-flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-primary to-gradient-rose text-white">
             <ShoppingBag size={36} />
           </div>
           <h1 className="mb-2 font-display text-2xl font-black text-ink">{titulo}</h1>
-          <p className="mb-8 text-muted">{mensaje}</p>
+          <p className="mb-8 text-muted-strong">{mensaje}</p>
           <Button
             as={Link}
             to="/perfil"
             variant="outline"
             size="lg"
-            className="w-full border-2 border-primary text-primary hover:bg-primary-light"
+            className="w-full border-2 border-primary text-primary-dark hover:bg-primary-light"
           >
             Ir a mi perfil
           </Button>
@@ -157,14 +157,14 @@ export default function Confirmacion() {
     <div className="min-h-screen">
       <div className="max-w-md px-4 py-16 mx-auto">
         <Card variant="elevated" padding={false} className="p-6 text-center sm:p-8">
-          <div className="inline-flex items-center justify-center w-20 h-20 mx-auto mb-6 rounded-full bg-gradient-to-br from-primary to-secondary text-white">
+          <div className="inline-flex items-center justify-center w-20 h-20 mx-auto mb-6 rounded-full bg-gradient-to-br from-primary to-gradient-rose text-white">
             <ShoppingBag size={36} />
           </div>
 
           <h1 className="mb-2 text-3xl font-black text-ink font-display">
             ¡Pedido recibido!
           </h1>
-          <p className="mb-8 text-muted">
+          <p className="mb-8 text-muted-strong">
             Tu pedido fue registrado correctamente. Pronto nos pondremos en contacto.
           </p>
 
@@ -180,13 +180,13 @@ export default function Confirmacion() {
               {ETIQUETAS_ESTADO[pedido.estado] ?? pedido.estado}
             </p>
             {pedido.items.length > 0 ? (
-              <div className="pt-2 mt-2 border-t border-white/40">
+              <div className="pt-2 mt-2 border-t border-glass/35">
                 {pedido.items.map((item) => (
                   <div key={item.idDetalle} className="py-1 text-sm">
                     <p className="text-ink">
                       {item.cantidad}x {item.nombreProductoSnapshot}
                     </p>
-                    <div className="flex justify-between gap-3 text-muted">
+                    <div className="flex justify-between gap-3 text-muted-strong">
                       <span>
                         {[item.presentacionNombre, item.valorAtributoPrincipalSnapshot]
                           .filter(Boolean)
@@ -205,14 +205,15 @@ export default function Confirmacion() {
             href={enlaceWhatsApp}
             target="_blank"
             rel="noopener noreferrer"
+            variant="whatsapp"
             size="lg"
-            className="w-full border-[#25D366] bg-[#25D366] hover:bg-[#1EBE5D]"
+            className="w-full"
           >
             <IconoWhatsApp size={22} />
             Confirmar pedido por WhatsApp
           </Button>
 
-          <p className="mt-3 text-sm text-muted">
+          <p className="mt-3 text-sm text-muted-strong">
             Tu pedido quedó registrado. Envía el mensaje para confirmarlo con nosotros.
           </p>
 
@@ -221,7 +222,7 @@ export default function Confirmacion() {
             to="/perfil"
             variant="outline"
             size="lg"
-            className="mt-6 w-full border-2 border-primary text-primary hover:bg-primary-light"
+            className="mt-6 w-full border-2 border-primary text-primary-dark hover:bg-primary-light"
           >
             Ver mis pedidos
           </Button>

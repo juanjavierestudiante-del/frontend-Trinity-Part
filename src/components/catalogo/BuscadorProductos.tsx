@@ -29,7 +29,7 @@ export default function BuscadorProductos({
   return (
     <div className="flex w-full items-center gap-2">
       <div className="relative min-w-0 flex-1">
-        <Search size={18} aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-primary-dark/50" />
+        <Search size={18} aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-strong" />
         <input
           type="search"
           value={texto}
@@ -37,13 +37,13 @@ export default function BuscadorProductos({
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
           aria-label="Buscar productos"
-          className="w-full rounded-md border border-white/30 bg-white/20 py-2 pl-10 pr-10 text-sm text-ink max-md:min-h-11 max-md:text-base transition placeholder:text-primary-dark/40 backdrop-blur-md focus:border-white/50 focus:outline-none focus:ring-2 focus:ring-primary/40"
+          className="w-full rounded-md border border-glass/35 bg-glass/25 py-2 pl-10 pr-10 text-sm text-ink max-md:min-h-11 max-md:text-base transition placeholder-muted-strong backdrop-blur-md focus:border-glass/50 focus:outline-none focus:ring-2 focus:ring-primary/40"
         />
         {texto && (
           <button
             type="button"
             onClick={limpiar}
-            className="absolute right-1 top-1/2 flex h-10 w-10 max-md:h-11 max-md:w-11 -translate-y-1/2 items-center justify-center rounded-full text-primary-dark/50 transition-colors hover:bg-primary-light/50 hover:text-primary-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="absolute right-1 top-1/2 flex h-10 w-10 max-md:h-11 max-md:w-11 -translate-y-1/2 items-center justify-center rounded-full text-muted-strong transition-colors hover:bg-primary-light/60 hover:text-primary-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             aria-label="Limpiar búsqueda"
           >
             <X size={16} aria-hidden="true" />

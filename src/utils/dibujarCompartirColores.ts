@@ -1,5 +1,6 @@
 import type { ColorLaminaCompartir, DatosLaminaColores } from './compartirProducto';
 import { cloudinaryUrl } from './cloudinary';
+import { PALETA } from '../styles/tokens';
 import {
   ALTO_IMAGEN_COMPARTIR,
   ANCHO_CONTENIDO,
@@ -10,7 +11,6 @@ import {
   LOGO,
   LOGO_COMPARTIR_URL,
   MARGEN,
-  PALETA,
   cargarImagen,
   dibujarCirculoColor,
   dibujarImagenContenida,

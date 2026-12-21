@@ -1,12 +1,12 @@
 const VARIANTS = {
-  success: 'bg-green-100 text-green-800',
-  warning: 'bg-yellow-100 text-yellow-800',
-  danger: 'bg-red-100 text-red-800',
-  failure: 'bg-red-100 text-red-800',
-  info: 'bg-blue-100 text-blue-800',
+  success: 'bg-success-surface-strong text-success-text',
+  warning: 'bg-warning-surface-strong text-warning-text',
+  danger: 'bg-danger-surface-strong text-danger-text',
+  failure: 'bg-danger-surface-strong text-danger-text',
+  info: 'bg-info-surface-strong text-info-text',
   primary: 'bg-primary-light text-primary-dark',
-  gray: 'bg-gray-100 text-gray-800',
-  indigo: 'bg-indigo-100 text-indigo-800',
+  gray: 'bg-neutral-bg-soft text-neutral-text',
+  indigo: 'bg-info-surface-strong text-info-text',
 }
 
 const SIZE_CLASSES = {

@@ -114,7 +114,10 @@ const precioComercialDeVariante = (
   const precio = obtenerPrecioPresentacion(lista, presentacion.idPresentacion);
   if (!precio?.disponible || precio.precioUnitario === null) return null;
   try {
-    const comercial = calcularPrecioComercial(precio.precioUnitario, presentacion);
+    const comercial =
+      precio.precioComercial != null
+        ? new Decimal(precio.precioComercial)
+        : calcularPrecioComercial(precio.precioUnitario, presentacion);
     return comercial.isFinite() && comercial.gt(0) ? comercial : null;
   } catch {
     return null;

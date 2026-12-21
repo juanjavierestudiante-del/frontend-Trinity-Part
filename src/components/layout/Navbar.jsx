@@ -142,7 +142,7 @@ export default function Nav() {
     <nav
       ref={navRef}
       onFocusCapture={handleNavbarFocus}
-      className={["sticky top-0 z-50 border-b border-white/10 bg-gradient-to-r from-primary/90 via-primary to-secondary/90 text-white shadow-lg backdrop-blur-md transition-transform duration-200 motion-reduce:transition-none", navVisible ? "translate-y-0" : "-translate-y-[calc(100%+3rem)]", "md:translate-y-0"].join(" ")}
+      className={["sticky top-0 z-50 border-b border-glass/15 bg-gradient-to-r from-brand-surface via-brand-surface via-[70%] to-gradient-rose text-white shadow-lg backdrop-blur-md transition-transform duration-200 motion-reduce:transition-none", navVisible ? "translate-y-0" : "-translate-y-[calc(100%+3rem)]", "md:translate-y-0"].join(" ")}
     >
       <div className="w-full px-4 mx-auto max-w-7xl">
         <div className="grid h-[4.5rem] grid-cols-2 items-center md:h-[5.3rem] lg:grid-cols-3">
@@ -151,7 +151,7 @@ export default function Nav() {
           <div className="relative z-10 flex justify-start">
             <Link to="/" className="flex items-center gap-3 group">
               <div className="relative">
-                <div className="inset-0 transition duration-300 rounded-full opacity-75 bg-gradient-to-r from-secondary/80 to-primary-light blur group-hover:opacity-100"></div>
+                <div className="inset-0 transition duration-300 rounded-full opacity-75 bg-gradient-to-r from-gradient-rose/80 to-primary-light blur group-hover:opacity-100"></div>
                 <img
                   src={logo}
                   className="w-44 max-w-none"
@@ -159,7 +159,7 @@ export default function Nav() {
                 />
               </div>
               <div className="flex-col hidden sm:flex">
-                <span className="text-xl font-black text-transparent bg-gradient-to-r from-white to-secondary/60 bg-clip-text font-display">
+                <span className="text-xl font-black text-transparent bg-gradient-to-r from-white to-gradient-rose/60 bg-clip-text font-display">
                   Trinity
                 </span>
                 <span className="text-xs font-semibold tracking-wider text-primary-light/80">PARTY & EVENTS</span>
@@ -180,7 +180,7 @@ export default function Nav() {
                 }
               >
                 {link.label}
-                <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-gradient-to-r from-secondary to-primary-light group-hover:w-full transition-all duration-300"></span>
+                <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-gradient-to-r from-gradient-rose to-primary-light group-hover:w-full transition-all duration-300"></span>
               </NavLink>
             ))}
           </div>
@@ -189,21 +189,21 @@ export default function Nav() {
           <div className="relative z-20 flex items-center justify-end gap-2 sm:gap-3">
             {/* Búsqueda desktop */}
             <form onSubmit={submitSearch} className="relative hidden md:block group">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/60 transition-colors group-focus-within:text-white" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white transition-colors group-focus-within:text-white" />
               <input
                 type="search"
                 placeholder="Buscar..."
                 aria-label="Buscar productos"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                className="w-40 xl:w-48 pl-9 pr-3 py-2 text-sm text-white placeholder-white/60 rounded-full bg-white/15 border border-white/20 backdrop-blur-md transition-all duration-300 focus:bg-white/20 focus:border-white/40 focus:outline-none focus:ring-2 focus:ring-white/30 focus:w-56"
+                className="w-40 xl:w-48 pl-9 pr-3 py-2 text-sm text-white placeholder-white rounded-full bg-glass/10 border border-glass/25 backdrop-blur-md transition-all duration-300 focus:bg-glass/15 focus:border-glass/35 focus:outline-none focus:ring-2 focus:ring-white/30 focus:w-56"
               />
             </form>
 
             <Button
               as={Link}
               to="/catalogo"
-              className="text-white hover:bg-white/15 md:hidden"
+              className="text-white hover:bg-glass/15 md:hidden"
               variant="ghost"
               size="icon-lg"
               pill
@@ -218,7 +218,7 @@ export default function Nav() {
                 to="/admin"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hidden lg:flex items-center gap-1.5 px-3 py-2 text-sm font-semibold transition-all duration-300 rounded-full bg-white/15 hover:bg-white/25 border border-white/20"
+                className="hidden lg:flex items-center gap-1.5 px-3 py-2 text-sm font-semibold transition-all duration-300 rounded-full bg-glass/10 hover:bg-ink/15 border border-glass/25"
                 title="Panel Administrador"
               >
                 <Settings className="w-4 h-4" />
@@ -230,12 +230,12 @@ export default function Nav() {
             {esCliente && (
               <Link
                 to="/carrito"
-                className="relative p-2.5 rounded-full bg-white/10 hover:bg-white/20 transition-all duration-300 max-md:flex max-md:h-11 max-md:w-11 max-md:items-center max-md:justify-center max-md:p-0"
+                className="relative p-2.5 rounded-full bg-glass/15 hover:bg-glass/25 transition-all duration-300 max-md:flex max-md:h-11 max-md:w-11 max-md:items-center max-md:justify-center max-md:p-0"
                 aria-label={etiquetaCarrito}
               >
                 <ShoppingCart className="w-5 h-5" />
                 {cartCount > 0 ? (
-                  <span className="absolute -top-1 -right-1 bg-secondary text-[10px] max-md:text-xs font-bold px-1.5 py-0.5 rounded-full border border-primary">
+                  <span className="absolute -top-1 -right-1 bg-secondary-strong text-[10px] max-md:text-xs font-bold px-1.5 py-0.5 rounded-full border border-primary">
                     {cartCount}
                   </span>
                 ) : null}
@@ -247,7 +247,7 @@ export default function Nav() {
               <div className="hidden items-center gap-2 lg:flex">
                 <Link
                   to="/perfil"
-                  className="flex items-center gap-2 px-3 py-2 transition-all duration-300 rounded-full bg-white/10 hover:bg-white/20"
+                  className="flex items-center gap-2 px-3 py-2 transition-all duration-300 rounded-full bg-ink/15 hover:bg-ink/25"
                 >
                   <User className="w-5 h-5" />
                   <span className="hidden text-sm font-semibold text-white sm:inline">{user.nombre.split(" ")[0]}</span>
@@ -255,7 +255,7 @@ export default function Nav() {
                 <Button
                   onClick={logout}
                   className="p-2.5 rounded-full"
-                  variant="ghost"
+                  variant="onBrand"
                   size="sm"
                   title="Cerrar sesión"
                   aria-label="Cerrar sesión"
@@ -271,7 +271,7 @@ export default function Nav() {
                   variant="ghost"
                   size="sm"
                   pill
-                  className="border-white/25 text-white hover:bg-white/15"
+                  className="border-glass/25 text-white hover:bg-glass/15"
                 >
                   Iniciar sesión
                 </Button>
@@ -281,7 +281,7 @@ export default function Nav() {
                   variant="primary"
                   size="sm"
                   pill
-                  className="border-2 border-white/30 bg-secondary text-white font-bold shadow-[0_4px_16px_rgba(255,95,163,0.5)] hover:bg-secondary/90"
+                  className="border-2 border-glass/35 bg-secondary-strong text-white font-bold shadow-secondary hover:bg-secondary-strong-hover"
                 >
                   Registrarse
                 </Button>
@@ -292,7 +292,7 @@ export default function Nav() {
             <div className="ml-1 lg:hidden">
               <Button
                 onClick={toggleMenu}
-                className="text-white hover:bg-white/15"
+                className="text-white hover:bg-glass/15"
                 variant="ghost"
                 size="icon-lg"
                 aria-expanded={open}
@@ -308,15 +308,15 @@ export default function Nav() {
 
         {/* Menú Móvil */}
         {open && (
-          <div id="menu-movil" className="pb-6 border-t lg:hidden border-white/10">
+          <div id="menu-movil" className="pb-6 border-t lg:hidden border-glass/15">
             <div className="flex flex-col gap-1 mt-3">
               {navLinks.map((link) => (
                 <NavLink
                   key={link.to}
                   to={link.to}
                   className={({ isActive }) =>
-                    `block px-4 py-3 font-medium text-white transition-colors rounded-md hover:bg-white/10 ${
-                      isActive ? "bg-white/10" : ""
+                    `block px-4 py-3 font-medium text-white transition-colors rounded-md hover:bg-glass/10 ${
+                      isActive ? "bg-glass/10" : ""
                     }`
                   }
                   onClick={() => setOpen(false)}
@@ -331,7 +331,7 @@ export default function Nav() {
                   to="/admin"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-2 px-4 py-3 font-medium text-white transition-colors rounded-md hover:bg-white/10"
+                  className="flex items-center gap-2 px-4 py-3 font-medium text-white transition-colors rounded-md hover:bg-glass/10"
                   onClick={() => setOpen(false)}
                 >
                   <Settings className="w-4 h-4" />
@@ -347,7 +347,7 @@ export default function Nav() {
                     to="/login"
                     variant="ghost"
                     size="md"
-                    className="w-full justify-start rounded-md border border-white/25 text-white hover:bg-white/15"
+                    className="w-full justify-start rounded-md border border-glass/25 text-white hover:bg-glass/15"
                     onClick={() => setOpen(false)}
                   >
                     Iniciar sesión
@@ -357,7 +357,7 @@ export default function Nav() {
                     to="/registro"
                     variant="primary"
                     size="md"
-                    className="w-full rounded-md bg-secondary text-white hover:bg-secondary/90 border-2 border-white/30 font-bold"
+                    className="w-full rounded-md bg-secondary-strong text-white hover:bg-secondary-strong-hover border-2 border-glass/35 font-bold"
                     onClick={() => setOpen(false)}
                   >
                     Registrarse
@@ -369,7 +369,7 @@ export default function Nav() {
                 <Link
                   to="/perfil"
                   onClick={() => setOpen(false)}
-                  className="flex items-center gap-2 rounded-md px-4 py-3 font-medium text-white transition-colors hover:bg-white/10"
+                  className="flex items-center gap-2 rounded-md px-4 py-3 font-medium text-white transition-colors hover:bg-glass/10"
                 >
                   <User className="h-4 w-4" />
                   Mi perfil
@@ -379,9 +379,9 @@ export default function Nav() {
               {user && (
                 <Button
                   onClick={() => { logout(); setOpen(false); }}
-                  variant="ghost"
+                  variant="dangerSoft"
                   size="md"
-                  className="w-full justify-start rounded-md text-left text-red-300 hover:bg-white/10"
+                  className="w-full justify-start rounded-full px-4 text-left"
                 >
                   Cerrar sesión
                 </Button>

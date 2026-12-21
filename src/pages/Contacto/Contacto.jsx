@@ -35,7 +35,7 @@ export default function Contacto() {
             <Card variant="subtle" padding="md">
               <div>
                 <h2 className="font-bold text-ink">Trinity Party & Events</h2>
-                <p className="text-muted">Artículos para fiestas y celebraciones</p>
+                <p className="text-muted-strong">Artículos para fiestas y celebraciones</p>
               </div>
             </Card>
 
@@ -46,7 +46,7 @@ export default function Contacto() {
                   <h3 className="font-bold text-ink">Email</h3>
                   <a
                     href="mailto:trinitypartyandevents@gmail.com"
-                    className="text-muted transition hover:text-primary max-md:inline-flex max-md:min-h-11 max-md:items-center"
+                    className="text-muted-strong transition hover:text-primary max-md:inline-flex max-md:min-h-11 max-md:items-center"
                   >
                     trinitypartyandevents@gmail.com
                   </a>
@@ -61,7 +61,7 @@ export default function Contacto() {
                   <h3 className="font-bold text-ink">Teléfono</h3>
                   <a
                     href="tel:+59164155834"
-                    className="text-muted transition hover:text-primary max-md:inline-flex max-md:min-h-11 max-md:items-center"
+                    className="text-muted-strong transition hover:text-primary max-md:inline-flex max-md:min-h-11 max-md:items-center"
                   >
                     +591 64155834
                   </a>
@@ -78,7 +78,7 @@ export default function Contacto() {
                     href="https://wa.me/59164155834"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-muted transition hover:text-primary max-md:inline-flex max-md:min-h-11 max-md:items-center"
+                    className="text-muted-strong transition hover:text-primary max-md:inline-flex max-md:min-h-11 max-md:items-center"
                   >
                     +591 64155834
                   </a>
@@ -91,7 +91,7 @@ export default function Contacto() {
                 <MapPin className="text-primary" size={32} />
                 <div>
                   <h3 className="font-bold text-ink">Ubicación</h3>
-                  <p className="text-muted">Calle Tablada, La Paz, Bolivia</p>
+                  <p className="text-muted-strong">Calle Tablada, La Paz, Bolivia</p>
                 </div>
               </div>
             </Card>
@@ -99,7 +99,7 @@ export default function Contacto() {
 
           <Card variant="default" padding="md">
             <h2 className="text-2xl font-bold mb-6 text-ink font-display">¿Hablamos?</h2>
-            <p className="text-muted">No tenemos un formulario de contacto conectado todavía. Escríbenos directamente y te responderemos por el canal que prefieras.</p>
+            <p className="text-muted-strong">No tenemos un formulario de contacto conectado todavía. Escríbenos directamente y te responderemos por el canal que prefieras.</p>
             <a href="mailto:trinitypartyandevents@gmail.com" className="mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-md bg-primary px-4 py-2.5 font-semibold text-white transition-colors hover:bg-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">Escribir por correo</a>
           </Card>
         </div>

@@ -31,7 +31,7 @@ export default function BarraCompraMovil({
   return (
     <aside
       aria-label="Compra rápida"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-white/60 bg-gradient-to-r from-primary-light/95 via-white/95 to-secondary/15 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 shadow-[0_-10px_28px_-20px_rgba(46,16,101,0.55)] backdrop-blur-xl md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-glass/60 bg-gradient-to-r from-primary-light/95 via-glass/95 to-gradient-rose/15 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 shadow-mobile-bar backdrop-blur-xl md:hidden"
     >
       <div className="mx-auto flex max-w-lg items-center gap-3">
         <div className="min-w-0 flex-1" aria-live="polite">
@@ -40,13 +40,13 @@ export default function BarraCompraMovil({
               <p className="truncate font-display text-xl font-black text-primary-dark">
                 {formatearBs(total)}
               </p>
-              <p className="text-xs text-muted">Total</p>
+              <p className="text-xs text-muted-strong">Total</p>
             </>
           ) : (
             <p className="text-sm font-semibold text-ink">{motivo || 'Elige opciones'}</p>
           )}
           {motivo && total != null ? (
-            <p className="text-xs font-semibold text-red-700">{motivo}</p>
+            <p className="text-xs font-semibold text-danger-strong">{motivo}</p>
           ) : null}
         </div>
         <Button

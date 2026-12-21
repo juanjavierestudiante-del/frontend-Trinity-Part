@@ -41,12 +41,12 @@ export default function Registro() {
     if (/[^A-Za-z0-9]/.test(password)) fuerza++;
 
     if (fuerza <= 2) {
-      return { texto: "Baja", colorTexto: "text-secondary", colorBarra: "bg-secondary", ancho: "33%" };
+      return { texto: "Baja", colorTexto: "text-secondary-strong", colorBarra: "bg-gradient-rose", ancho: "33%" };
     }
     if (fuerza <= 4) {
-      return { texto: "Media", colorTexto: "text-primary", colorBarra: "bg-primary", ancho: "66%" };
+      return { texto: "Media", colorTexto: "text-primary-dark", colorBarra: "bg-primary", ancho: "66%" };
     }
-    return { texto: "Alta", colorTexto: "text-primary-dark", colorBarra: "bg-gradient-to-r from-primary to-secondary", ancho: "100%" };
+    return { texto: "Alta", colorTexto: "text-primary-dark", colorBarra: "bg-gradient-to-r from-primary to-gradient-rose", ancho: "100%" };
   };
 
   const seguridadPassword = evaluarPassword(formData.password);
@@ -108,9 +108,9 @@ export default function Registro() {
         "Recibe una experiencia visual coherente con el resto de la tienda.",
       ]}
       footer={
-        <p className="text-center text-sm text-muted">
+        <p className="text-center text-sm text-muted-strong">
           ¿Ya tienes cuenta?{" "}
-          <Link to="/login" className="font-semibold text-primary hover:text-primary-dark hover:underline max-md:-my-3.5 max-md:inline-block max-md:py-3.5">
+          <Link to="/login" className="font-semibold text-primary-dark hover:text-primary-dark hover:underline max-md:-my-3.5 max-md:inline-block max-md:py-3.5">
             Inicia sesión aquí
           </Link>
         </p>
@@ -174,14 +174,14 @@ export default function Registro() {
             id="register-password" required autoComplete="new-password" error={fieldErrors.password}
             helperText="Mínimo 8 caracteres, al menos una letra y un número."
             helperTextClassName="lg:hidden"
-            endAdornment={<button type="button" onClick={() => setVisible((state) => ({ ...state, password: !state.password }))} aria-label={visible.password ? "Ocultar contraseña" : "Mostrar contraseña"} title={visible.password ? "Ocultar contraseña" : "Mostrar contraseña"} className="flex h-11 w-11 items-center justify-center rounded-md text-primary-dark hover:bg-white/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary lg:h-10 lg:w-10">{visible.password ? <EyeOff size={18} /> : <Eye size={18} />}</button>}
+            endAdornment={<button type="button" onClick={() => setVisible((state) => ({ ...state, password: !state.password }))} aria-label={visible.password ? "Ocultar contraseña" : "Mostrar contraseña"} title={visible.password ? "Ocultar contraseña" : "Mostrar contraseña"} className="flex h-11 w-11 items-center justify-center rounded-md text-primary-dark hover:bg-glass/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary lg:h-10 lg:w-10">{visible.password ? <EyeOff size={18} /> : <Eye size={18} />}</button>}
           />
           {formData.password && (
-            <div className="mt-3 hidden rounded-2xl border border-white/35 bg-white/15 p-4 shadow-sm backdrop-blur-md lg:block">
+            <div className="mt-3 hidden rounded-2xl border border-glass/35 bg-glass/15 p-4 shadow-sm backdrop-blur-md lg:block">
               <p className={`text-sm font-semibold ${seguridadPassword.colorTexto}`}>
                 Seguridad: {seguridadPassword.texto}. Mínimo 8 caracteres, con letra y número.
               </p>
-              <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-white/35">
+              <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-glass/35">
                 <div className={`h-full transition-all duration-300 ${seguridadPassword.colorBarra}`} style={{ width: seguridadPassword.ancho }} />
               </div>
             </div>
@@ -198,14 +198,11 @@ export default function Registro() {
           icon={<Lock size={18} />}
           tone="glass"
           id="register-confirmPassword" required autoComplete="new-password" error={fieldErrors.confirmPassword}
-          endAdornment={<button type="button" onClick={() => setVisible((state) => ({ ...state, confirm: !state.confirm }))} aria-label={visible.confirm ? "Ocultar confirmación" : "Mostrar confirmación"} title={visible.confirm ? "Ocultar confirmación" : "Mostrar confirmación"} className="flex h-11 w-11 items-center justify-center rounded-md text-primary-dark hover:bg-white/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary lg:h-10 lg:w-10">{visible.confirm ? <EyeOff size={18} /> : <Eye size={18} />}</button>}
+          endAdornment={<button type="button" onClick={() => setVisible((state) => ({ ...state, confirm: !state.confirm }))} aria-label={visible.confirm ? "Ocultar confirmación" : "Mostrar confirmación"} title={visible.confirm ? "Ocultar confirmación" : "Mostrar confirmación"} className="flex h-11 w-11 items-center justify-center rounded-md text-primary-dark hover:bg-glass/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary lg:h-10 lg:w-10">{visible.confirm ? <EyeOff size={18} /> : <Eye size={18} />}</button>}
         />
 
         {error && (
-          <Alert
-            type="danger"
-            className="border-rose-200/70 bg-rose-50/80 text-rose-900 backdrop-blur-md"
-          >
+          <Alert type="danger">
             {error}
           </Alert>
         )}

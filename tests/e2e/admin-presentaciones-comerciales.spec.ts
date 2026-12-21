@@ -229,7 +229,7 @@ test('muestra precios comerciales y crea un pack convirtiendo a precio unitario'
   await page.getByLabel(/Mínimo \(paquetes\)/).fill('1');
   await page.getByLabel(/Salto \(paquetes\)/).fill('1');
   await page.getByLabel(/Precio por paquete/).fill('68');
-  await expect(page.getByText(/Precio unitario equivalente: Bs\. 0\.68/)).toBeVisible();
+  await expect(page.getByText(/Precio unitario de referencia: Bs\. 0\.6800/)).toBeVisible();
   await page.getByRole('button', { name: 'Crear presentación' }).click();
 
   await expect.poll(() => escrituras.presentaciones.length).toBe(1);
@@ -238,7 +238,7 @@ test('muestra precios comerciales y crea un pack convirtiendo a precio unitario'
     unidadesReferencia: 100,
     salto: 100,
     minimo: 100,
-    precioPrincipal: '0.6800',
+    precioComercial: '68',
   });
 });
 
@@ -252,30 +252,37 @@ test('editar un pack sin tocar el precio no reenvía precioPrincipal', async ({ 
   await page.getByRole('button', { name: 'Guardar cambios' }).click();
 
   await expect.poll(() => escrituras.patchPresentacion.length).toBe(1);
-  expect(escrituras.patchPresentacion[0].body).not.toHaveProperty('precioPrincipal');
+  expect(escrituras.patchPresentacion[0].body).not.toHaveProperty('precioComercial');
 
   await page.locator('[data-presentacion-id="1"]').getByRole('button', { name: 'Editar' }).click();
   await page.getByLabel(/Precio por paquete/).fill('69');
   await page.getByRole('button', { name: 'Guardar cambios' }).click();
 
   await expect.poll(() => escrituras.patchPresentacion.length).toBe(2);
-  expect(escrituras.patchPresentacion[1].body).toMatchObject({ precioPrincipal: '0.6900' });
+  expect(escrituras.patchPresentacion[1].body).toMatchObject({ precioComercial: '69' });
 });
 
-test('bloquea un precio de pack no representable con cuatro decimales', async ({ page }) => {
+test('acepta un precio de docena no representable exactamente como precio unitario', async ({ page }) => {
   const escrituras = await prepararAdmin(page);
   await page.getByRole('tab', { name: 'Presentaciones' }).click();
   await page.getByRole('button', { name: 'Nueva presentación' }).click();
   await page.getByRole('button', { name: 'Paquete', exact: true }).click();
-  await page.getByLabel(/Nombre/).fill('Pack x12 imposible');
+  await page.getByLabel(/Nombre/).fill('docena');
   await page.getByLabel(/Unidades por paquete/).fill('12');
   await page.getByLabel(/Mínimo \(paquetes\)/).fill('1');
   await page.getByLabel(/Salto \(paquetes\)/).fill('1');
-  await page.getByLabel(/Precio por paquete/).fill('10');
+  await page.getByLabel(/Precio por paquete/).fill('8');
+  await expect(page.getByText(/Precio unitario de referencia: Bs\. 0\.6667/)).toBeVisible();
   await page.getByRole('button', { name: 'Crear presentación' }).click();
 
-  await expect(page.getByRole('alert')).toContainText('no se puede representar exactamente');
-  expect(escrituras.presentaciones).toHaveLength(0);
+  await expect.poll(() => escrituras.presentaciones.length).toBe(1);
+  expect(escrituras.presentaciones[0]).toMatchObject({
+    nombre: 'docena',
+    unidadesReferencia: 12,
+    salto: 12,
+    minimo: 12,
+    precioComercial: '8',
+  });
 });
 
 test('las listas capturan precio por paquete y convierten al guardar', async ({ page }) => {
@@ -289,7 +296,7 @@ test('las listas capturan precio por paquete y convierten al guardar', async ({ 
   await formPrecio.getByRole('button', { name: 'Asignar precio' }).click();
 
   await expect.poll(() => escrituras.precios.length).toBe(1);
-  expect(escrituras.precios[0]).toMatchObject({ idPresentacion: 1, precioUnitario: '0.6800' });
+  expect(escrituras.precios[0]).toMatchObject({ idPresentacion: 1, precioComercial: '68' });
 
   const fila = page.locator('[data-precio-id="1"]');
   await expect(fila.getByLabel('Bs por paquete')).toHaveValue('68');
@@ -299,5 +306,5 @@ test('las listas capturan precio por paquete y convierten al guardar', async ({ 
   await fila.getByLabel('Bs por paquete').fill('69');
   await fila.getByRole('button', { name: 'Guardar' }).click();
   await expect.poll(() => escrituras.patchPrecio.length).toBe(1);
-  expect(escrituras.patchPrecio[0].body).toMatchObject({ precioUnitario: '0.6900' });
+  expect(escrituras.patchPrecio[0].body).toMatchObject({ precioComercial: '69' });
 });

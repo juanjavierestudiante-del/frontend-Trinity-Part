@@ -49,7 +49,7 @@ export function ResumenProducto({
             {producto.nombre}
           </h1>
           {!compacto && producto.descripcionCorta ? (
-            <p className="mt-2 text-sm leading-relaxed text-muted sm:mt-3 sm:text-base">
+            <p className="mt-2 text-sm leading-relaxed text-muted-strong sm:mt-3 sm:text-base">
               {producto.descripcionCorta}
             </p>
           ) : null}
@@ -160,7 +160,7 @@ export default function BuyBox({
         onChange={onCantidadChange}
         disabled={!precio?.disponible}
       />
-      <div className="space-y-0.5 text-xs text-muted">
+      <div className="space-y-0.5 text-xs text-muted-strong">
         {!esTelefono ? (
           <>
             <p>
@@ -205,7 +205,7 @@ export default function BuyBox({
         <Button
           variant="glass"
           size="lg"
-          className="w-full border-primary/30 text-primary-dark hover:bg-white/40"
+          className="w-full border-primary/30 text-primary-dark hover:bg-glass/35"
           onClick={onComprarAhora}
           icon={Zap}
         >
@@ -213,7 +213,7 @@ export default function BuyBox({
         </Button>
       ) : null}
       {!motivoCompra && compraDeshabilitada ? (
-        <p className="text-center text-xs text-muted">Estamos preparando la compra en línea.</p>
+        <p className="text-center text-xs text-muted-strong">Estamos preparando la compra en línea.</p>
       ) : null}
     </div>
   );
@@ -228,7 +228,7 @@ export default function BuyBox({
           precio={precio}
           cantidad={cantidad}
         />
-        <div className="space-y-4 border-t border-white/45 pt-4">{opciones}</div>
+        <div className="space-y-4 border-t border-glass/50 pt-4">{opciones}</div>
         {cta}
       </div>
 
@@ -240,7 +240,7 @@ export default function BuyBox({
           </div>
         ) : (
           <div className="space-y-3">
-            <details className="group border-y border-white/55" data-mobile-options>
+            <details className="group border-y border-glass/50" data-mobile-options>
               <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-3 text-sm font-bold text-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset">
                 <span className="min-w-0 truncate">
                   Opciones

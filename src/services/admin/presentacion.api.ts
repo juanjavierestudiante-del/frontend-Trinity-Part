@@ -16,6 +16,7 @@ export interface PresentacionAdmin {
   fechaActualizacion: string;
   idPrecioPrincipal: number | null;
   precioPrincipal: string | null;
+  precioComercialPrincipal: string | null;
   estadoPrecioPrincipal: EstadoPresentacion | null;
 }
 
@@ -26,13 +27,15 @@ export interface CrearPresentacionBody {
   minimo: number;
   principal?: boolean;
   orden?: number;
-  precioPrincipal: string;
+  precioComercial?: string;
+  precioPrincipal?: string;
 }
 
 export type ActualizarPresentacionBody = Partial<CrearPresentacionBody>;
 
 export interface CambiarEstadoPresentacionBody {
   estado: EstadoPresentacion;
+  precioComercial?: string;
   precioPrincipal?: string;
 }
 

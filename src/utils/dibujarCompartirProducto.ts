@@ -1,21 +1,12 @@
 import type { ColorCompartir, DatosCompartir } from './compartirProducto';
 import { cloudinaryUrl } from './cloudinary';
+import { PALETA } from '../styles/tokens';
 
 export const ANCHO_IMAGEN_COMPARTIR = 1080;
 export const ALTO_IMAGEN_COMPARTIR = 1350;
 
 export const LOGO_COMPARTIR_URL =
   'https://res.cloudinary.com/dslh6rwix/image/upload/q_auto/f_auto/v1780528934/logo_eolnrp.png';
-
-export const PALETA = {
-  fondo: '#EDE6FF',
-  banda: '#5B1FB8',
-  acento: '#FF5FA3',
-  tinta: '#1A0B2E',
-  textoSecundario: '#3D2A6B',
-  blanco: '#FFFFFF',
-  neutro: '#C9B6F2',
-};
 
 export const MARGEN = 64;
 export const ANCHO_CONTENIDO = ANCHO_IMAGEN_COMPARTIR - MARGEN * 2;

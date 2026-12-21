@@ -48,7 +48,7 @@ const claseOpcion = (activa: boolean): string =>
   `min-h-11 rounded-xl border px-4 py-2.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${
     activa
       ? 'border-primary bg-primary text-white shadow-brand'
-      : 'border-primary/20 bg-white/70 text-primary-dark hover:bg-white'
+      : 'border-primary/20 bg-glass/60 text-primary-dark hover:bg-white'
   }`;
 
 async function copiarTextoAlPortapapeles(texto: string): Promise<void> {
@@ -358,7 +358,7 @@ function CompartirProductoAdminPanel({
       <Modal isOpen={abierto} onClose={cerrar} title="Compartir producto" footer={null}>
         <div className="grid gap-5 md:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
           <div className="mx-auto w-full max-w-[20rem]">
-            <div className="relative overflow-hidden rounded-2xl border border-white/70 bg-white/60 shadow-brand">
+            <div className="relative overflow-hidden rounded-2xl border border-glass/70 bg-glass/60 shadow-brand">
               <canvas
                 ref={canvasRef}
                 width={ANCHO_IMAGEN_COMPARTIR}
@@ -377,7 +377,7 @@ function CompartirProductoAdminPanel({
                 className="block h-auto w-full"
               />
               {!previewLista ? (
-                <div className="absolute inset-0 flex items-center justify-center bg-white/75 p-5 text-center text-sm font-semibold text-primary-dark">
+                <div className="absolute inset-0 flex items-center justify-center bg-glass/85 p-5 text-center text-sm font-semibold text-primary-dark">
                   {sinObjetivo
                     ? MENSAJE_SIN_IMAGEN
                     : mensajePreview ?? 'Generando vista previa…'}
@@ -506,14 +506,14 @@ function CompartirProductoAdminPanel({
             </div>
 
             {!puedeCopiarImagen ? (
-              <p className="text-xs text-muted">
+              <p className="text-xs text-muted-strong">
                 Este navegador no permite copiar imágenes; usa “Descargar imagen”.
               </p>
             ) : null}
 
             <div aria-live="polite" role="status" className="min-h-5 text-sm">
               {errorAccion ? (
-                <p className="font-medium text-red-700">{errorAccion}</p>
+                <p className="font-medium text-danger-strong">{errorAccion}</p>
               ) : aviso ? (
                 <p className="font-medium text-primary-dark">{aviso}</p>
               ) : null}

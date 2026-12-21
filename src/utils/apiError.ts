@@ -1,6 +1,9 @@
 import { isAxiosError } from 'axios';
 import type { ApiErrorBody } from '../types/api.types';
 
+export const esErrorConflictoApi = (error: unknown): boolean =>
+  isAxiosError(error) && error.response?.status === 409;
+
 export const mensajeErrorApi = (error: unknown, fallback = 'Ocurrió un error. Intenta de nuevo.'): string => {
   if (isAxiosError(error)) {
     if (error.response?.status === 429) {

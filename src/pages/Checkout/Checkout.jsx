@@ -34,7 +34,7 @@ function MetodoEntrega({
 }) {
   return (
     <label
-      className={`relative block rounded-xl border p-3 transition sm:p-4 focus-within:outline-none focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2 ${disabled ? "cursor-not-allowed border-gray-200 bg-gray-50 opacity-60" : "cursor-pointer border-primary/20 bg-white/45 hover:border-primary/50"} ${checked ? "border-primary bg-primary-light/35 ring-2 ring-primary/20" : ""}`}
+      className={`relative block rounded-xl border p-3 transition sm:p-4 focus-within:outline-none focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2 ${disabled ? "cursor-not-allowed border-neutral-line bg-neutral-bg opacity-60" : "cursor-pointer border-primary/20 bg-glass/45 hover:border-primary/50"} ${checked ? "border-primary bg-primary-light/35 ring-2 ring-primary/20" : ""}`}
     >
       <input
         type="radio"
@@ -54,7 +54,7 @@ function MetodoEntrega({
         </span>
         <span className="min-w-0">
           <span className="block font-bold text-ink">{title}</span>
-          <span className="mt-0.5 block text-sm text-muted">{description}</span>
+          <span className="mt-0.5 block text-sm text-muted-strong">{description}</span>
           {detail ? (
             <span className="mt-2 block text-xs font-medium text-primary-dark">
               {detail}
@@ -76,7 +76,7 @@ function SelectorPunto({ puntos, value, onChange, error }) {
         {puntos.map((punto) => (
           <label
             key={punto.idPuntoEntrega}
-            className={`cursor-pointer rounded-lg border p-3 transition sm:p-4 hover:border-primary/50 focus-within:outline-none focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2 ${value === punto.idPuntoEntrega ? "border-primary bg-primary-light/30 ring-1 ring-primary" : "border-gray-200 bg-white/60"}`}
+            className={`cursor-pointer rounded-lg border p-3 transition sm:p-4 hover:border-primary/50 focus-within:outline-none focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2 ${value === punto.idPuntoEntrega ? "border-primary bg-primary-light/35 ring-1 ring-primary" : "border-neutral-line bg-glass/60"}`}
           >
             <input
               type="radio"
@@ -88,7 +88,7 @@ function SelectorPunto({ puntos, value, onChange, error }) {
             />
             <span className="block font-semibold text-ink">{punto.nombre}</span>
             {punto.descripcion ? (
-              <span className="mt-1 block text-sm text-muted">
+              <span className="mt-1 block text-sm text-muted-strong">
                 {punto.descripcion}
               </span>
             ) : null}
@@ -101,7 +101,7 @@ function SelectorPunto({ puntos, value, onChange, error }) {
         ))}
       </div>
       {error ? (
-        <p id="punto-error" role="alert" className="mt-2 text-sm text-red-700">
+        <p id="punto-error" role="alert" className="mt-2 text-sm text-danger-strong">
           {error}
         </p>
       ) : null}
@@ -204,10 +204,10 @@ export default function Checkout() {
             padding={false}
             className="p-6 text-center sm:p-12"
           >
-            <p className="mb-2 text-2xl text-gray-700">
+            <p className="mb-2 text-2xl text-ink">
               El checkout es exclusivo para clientes
             </p>
-            <p className="mb-4 text-gray-600">
+            <p className="mb-4 text-muted-strong">
               Tu sesión es de{" "}
               {user.rol === "ADMIN" ? "administrador" : "empleado"}. Desde el
               panel puedes gestionar la tienda.
@@ -216,7 +216,7 @@ export default function Checkout() {
               to={
                 user.rol === "ADMIN" ? "/admin/dashboard" : "/admin/pedidos"
               }
-              className="text-lg font-bold text-primary hover:underline"
+              className="text-lg font-bold text-primary-dark hover:underline"
             >
               Ir al panel
             </Link>
@@ -350,7 +350,7 @@ export default function Checkout() {
         <h1 className="mb-2 text-3xl font-black text-ink font-display sm:text-4xl">
           CHECKOUT
         </h1>
-        <p className="mb-6 text-sm text-muted sm:mb-8 sm:text-base">
+        <p className="mb-6 text-sm text-muted-strong sm:mb-8 sm:text-base">
           Elegí cómo recibir tu pedido y confirmá tus datos de contacto.
         </p>
         {hayLineasInvalidas ? (
@@ -407,6 +407,7 @@ export default function Checkout() {
                       label="Nombre de contacto"
                       type="text"
                       sizing="lg"
+                      strongPlaceholder
                       name="nombreContacto"
                       value={form.nombreContacto}
                       onChange={handleChange}
@@ -420,6 +421,7 @@ export default function Checkout() {
                       label="Celular (WhatsApp)"
                       type="tel"
                       sizing="lg"
+                      strongPlaceholder
                       inputMode="tel"
                       name="telefonoContacto"
                       value={form.telefonoContacto}
@@ -439,7 +441,7 @@ export default function Checkout() {
                   >
                     ¿Cómo querés recibir tu pedido?
                   </h2>
-                  <p className="mb-5 text-sm text-muted">
+                  <p className="mb-5 text-sm text-muted-strong">
                     El método y los datos de entrega se guardarán con este
                     pedido.
                   </p>
@@ -526,7 +528,7 @@ export default function Checkout() {
                         <p
                           id="metodo-entrega-error"
                           role="alert"
-                          className="mt-2 text-sm text-red-700"
+                          className="mt-2 text-sm text-danger-strong"
                         >
                           {errores.metodoEntrega}
                         </p>
@@ -549,11 +551,12 @@ export default function Checkout() {
                           />
                         ) : null}
                         {metodoActivo === "DELIVERY" ? (
-                          <div className="space-y-5 rounded-xl border border-primary/20 bg-primary-light/20 p-3 sm:p-5">
+                          <div className="space-y-5 rounded-xl border border-primary/20 bg-primary-light/25 p-3 sm:p-5">
                             <Input
                               label="Zona"
                               type="text"
                               sizing="lg"
+                              strongPlaceholder
                               name="deliveryZona"
                               value={form.deliveryZona}
                               onChange={handleChange}
@@ -567,6 +570,7 @@ export default function Checkout() {
                               label="Dirección"
                               type="text"
                               sizing="lg"
+                              strongPlaceholder
                               name="deliveryDireccion"
                               value={form.deliveryDireccion}
                               onChange={handleChange}
@@ -580,6 +584,7 @@ export default function Checkout() {
                               label="Referencia (opcional)"
                               type="text"
                               sizing="lg"
+                              strongPlaceholder
                               name="deliveryReferencia"
                               value={form.deliveryReferencia}
                               onChange={handleChange}
@@ -595,6 +600,7 @@ export default function Checkout() {
                 </section>
                 <Textarea
                   label="Notas (opcional)"
+                  strongPlaceholder
                   name="notas"
                   value={form.notas}
                   onChange={handleChange}
@@ -637,13 +643,13 @@ export default function Checkout() {
                     key={item.id}
                     className="flex min-w-0 items-start justify-between gap-3 text-sm"
                   >
-                    <span className="min-w-0 break-words text-muted">
+                    <span className="min-w-0 break-words text-muted-strong">
                       {item.nombre}{" "}
                       <span className="whitespace-nowrap">
                         x{item.cantidad}
                       </span>
                       {item.detalle ? (
-                        <span className="mt-0.5 block text-xs text-muted">
+                        <span className="mt-0.5 block text-xs text-muted-strong">
                           {item.detalle}
                         </span>
                       ) : null}
@@ -654,8 +660,8 @@ export default function Checkout() {
                   </div>
                 ))}
               </div>
-              <div className="my-5 border-b border-white/40 pb-5 sm:my-6 sm:pb-6">
-                <div className="flex justify-between gap-4 text-muted">
+              <div className="my-5 border-b border-glass/35 pb-5 sm:my-6 sm:pb-6">
+                <div className="flex justify-between gap-4 text-muted-strong">
                   <span>Entrega:</span>
                   <span className="text-right">
                     {metodoActivo === "DELIVERY"
@@ -677,7 +683,7 @@ export default function Checkout() {
                 to="/catalogo"
                 variant="outline"
                 size="lg"
-                className="mt-6 w-full border-2 border-primary text-primary hover:bg-primary-light"
+                className="mt-6 w-full border-2 border-primary text-primary-dark hover:bg-primary-light"
               >
                 Seguir comprando
               </Button>

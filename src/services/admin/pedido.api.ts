@@ -19,6 +19,8 @@ export interface PedidoDetalleAdmin {
   idListaPrecio?: number;
   cantidad: number;
   precioUnitario: string | number;
+  precioComercial?: string | number | null;
+  unidadesReferencia?: number | null;
   totalLinea?: string | number;
   saltoUsado?: number;
   minimoUsado?: number;

@@ -9,7 +9,8 @@
     "type-check": "tsc --noEmit",
     "test:e2e": "playwright test",
     "test:unit": "playwright test -c playwright.unit.config.ts",
-    "lint": "eslint .",
+    "check:tokens": "node scripts/check-tokens.mjs",
+    "lint": "eslint . && npm run check:tokens",
     "preview": "vite preview"
   },
   "dependencies": {

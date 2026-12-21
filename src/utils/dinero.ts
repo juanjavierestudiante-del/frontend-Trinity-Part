@@ -1,14 +1,27 @@
 import Decimal from 'decimal.js';
+import { clasificarPresentacion, type PresentacionVenta } from './presentacionVenta';
 
 export const calcularTotalLinea = (
-  precioUnitario: string | number | null | undefined,
-  cantidad: number
+  precioComercial: Decimal.Value | null | undefined,
+  cantidad: number,
+  presentacion?: PresentacionVenta | null,
 ): string | null => {
-  if (precioUnitario == null || !Number.isFinite(cantidad) || cantidad <= 0) return null;
-  return new Decimal(precioUnitario)
-    .times(cantidad)
-    .toDecimalPlaces(1, Decimal.ROUND_CEIL)
-    .toFixed(2);
+  if (
+    precioComercial == null ||
+    !Number.isFinite(cantidad) ||
+    cantidad <= 0
+  ) {
+    return null;
+  }
+  const precio = new Decimal(precioComercial);
+  const bruto =
+    presentacion && clasificarPresentacion(presentacion) === 'PACK'
+      ? new Decimal(cantidad)
+          .div(presentacion.unidadesReferencia)
+          .times(precio)
+      : new Decimal(cantidad).times(precio);
+  return bruto.toDecimalPlaces(1, Decimal.ROUND_CEIL).toFixed(2);
 };
 
-export const formatearBs = (valor: Decimal.Value): string => `Bs. ${new Decimal(valor).toFixed(2)}`;
+export const formatearBs = (valor: Decimal.Value): string =>
+  `Bs. ${new Decimal(valor).toFixed(2)}`;

@@ -33,6 +33,7 @@ export interface CarritoPresentacion {
 export interface ItemCarrito {
   idDetalle: number;
   cantidad: number;
+  precioComercial?: string | null;
   precioUnitario: string | null;
   totalLinea: string | null;
   stockActual: number;
@@ -92,6 +93,8 @@ export interface PedidoItemDto {
   idListaPrecio: number;
   cantidad: number;
   precioUnitario: string;
+  precioComercial?: string | null;
+  unidadesReferencia?: number | null;
   totalLinea: string;
   saltoUsado: number;
   minimoUsado: number;

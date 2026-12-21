@@ -147,6 +147,28 @@ test('el ADMIN puede leer y editar el color de Celeste desde el modal de valor',
   await expect(page.getByText('Valor actualizado.')).toBeVisible();
 });
 
+test('el ADMIN puede elegir un color de la paleta en el modal de valor', async ({ page }) => {
+  const { patchValores } = await prepararAdmin(page);
+  const dialogo = await abrirEditarValor(page);
+
+  await dialogo.getByLabel('Sin color (neutro)').uncheck();
+  await expect(dialogo.getByRole('group', { name: 'Paleta de colores' })).toBeVisible();
+  await expect(dialogo.getByLabel('Elegir un color personalizado')).toBeAttached();
+
+  const botonRojo = dialogo.getByRole('button', { name: 'Rojo #EF4444' });
+  await expect(botonRojo).toHaveAttribute('aria-pressed', 'false');
+  await botonRojo.click();
+  await expect(botonRojo).toHaveAttribute('aria-pressed', 'true');
+  await expect(dialogo.locator('#color-valor')).toHaveValue('#EF4444');
+
+  await dialogo.getByRole('button', { name: 'Guardar' }).click();
+
+  await expect(dialogo).toHaveCount(0);
+  expect(patchValores).toEqual([
+    { idValor: 7, body: { valor: 'Celeste', visualValue: '#EF4444' } },
+  ]);
+});
+
 test('el modal de valor sigue legible con el sistema en modo oscuro', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await prepararAdmin(page);

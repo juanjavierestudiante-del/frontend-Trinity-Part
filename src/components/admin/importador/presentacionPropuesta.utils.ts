@@ -4,6 +4,8 @@ export interface PresentacionPropuestaForm {
   unitsReference: string;
   minimum: string;
   step: string;
+  order?: string;
+  principal?: boolean;
 }
 
 export interface PresentacionPropuestaBody {
@@ -12,6 +14,8 @@ export interface PresentacionPropuestaBody {
   unitsReference: number;
   minimum: number;
   step: number;
+  order?: number;
+  principal?: boolean;
 }
 
 export type PresentacionPropuestaValidation =
@@ -39,6 +43,10 @@ export function validarPresentacionPropuesta(
   if (minimum % step !== 0) {
     return { ok: false, error: 'El mínimo debe ser múltiplo del salto.' };
   }
+  const order = form.order === undefined || form.order === '' ? undefined : Number(form.order);
+  if (order !== undefined && (!Number.isInteger(order) || order < 1)) {
+    return { ok: false, error: 'El orden debe ser un entero positivo.' };
+  }
   return {
     ok: true,
     body: {
@@ -47,6 +55,8 @@ export function validarPresentacionPropuesta(
       unitsReference: units,
       minimum,
       step,
+      ...(order !== undefined ? { order } : {}),
+      ...(form.principal !== undefined ? { principal: form.principal } : {}),
     },
   };
 }

@@ -67,7 +67,7 @@ const formDesde = (p: PresentacionAdmin): Formulario => {
       p.precioPrincipal === null
         ? ''
         : tipo === 'PACK'
-          ? calcularPrecioComercial(p.precioPrincipal, p).toString()
+          ? (p.precioComercialPrincipal ?? calcularPrecioComercial(p.precioPrincipal, p).toString())
           : p.precioPrincipal,
     principal: p.principal,
     orden: String(p.orden),
@@ -87,7 +87,9 @@ const etiquetaCantidad = (tipo: 'PACK' | 'TIER' | 'UNIT', n: number) => {
 const precioComercialTexto = (p: PresentacionAdmin): string | null => {
   if (p.precioPrincipal === null) return null
   const tipo = clasificarPresentacion(p)
-  const precio = calcularPrecioComercial(p.precioPrincipal, p)
+  const precio = new Decimal(
+    p.precioComercialPrincipal ?? calcularPrecioComercial(p.precioPrincipal, p),
+  )
   if (tipo === 'TIER') {
     return `${formatearBs(precio)} por unidad · desde ${p.minimo} unidades`
   }
@@ -282,19 +284,10 @@ export default function PresentacionEditor({ idProducto }: Props) {
       ? Number(form.minimoComercial) * unidades
       : Number(form.minimoComercial)
 
-    let precioUnitario: string | undefined
+    let precioComercial: string | undefined
     if (!esEdicion || precioModificado) {
       const precio = form.precioComercial.trim()
-      if (esPaquete) {
-        const conversion = obtenerPrecioUnitarioEquivalente(precio, unidades)
-        if (!conversion.ok) {
-          setErrorForm(conversion.motivo)
-          return
-        }
-        precioUnitario = conversion.precioUnitario
-      } else {
-        precioUnitario = precio
-      }
+      precioComercial = precio
     }
 
     const body = {
@@ -304,7 +297,7 @@ export default function PresentacionEditor({ idProducto }: Props) {
       minimo,
       principal: form.principal,
       orden: Number(form.orden),
-      ...(precioUnitario !== undefined ? { precioPrincipal: precioUnitario } : {}),
+      ...(precioComercial !== undefined ? { precioComercial } : {}),
     }
 
     if (esEdicion && idEditando !== null) {
@@ -321,7 +314,7 @@ export default function PresentacionEditor({ idProducto }: Props) {
     crear.mutate(
       {
         ...body,
-        precioPrincipal: precioUnitario ?? '',
+        precioComercial: precioComercial ?? '',
       },
       {
         onSuccess: cerrarFormulario,
@@ -348,7 +341,7 @@ export default function PresentacionEditor({ idProducto }: Props) {
       p.precioPrincipal === null
         ? ''
         : tipo === 'PACK'
-          ? calcularPrecioComercial(p.precioPrincipal, p).toString()
+          ? (p.precioComercialPrincipal ?? calcularPrecioComercial(p.precioPrincipal, p).toString())
           : p.precioPrincipal
     setPrecioReactivar(comercial)
     setPrecioReactivarOriginal(comercial)
@@ -357,37 +350,22 @@ export default function PresentacionEditor({ idProducto }: Props) {
 
   const confirmarReactivar = () => {
     if (!reactivar) return
-    const tipo = clasificarPresentacion(reactivar)
     const precio = precioReactivar.trim()
     if (!precioPositivoValido(precio)) {
       setErrorReactivar('El precio debe ser un decimal positivo con hasta 8 enteros y 4 decimales.')
       return
     }
 
-    let precioUnitario = precio
-    if (tipo === 'PACK') {
-      const conversion = obtenerPrecioUnitarioEquivalente(
-        precio,
-        reactivar.unidadesReferencia,
-      )
-      if (!conversion.ok) {
-        setErrorReactivar(conversion.motivo)
-        return
-      }
-      precioUnitario = conversion.precioUnitario
-    }
-
-    if (
+    const reactivarPrecio =
       reactivar.precioPrincipal !== null &&
       new Decimal(precio).eq(new Decimal(precioReactivarOriginal || '0'))
-    ) {
-      precioUnitario = reactivar.precioPrincipal
-    }
+        ? {}
+        : { precioComercial: precio }
 
     cambiarEstado.mutate(
       {
         idPresentacion: reactivar.idPresentacion,
-        body: { estado: 'Activo', precioPrincipal: precioUnitario },
+        body: { estado: 'Activo', ...reactivarPrecio },
       },
       {
         onSuccess: () => {
@@ -612,12 +590,12 @@ export default function PresentacionEditor({ idProducto }: Props) {
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => cambiarPrecio(e.target.value)}
                   />
                   <p className="mt-1 text-xs text-gray-500">
-                    Se guarda como precio por unidad física. Hasta 4 decimales en el precio unitario resultante.
+                    Se guarda como precio comercial por paquete. El precio unitario es solo referencia (4 decimales).
                     {modo === 'editar' && !precioModificado && ' Déjalo como está para no modificar el precio.'}
                   </p>
                   {precioUnitarioEquivalente?.ok && (
                     <p className="mt-1 text-xs text-emerald-300">
-                      Precio unitario equivalente: {formatearBs(precioUnitarioEquivalente.precioUnitario)}
+                      Precio unitario de referencia: Bs. {precioUnitarioEquivalente.precioUnitario}
                     </p>
                   )}
                   {precioUnitarioEquivalente && !precioUnitarioEquivalente.ok && (
@@ -757,7 +735,7 @@ export default function PresentacionEditor({ idProducto }: Props) {
               {conversionReactivar && (
                 <p className="mt-1 text-xs text-gray-500">
                   {conversionReactivar.ok
-                    ? `Precio unitario equivalente: ${formatearBs(conversionReactivar.precioUnitario)}`
+                    ? `Precio unitario de referencia: Bs. ${conversionReactivar.precioUnitario}`
                     : conversionReactivar.motivo}
                 </p>
               )}

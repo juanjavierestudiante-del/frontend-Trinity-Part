@@ -108,7 +108,7 @@ export default function SelectorCantidad({
       <label htmlFor={inputId} className="block text-sm font-bold text-ink">
         {esPack ? 'Cantidad (paquetes)' : 'Cantidad (unidades físicas)'}
       </label>
-      <div className="mt-2 inline-flex max-w-full items-center rounded-md border border-white/50 bg-white/30 p-1 shadow-sm">
+      <div className="mt-2 inline-flex max-w-full items-center rounded-md border border-glass/50 bg-glass/35 p-1 shadow-sm">
         <Button
           variant="ghost"
           size="icon"
@@ -151,7 +151,7 @@ export default function SelectorCantidad({
           <Plus className="h-4 w-4" aria-hidden="true" />
         </Button>
       </div>
-      <p id={ayudaId} className="mt-1 text-xs text-muted">
+      <p id={ayudaId} className="mt-1 text-xs text-muted-strong">
         {hayStockSuficiente
           ? esPack
             ? `Mínimo ${minimoComercial} ${minimoComercial === 1 ? etiquetaUnidad : etiquetaUnidades} · Paso ${saltoComercial} ${saltoComercial === 1 ? etiquetaUnidad : etiquetaUnidades} · Máximo ${maximoComercial} ${maximoComercial === 1 ? etiquetaUnidad : etiquetaUnidades}`

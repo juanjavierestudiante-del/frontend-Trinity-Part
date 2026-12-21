@@ -12,6 +12,7 @@ export default function Textarea(props) {
     required = false,
     className = '',
     dark = false,
+    strongPlaceholder = false,
     ...rest
   } = props
 
@@ -22,8 +23,8 @@ export default function Textarea(props) {
   return (
     <div className={`w-full ${className}`}>
       {label && (
-        <label htmlFor={textareaId} className={`block text-sm font-medium mb-1 ${dark ? 'text-gray-200' : 'text-gray-700'}`}>
-          {label} {required && <span className="text-red-500">*</span>}
+        <label htmlFor={textareaId} className={`block text-sm font-medium mb-1 ${dark ? 'text-gray-200' : 'text-neutral-text-soft'}`}>
+          {label} {required && <span className="text-danger">*</span>}
         </label>
       )}
       <textarea
@@ -39,11 +40,11 @@ export default function Textarea(props) {
         className={`block w-full rounded-md border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent ${
           dark
             ? 'bg-gray-700 border-gray-600 text-white placeholder-gray-400'
-            : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400'
-        } ${error ? 'border-red-500' : ''}`}
+            : `bg-surface border-neutral-border text-neutral-text-strong ${strongPlaceholder ? 'placeholder-neutral' : 'placeholder-neutral-icon'}`
+        } ${error ? 'border-danger' : ''}`}
         {...rest}
       />
-      {error && <p id={errorId} role="alert" className="mt-1 text-sm text-red-600">{error}</p>}
+      {error && <p id={errorId} role="alert" className={`mt-1 text-sm ${dark ? 'text-danger-light' : 'text-danger-strong'}`}>{error}</p>}
     </div>
   )
 }

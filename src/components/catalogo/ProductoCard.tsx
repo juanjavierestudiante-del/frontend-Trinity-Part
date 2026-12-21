@@ -14,7 +14,7 @@ export default function ProductoCard({ producto }: Props) {
   return (
     <Card variant="interactive" padding="none" className="group overflow-hidden">
       {producto.destacado && (
-        <span className="absolute top-3 left-3 z-10 px-2.5 py-1 text-xs font-bold rounded-md backdrop-blur-sm bg-secondary text-white">
+        <span className="absolute top-3 left-3 z-10 px-2.5 py-1 text-xs font-bold rounded-md backdrop-blur-sm bg-secondary-strong text-white">
           Destacado
         </span>
       )}
@@ -30,7 +30,7 @@ export default function ProductoCard({ producto }: Props) {
               className="object-cover w-full h-full transition-transform duration-300 group-hover:scale-[1.035]"
             />
           ) : (
-            <div className="w-full h-full bg-primary-light/30 flex items-center justify-center text-5xl text-primary-dark/40" role="img" aria-label={producto.nombre}>
+            <div className="w-full h-full bg-primary-light/35 flex items-center justify-center text-5xl text-muted-strong" role="img" aria-label={producto.nombre}>
               <ImageIcon className="w-16 h-16" aria-hidden="true" />
               <span className="sr-only">{producto.nombre}</span>
             </div>
@@ -44,7 +44,7 @@ export default function ProductoCard({ producto }: Props) {
             {producto.nombre}
           </h3>
           {producto.descripcionCorta && (
-            <p className="mt-1 text-xs sm:mt-1.5 sm:text-sm text-muted leading-5 line-clamp-2">
+            <p className="mt-1 text-xs sm:mt-1.5 sm:text-sm text-muted-strong leading-5 line-clamp-2">
               {producto.descripcionCorta}
             </p>
           )}
@@ -52,7 +52,7 @@ export default function ProductoCard({ producto }: Props) {
 
         <div className="mt-3">
           {producto.precioUnitarioDesde != null && (
-            <p className="text-base font-black sm:text-lg tracking-tight text-primary font-display">
+            <p className="text-base font-black sm:text-lg tracking-tight text-primary-dark font-display">
               Desde Bs. {producto.precioUnitarioDesde}
             </p>
           )}

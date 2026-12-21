@@ -18,6 +18,7 @@ export interface PrecioPresentacionAdmin {
   idListaPrecio: number;
   idPresentacion: number;
   presentacionNombre: string;
+  precioComercial: string;
   precioUnitario: string;
   estado: EstadoGenerico;
 }
@@ -35,11 +36,13 @@ export interface CambiarEstadoListaPrecioBody {
 
 export interface CrearPrecioPresentacionBody {
   idPresentacion: number;
-  precioUnitario: string;
+  precioComercial?: string;
+  precioUnitario?: string;
 }
 
 export interface ActualizarPrecioPresentacionBody {
-  precioUnitario: string;
+  precioComercial?: string;
+  precioUnitario?: string;
 }
 
 export interface CambiarEstadoPrecioPresentacionBody {

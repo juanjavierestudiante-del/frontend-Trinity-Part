@@ -55,9 +55,11 @@ export default function SelectorPresentacion({
           const activa = presentacion.idPresentacion === seleccionada?.idPresentacion;
           const tipo = clasificarPresentacion(presentacion);
           const precioComercial =
-            precio?.precioUnitario != null
-              ? calcularPrecioComercial(precio.precioUnitario, presentacion)
-              : null;
+            precio?.precioComercial != null
+              ? precio.precioComercial
+              : precio?.precioUnitario != null
+                ? calcularPrecioComercial(precio.precioUnitario, presentacion)
+                : null;
           const minimoComercial = calcularMinimoComercial(presentacion);
           const saltoComercial = calcularSaltoComercial(presentacion);
 
@@ -74,7 +76,7 @@ export default function SelectorPresentacion({
               } ${
                 activa
                   ? 'border-primary bg-primary-light/55 shadow-sm'
-                  : 'border-white/60 bg-white/35 hover:border-primary/40 hover:bg-white/60'
+                  : 'border-glass/60 bg-glass/35 hover:border-primary/40 hover:bg-glass/60'
               }`}
             >
               {compacta ? (
@@ -87,7 +89,7 @@ export default function SelectorPresentacion({
                       {formatearBs(precioComercial)}
                     </span>
                   ) : (
-                    <span className="block text-xs font-semibold text-red-700">No disponible</span>
+                    <span className="block text-xs font-semibold text-danger-strong">No disponible</span>
                   )}
                 </span>
               ) : (
@@ -101,7 +103,7 @@ export default function SelectorPresentacion({
                   </span>
                 ) : null}
               </span>
-              <span className="mt-0.5 block text-xs text-muted">
+              <span className="mt-0.5 block text-xs text-muted-strong">
                 {tipo === 'PACK' && (
                   <>
                     {presentacion.unidadesReferencia} unidades por paquete
@@ -125,7 +127,7 @@ export default function SelectorPresentacion({
                 )}
               </span>
               {!disponible ? (
-                <span className="mt-1 block text-xs font-semibold text-red-700">
+                <span className="mt-1 block text-xs font-semibold text-danger-strong">
                   No disponible para este color
                 </span>
               ) : null}

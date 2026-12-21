@@ -2,11 +2,16 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   actualizarAtributoPropuesta,
   actualizarBorrador,
+  actualizarCategoriaPropuesta,
+  actualizarEjeVariantePropuesta,
   actualizarPresentacionPropuesta,
   actualizarProductoPropuesta,
   actualizarVariantePropuesta,
+  aprobarFicha,
   cancelarOperacion,
+  crearAtributoPropuesta,
   crearBorrador,
+  crearPresentacionPropuesta,
   crearSesion,
   crearVariantePropuesta,
   detenerOpenCode,
@@ -15,9 +20,13 @@ import {
   enviarMensaje,
   generarPropuesta,
   iniciarOpenCode,
+  listarAtributosImportador,
   listarBorradores,
+  listarCategoriasImportador,
+  listarProductosImportador,
   obtenerBorrador,
   obtenerEstadoOpenCode,
+  publicarBorrador,
   reiniciarOpenCode,
   reintentarPropuesta,
   subirAdjunto,
@@ -25,19 +34,62 @@ import {
 import type {
   ActualizarAtributoPropuestaBody,
   ActualizarBorradorBody,
+  ActualizarCategoriaPropuestaBody,
+  ActualizarEjeVariantePropuestaBody,
   ActualizarPresentacionPropuestaBody,
   ActualizarProductoPropuestaBody,
   ActualizarVariantePropuestaBody,
+  AprobarFichaBody,
+  CrearAtributoPropuestaBody,
   CrearBorradorBody,
+  CrearPresentacionPropuestaBody,
   CrearVariantePropuestaBody,
   EnviarMensajeBody,
+  PublicarProductoBody,
+  SolicitarPropuestaBody,
 } from '../../types/importador.types';
 
 const keys = {
   status: ['admin', 'importador', 'status'] as const,
   list: ['admin', 'importador', 'drafts'] as const,
+  categories: ['admin', 'importador', 'categories'] as const,
+  attributes: ['admin', 'importador', 'attributes'] as const,
+  products: (search: string) => ['admin', 'importador', 'products', search] as const,
   draft: (id: string) => ['admin', 'importador', 'draft', id] as const,
 };
+
+const invalidateDraftOnError = (
+  qc: ReturnType<typeof useQueryClient>,
+  draftId: string | undefined,
+) => {
+  if (!draftId) return;
+  void qc.invalidateQueries({ queryKey: keys.draft(draftId) });
+  void qc.invalidateQueries({ queryKey: keys.list });
+};
+
+export const useCategoriasImportador = () =>
+  useQuery({
+    queryKey: keys.categories,
+    queryFn: listarCategoriasImportador,
+    staleTime: 60_000,
+    retry: 1,
+  });
+
+export const useAtributosImportador = () =>
+  useQuery({
+    queryKey: keys.attributes,
+    queryFn: listarAtributosImportador,
+    staleTime: 0,
+    retry: 1,
+  });
+
+export const useProductosImportador = (search: string) =>
+  useQuery({
+    queryKey: keys.products(search.trim()),
+    queryFn: () => listarProductosImportador(search),
+    staleTime: 15_000,
+    retry: 1,
+  });
 
 export const useOpenCodeStatus = () =>
   useQuery({
@@ -154,8 +206,8 @@ export const useCancelarOperacion = () => {
 export const useGenerarPropuesta = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, attachmentIds }: { id: string; attachmentIds?: string[] }) =>
-      generarPropuesta(id, attachmentIds),
+    mutationFn: ({ id, body }: { id: string; body?: SolicitarPropuestaBody }) =>
+      generarPropuesta(id, body),
     onSuccess: (_data, variables) => {
       qc.invalidateQueries({ queryKey: keys.draft(variables.id) });
       qc.invalidateQueries({ queryKey: keys.list });
@@ -166,12 +218,86 @@ export const useGenerarPropuesta = () => {
 export const useReintentarPropuesta = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, attachmentIds }: { id: string; attachmentIds?: string[] }) =>
-      reintentarPropuesta(id, attachmentIds),
+    mutationFn: ({ id, body }: { id: string; body?: SolicitarPropuestaBody }) =>
+      reintentarPropuesta(id, body),
     onSuccess: (_data, variables) => {
       qc.invalidateQueries({ queryKey: keys.draft(variables.id) });
       qc.invalidateQueries({ queryKey: keys.list });
     },
+  });
+};
+
+export const useActualizarEjeVariantePropuesta = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      body,
+    }: {
+      id: string;
+      body: ActualizarEjeVariantePropuestaBody;
+    }) => actualizarEjeVariantePropuesta(id, body),
+    onSuccess: (draft) => {
+      qc.setQueryData(keys.draft(draft.id), draft);
+      qc.invalidateQueries({ queryKey: keys.list });
+    },
+  });
+};
+
+export const useAprobarFicha = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body?: AprobarFichaBody }) =>
+      aprobarFicha(id, body),
+    onSuccess: (draft) => {
+      qc.setQueryData(keys.draft(draft.id), draft);
+      qc.invalidateQueries({ queryKey: keys.list });
+    },
+    onError: (_error, variables) => invalidateDraftOnError(qc, variables.id),
+  });
+};
+
+export const usePublicarBorrador = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: PublicarProductoBody }) =>
+      publicarBorrador(id, body),
+    onSuccess: (result) => {
+      qc.setQueryData(keys.draft(result.draft.id), result.draft);
+      qc.invalidateQueries({ queryKey: keys.list });
+    },
+    onError: (_error, variables) => invalidateDraftOnError(qc, variables.id),
+  });
+};
+
+export const useCrearAtributoPropuesta = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: CrearAtributoPropuestaBody }) =>
+      crearAtributoPropuesta(id, body),
+    onSuccess: (draft) => {
+      qc.setQueryData(keys.draft(draft.id), draft);
+      qc.invalidateQueries({ queryKey: keys.list });
+    },
+    onError: (_error, variables) => invalidateDraftOnError(qc, variables.id),
+  });
+};
+
+export const useActualizarCategoriaPropuesta = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      body,
+    }: {
+      id: string;
+      body: ActualizarCategoriaPropuestaBody;
+    }) => actualizarCategoriaPropuesta(id, body),
+    onSuccess: (draft) => {
+      qc.setQueryData(keys.draft(draft.id), draft);
+      qc.invalidateQueries({ queryKey: keys.list });
+    },
+    onError: (_error, variables) => invalidateDraftOnError(qc, variables.id),
   });
 };
 
@@ -253,6 +379,20 @@ export const useActualizarPresentacionPropuesta = () => {
       qc.setQueryData(keys.draft(draft.id), draft);
       qc.invalidateQueries({ queryKey: keys.list });
     },
+    onError: (_error, variables) => invalidateDraftOnError(qc, variables.id),
+  });
+};
+
+export const useCrearPresentacionPropuesta = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: CrearPresentacionPropuestaBody }) =>
+      crearPresentacionPropuesta(id, body),
+    onSuccess: (draft) => {
+      qc.setQueryData(keys.draft(draft.id), draft);
+      qc.invalidateQueries({ queryKey: keys.list });
+    },
+    onError: (_error, variables) => invalidateDraftOnError(qc, variables.id),
   });
 };
 

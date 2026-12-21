@@ -16,7 +16,7 @@ export interface CoherenciaPresentacion {
 
 export type ResultadoPrecioUnitario =
   | { ok: true; precioUnitario: string }
-  | { ok: false; motivo: string; aproximado: string };
+  | { ok: false; motivo: string };
 
 const esEnteroPositivo = (valor: number): boolean =>
   Number.isInteger(valor) && valor > 0;
@@ -153,7 +153,6 @@ export function obtenerPrecioUnitarioEquivalente(
     return {
       ok: false,
       motivo: 'Las unidades de referencia deben ser un entero mayor que 0.',
-      aproximado: '',
     };
   }
 
@@ -162,29 +161,11 @@ export function obtenerPrecioUnitarioEquivalente(
     return {
       ok: false,
       motivo: 'El precio comercial debe ser un número mayor que cero.',
-      aproximado: '',
     };
   }
 
-  const exacto = precio.div(unidadesReferencia);
-  const candidato = exacto.toDecimalPlaces(4, Decimal.ROUND_HALF_UP);
-
-  if (candidato.times(unidadesReferencia).eq(precio)) {
-    return { ok: true, precioUnitario: candidato.toFixed(4) };
-  }
-
-  const aproximado = exacto
-    .toDecimalPlaces(6, Decimal.ROUND_HALF_UP)
-    .toFixed(6);
-  const reconstruido = candidato.times(unidadesReferencia).toFixed(4);
-
-  return {
-    ok: false,
-    motivo:
-      `El precio comercial Bs. ${precio.toFixed(2)} no se puede representar exactamente ` +
-      `como precio unitario con 4 decimales. El valor aproximado sería Bs. ${aproximado} ` +
-      `y al multiplicarlo por ${unidadesReferencia} da Bs. ${reconstruido}. ` +
-      'Ajusta el precio comercial.',
-    aproximado,
-  };
+  const referencia = precio
+    .div(unidadesReferencia)
+    .toDecimalPlaces(4, Decimal.ROUND_HALF_UP);
+  return { ok: true, precioUnitario: referencia.toFixed(4) };
 }

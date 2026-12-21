@@ -74,7 +74,7 @@ export default function ProductoGaleria({ imagenes = [], nombre }) {
         padding="none"
         className="flex aspect-[4/5] items-center justify-center md:aspect-square"
       >
-        <div className="text-center text-muted">
+        <div className="text-center text-muted-strong">
           <ImageIcon className="mx-auto mb-3 h-10 w-10" aria-hidden="true" />
           <p className="text-sm font-medium">Imagen no disponible</p>
         </div>
@@ -110,7 +110,7 @@ export default function ProductoGaleria({ imagenes = [], nombre }) {
       >
         <div
           ref={carruselRef}
-          className="relative h-[35dvh] min-h-40 touch-pan-y bg-white/20 md:hidden"
+          className="relative h-[35dvh] min-h-40 touch-pan-y bg-glass/25 md:hidden"
           onPointerDown={(event) => {
             touchStartX.current = event.clientX;
           }}
@@ -145,7 +145,7 @@ export default function ProductoGaleria({ imagenes = [], nombre }) {
           {/* Cambio móvil: miniaturas visibles para anticipar el contenido del carrusel. */}
           {imagenesValidas.length > 1 && (
             <div
-              className="absolute inset-x-3 bottom-3 z-10 flex gap-2 overflow-x-auto rounded-xl bg-white/85 p-2 shadow-brand backdrop-blur-sm"
+              className="absolute inset-x-3 bottom-3 z-10 flex gap-2 overflow-x-auto rounded-xl bg-glass/85 p-2 shadow-brand backdrop-blur-sm"
               aria-label="Miniaturas de producto"
             >
               {imagenesValidas.map((miniatura, indice) => (
@@ -155,7 +155,7 @@ export default function ProductoGaleria({ imagenes = [], nombre }) {
                   onClick={() => irAImagen(indice)}
                   aria-label={`Ver imagen ${indice + 1}`}
                   aria-current={indice === imagenActiva ? "true" : undefined}
-                  className={`h-11 w-11 shrink-0 overflow-hidden rounded-lg border-2 bg-white p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${indice === imagenActiva ? "border-primary" : "border-white/70"}`}
+                  className={`h-11 w-11 shrink-0 overflow-hidden rounded-lg border-2 bg-white p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${indice === imagenActiva ? "border-primary" : "border-glass/70"}`}
                 >
                   <img src={cloudinaryUrl(miniatura.url, "w_160,q_auto,f_auto")} alt="" className="h-full w-full object-contain" loading="lazy" />
                 </button>
@@ -164,7 +164,7 @@ export default function ProductoGaleria({ imagenes = [], nombre }) {
           )}
         </div>
 
-        <div className="relative hidden h-[360px] items-center justify-center bg-white/20 md:flex lg:h-[500px]">
+        <div className="relative hidden h-[360px] items-center justify-center bg-glass/25 md:flex lg:h-[500px]">
           <img
             key={imagen.idImagen}
             src={cloudinaryUrl(imagen.url, "w_800,q_auto,f_auto")}
@@ -177,7 +177,7 @@ export default function ProductoGaleria({ imagenes = [], nombre }) {
               <Button
                 variant="glass"
                 size="icon"
-                className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-white/75 text-primary-dark shadow-brand"
+                className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-glass/85 text-primary-dark shadow-brand"
                 onClick={() => irAImagen(imagenActiva - 1)}
                 aria-label="Ver imagen anterior"
               >
@@ -186,7 +186,7 @@ export default function ProductoGaleria({ imagenes = [], nombre }) {
               <Button
                 variant="glass"
                 size="icon"
-                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-white/75 text-primary-dark shadow-brand"
+                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-glass/85 text-primary-dark shadow-brand"
                 onClick={() => irAImagen(imagenActiva + 1)}
                 aria-label="Ver imagen siguiente"
               >
@@ -209,7 +209,7 @@ export default function ProductoGaleria({ imagenes = [], nombre }) {
               onClick={() => irAImagen(indice)}
               aria-label={`Ver imagen ${indice + 1}`}
               aria-current={indice === imagenActiva ? "true" : undefined}
-              className={`h-14 w-14 shrink-0 overflow-hidden rounded-md border-2 bg-white/30 p-0.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:h-16 sm:w-16 ${indice === imagenActiva ? "border-primary shadow-brand" : "border-white/50 hover:border-primary/50"}`}
+              className={`h-14 w-14 shrink-0 overflow-hidden rounded-md border-2 bg-glass/35 p-0.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:h-16 sm:w-16 ${indice === imagenActiva ? "border-primary shadow-brand" : "border-glass/50 hover:border-primary/50"}`}
             >
               <img
                 src={cloudinaryUrl(miniatura.url, "w_160,q_auto,f_auto")}

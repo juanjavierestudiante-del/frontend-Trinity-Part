@@ -12,6 +12,7 @@ import {
   obtenerPrecioUnitarioEquivalente,
   validarCoherenciaPresentacion,
 } from '../../src/utils/presentacionVenta';
+import { calcularTotalLinea } from '../../src/utils/dinero';
 
 const pack100 = { unidadesReferencia: 100, salto: 100, minimo: 100 };
 const pack50 = { unidadesReferencia: 50, salto: 50, minimo: 50 };
@@ -87,11 +88,28 @@ test('conversión de precio comercial exacta a cuatro decimales', () => {
   expect(pack50Result).toEqual({ ok: true, precioUnitario: '0.6800' });
 });
 
-test('conversión de precio comercial no representable devuelve validación', () => {
-  const resultado = obtenerPrecioUnitarioEquivalente('10', 12);
-  expect(resultado.ok).toBe(false);
-  if (!resultado.ok) {
-    expect(resultado.motivo).toContain('no se puede representar exactamente');
-    expect(resultado.aproximado).toBe('0.833333');
-  }
+test('precio comercial no representable calcula una referencia redondeada sin rechazar', () => {
+  const pack12 = { unidadesReferencia: 12, salto: 12, minimo: 12 };
+  const pack3 = { unidadesReferencia: 3, salto: 3, minimo: 3 };
+
+  expect(obtenerPrecioUnitarioEquivalente('8', 12)).toEqual({
+    ok: true,
+    precioUnitario: '0.6667',
+  });
+  expect(obtenerPrecioUnitarioEquivalente('10', 3)).toEqual({
+    ok: true,
+    precioUnitario: '3.3333',
+  });
+  expect(obtenerPrecioUnitarioEquivalente('25', 50)).toEqual({
+    ok: true,
+    precioUnitario: '0.5000',
+  });
+  expect(obtenerPrecioUnitarioEquivalente('37', 100)).toEqual({
+    ok: true,
+    precioUnitario: '0.3700',
+  });
+  expect(calcularTotalLinea('8', 12, pack12)).toBe('8.00');
+  expect(calcularTotalLinea('8', 24, pack12)).toBe('16.00');
+  expect(calcularTotalLinea('8', 36, pack12)).toBe('24.00');
+  expect(calcularTotalLinea('10', 3, pack3)).toBe('10.00');
 });

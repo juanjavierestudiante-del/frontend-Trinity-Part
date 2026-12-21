@@ -1,3 +1,4 @@
+import Decimal from 'decimal.js';
 import type {
   PrecioPresentacionPublica,
   PresentacionProductoPublica,
@@ -30,21 +31,24 @@ export default function PrecioLineaDisplay({
   compacto = false,
 }: Props) {
   if (!precio) {
-    return <p className="text-sm font-semibold text-muted">Calculando precio…</p>;
+    return <p className="text-sm font-semibold text-muted-strong">Calculando precio…</p>;
   }
 
   if (!estaDisponible(precio) || !precio.precioUnitario) {
     return (
-      <p className="text-sm font-semibold text-red-700" role="status">
+      <p className="text-sm font-semibold text-danger-strong" role="status">
         No disponible para este color
       </p>
     );
   }
 
   const tipo = presentacion ? clasificarPresentacion(presentacion) : 'UNIT';
-  const precioComercial = presentacion
-    ? calcularPrecioComercial(precio.precioUnitario, presentacion)
-    : precio.precioUnitario;
+  const precioComercial =
+    precio.precioComercial != null
+      ? new Decimal(precio.precioComercial)
+      : presentacion
+        ? calcularPrecioComercial(precio.precioUnitario, presentacion)
+        : new Decimal(precio.precioUnitario);
   const cantidadComercial = presentacion
     ? calcularCantidadComercial(cantidad, presentacion)
     : cantidad;
@@ -52,10 +56,10 @@ export default function PrecioLineaDisplay({
     ? obtenerEtiquetaUnidadVenta(presentacion)
     : 'unidad';
   const unidadComercial = pluralizar(etiqueta, cantidadComercial);
-  const total = calcularTotalLinea(precio.precioUnitario, cantidad);
+  const total = calcularTotalLinea(precioComercial, cantidad, presentacion);
   const totalMinimo =
     tipo === 'TIER' && presentacion
-      ? calcularTotalLinea(precio.precioUnitario, presentacion.minimo)
+      ? calcularTotalLinea(precioComercial, presentacion.minimo, presentacion)
       : null;
 
   if (compacto) {
@@ -65,7 +69,7 @@ export default function PrecioLineaDisplay({
           <p className="font-display text-3xl font-black leading-none text-primary-dark">
             {formatearBs(precioComercial)}
           </p>
-          <p className="text-xs font-medium text-muted">
+          <p className="text-xs font-medium text-muted-strong">
             {tipo === 'PACK' && presentacion
               ? `por ${presentacion.nombre}`
               : 'por unidad'}
@@ -98,7 +102,7 @@ export default function PrecioLineaDisplay({
           <p className="font-display text-3xl font-black leading-none text-primary-dark sm:text-5xl">
             {formatearBs(precioComercial)}
           </p>
-          <span className="pb-0.5 text-sm font-medium text-muted">
+          <span className="pb-0.5 text-sm font-medium text-muted-strong">
             {tipo === 'PACK' && presentacion
               ? `por ${presentacion.nombre}`
               : 'por unidad'}
@@ -117,7 +121,7 @@ export default function PrecioLineaDisplay({
         )}
       </div>
       {total != null ? (
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-white/45 pt-2 text-sm text-ink">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-glass/50 pt-2 text-sm text-ink">
           <span>
             {cantidadComercial} {unidadComercial} × {formatearBs(precioComercial)}
           </span>

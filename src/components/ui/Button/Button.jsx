@@ -1,15 +1,21 @@
 import Loader from '../Loader/Loader'
 
+const NEUTRAL_BUTTON_CLASSES = 'bg-neutral-bg-soft text-neutral-text hover:bg-neutral-bg-hover'
+
 const VARIANT_CLASSES = {
   primary: 'bg-primary text-white hover:bg-primary-dark',
-  secondary: 'bg-gray-100 text-gray-800 hover:bg-gray-200',
-  success: 'bg-green-600 text-white hover:bg-green-700',
-  danger: 'bg-red-600 text-white hover:bg-red-700',
-  outline: 'bg-transparent border border-gray-300 text-gray-800 hover:bg-gray-50',
-  ghost: 'bg-transparent text-gray-800 hover:bg-gray-100',
-  glass: 'border border-white/35 bg-white/20 text-primary-dark hover:bg-white/30 backdrop-blur-md',
-  light: 'bg-gray-100 text-gray-800 hover:bg-gray-200',
-  gray: 'bg-gray-500 text-white hover:bg-gray-600',
+  secondary: NEUTRAL_BUTTON_CLASSES,
+  success: 'bg-success text-white hover:bg-success-hover',
+  danger: 'bg-danger text-white hover:bg-danger-hover',
+  warning: 'bg-warning text-white hover:bg-warning-hover',
+  whatsapp: 'border-whatsapp bg-whatsapp text-whatsapp-text hover:bg-whatsapp-hover',
+  onBrand: 'bg-transparent text-white hover:bg-ink/30',
+  dangerSoft: 'bg-danger-surface text-danger-text hover:bg-danger-border',
+  outline: 'bg-transparent border border-neutral-border text-neutral-text hover:bg-neutral-bg',
+  ghost: 'bg-transparent text-neutral-text hover:bg-neutral-bg-soft',
+  glass: 'border border-glass/35 bg-glass/25 text-primary-dark hover:bg-glass/35 backdrop-blur-md',
+  light: NEUTRAL_BUTTON_CLASSES,
+  gray: 'bg-neutral text-white hover:bg-neutral-hover',
 }
 
 const SIZE_CLASSES = {

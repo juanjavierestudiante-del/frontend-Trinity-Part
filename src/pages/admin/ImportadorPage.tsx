@@ -11,6 +11,7 @@ import {
   HiPlay,
   HiPlus,
   HiRefresh,
+  HiSearch,
   HiSparkles,
   HiStatusOnline,
   HiTrash,
@@ -38,6 +39,7 @@ import {
   useEnviarMensaje,
   useIniciarOpenCode,
   useOpenCodeStatus,
+  useProductosImportador,
   useReiniciarOpenCode,
   useSubirAdjunto,
 } from '../../hooks/admin/useImportador';
@@ -46,11 +48,20 @@ import type {
   AdjuntoBorrador,
   Borrador,
   BorradorResumen,
+  CrearBorradorBody,
   MensajeBorrador,
+  ModoTrabajoImportador,
   OpenCodeStatus,
+  ProductoOpcionImportador,
 } from '../../types/importador.types';
 import { mensajeErrorApi } from '../../utils/apiError';
 import PropuestaEditor from '../../components/admin/importador/PropuestaEditor';
+import EstadoProductoSnapshot from '../../components/admin/importador/EstadoProductoSnapshot';
+import {
+  MODOS_TRABAJO,
+  etiquetaModoTrabajo,
+  validarCreacionBorrador,
+} from '../../components/admin/importador/modoTrabajo.utils';
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const TIPOS_PERMITIDOS = ['image/jpeg', 'image/png', 'image/webp'];
@@ -268,11 +279,50 @@ function NuevoBorradorModal({
 }: {
   open: boolean;
   onClose: () => void;
-  onCreate: (name: string, initialMessage: string) => void;
+  onCreate: (body: CrearBorradorBody) => void;
   loading: boolean;
 }) {
+  const [mode, setMode] = useState<ModoTrabajoImportador>('new');
   const [name, setName] = useState('');
   const [initialMessage, setInitialMessage] = useState('');
+  const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [selectedProduct, setSelectedProduct] =
+    useState<ProductoOpcionImportador | null>(null);
+  const [localError, setLocalError] = useState<string | null>(null);
+  const productos = useProductosImportador(debouncedSearch);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  const seleccionarProducto = (producto: ProductoOpcionImportador) => {
+    setSelectedProduct(producto);
+    setLocalError(null);
+    if (mode === 'existing-copy') {
+      setName(`${producto.nombre} (copia)`);
+    }
+  };
+
+  const crear = () => {
+    setLocalError(null);
+    const result = validarCreacionBorrador({
+      mode,
+      name,
+      initialMessage,
+      productId: selectedProduct?.idProducto ?? null,
+    });
+    if (!result.ok) {
+      setLocalError(result.error);
+      return;
+    }
+    onCreate(result.body);
+  };
+
+  const requiereProducto = mode !== 'new';
+  const productosLista = productos.data ?? [];
+
   return (
     <Modal
       isOpen={open}
@@ -285,9 +335,9 @@ function NuevoBorradorModal({
           </Button>
           <Button
             icon={HiPlus}
-            onClick={() => onCreate(name.trim(), initialMessage.trim())}
+            onClick={crear}
             loading={loading}
-            disabled={!name.trim()}
+            disabled={!name.trim() || (requiereProducto && !selectedProduct)}
           >
             Crear borrador
           </Button>
@@ -295,11 +345,145 @@ function NuevoBorradorModal({
       }
     >
       <div className="space-y-4">
+        <div>
+          <p className="mb-2 text-sm font-medium text-gray-700">Modo de trabajo</p>
+          <div className="space-y-2">
+            {MODOS_TRABAJO.map((option) => {
+              const activo = option.value === mode;
+              return (
+                <label
+                  key={option.value}
+                  className={`flex cursor-pointer items-start gap-2 rounded-md border p-2.5 ${
+                    activo
+                      ? 'border-primary bg-primary/10'
+                      : 'border-gray-300 bg-white/60 hover:bg-white/80'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="modo-trabajo-importador"
+                    value={option.value}
+                    checked={activo}
+                    onChange={() => {
+                      setMode(option.value);
+                      setLocalError(null);
+                    }}
+                    className="mt-1"
+                  />
+                  <span>
+                    <span className="block text-sm font-medium text-gray-800">
+                      {option.label}
+                    </span>
+                    <span className="block text-xs text-gray-600">
+                      {option.description}
+                    </span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </div>
+
+        {requiereProducto ? (
+          <div className="space-y-2">
+            <Input
+              label={
+                mode === 'reference'
+                  ? 'Buscar producto activo de referencia'
+                  : 'Buscar producto activo original'
+              }
+              value={search}
+              onChange={(event: ChangeEvent<HTMLInputElement>) =>
+                setSearch(event.target.value)
+              }
+              placeholder="Escribe el nombre del producto…"
+              icon={<HiSearch className="h-4 w-4" />}
+              maxLength={100}
+            />
+            <div className="max-h-52 overflow-y-auto rounded-md border border-gray-300 bg-white/70">
+              {productos.isLoading ? (
+                <div className="p-3">
+                  <Loader size="sm" text="Buscando productos activos…" />
+                </div>
+              ) : productos.isError ? (
+                <p className="p-3 text-xs text-red-700">
+                  No se pudieron consultar los productos activos.
+                </p>
+              ) : productosLista.length === 0 ? (
+                <p className="p-3 text-xs text-gray-600">
+                  No se encontraron productos activos con esa búsqueda.
+                </p>
+              ) : (
+                <ul className="divide-y divide-gray-200">
+                  {productosLista.map((producto) => {
+                    const seleccionado =
+                      selectedProduct?.idProducto === producto.idProducto;
+                    return (
+                      <li key={producto.idProducto}>
+                        <button
+                          type="button"
+                          onClick={() => seleccionarProducto(producto)}
+                          className={`w-full px-3 py-2 text-left text-xs ${
+                            seleccionado
+                              ? 'bg-primary/15 text-gray-900'
+                              : 'text-gray-700 hover:bg-gray-100'
+                          }`}
+                        >
+                          <span className="block font-medium">
+                            #{producto.idProducto} · {producto.nombre}
+                          </span>
+                          <span className="block text-[11px] text-gray-500">
+                            {producto.categoria.nombre}
+                            {producto.atributoPrincipal
+                              ? ` · eje: ${producto.atributoPrincipal}`
+                              : ' · sin atributo principal'}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+            {selectedProduct ? (
+              <div className="rounded-md border border-primary/40 bg-primary/10 p-2.5 text-xs text-gray-800">
+                <p className="font-medium">
+                  {mode === 'reference'
+                    ? 'Producto de referencia seleccionado'
+                    : 'Producto original seleccionado'}
+                  : #{selectedProduct.idProducto} · {selectedProduct.nombre}
+                </p>
+                <p className="mt-0.5 text-gray-600">
+                  {selectedProduct.categoria.nombre} · slug {selectedProduct.slug}
+                  {selectedProduct.atributoPrincipal
+                    ? ` · eje ${selectedProduct.atributoPrincipal}`
+                    : ' · sin atributo principal'}
+                </p>
+                <p className="mt-1 text-gray-600">
+                  {mode === 'reference'
+                    ? 'Se creará un producto nuevo e independiente usando estos datos solo como referencia. El original no se modifica.'
+                    : 'Se creará una copia editable local. El producto original no se modifica.'}
+                </p>
+              </div>
+            ) : (
+              <p className="text-xs text-gray-600">
+                {mode === 'reference'
+                  ? 'Selecciona un producto activo como referencia para el producto nuevo.'
+                  : 'Selecciona un producto activo para crear una copia editable local.'}
+              </p>
+            )}
+          </div>
+        ) : null}
+
         <Input
           label="Nombre provisional"
           value={name}
           onChange={(event: ChangeEvent<HTMLInputElement>) => setName(event.target.value)}
-          placeholder="Ej.: Vasos descartables 200 ml"
+          placeholder={
+            mode === 'existing-copy'
+              ? 'Ej.: Globo látex rojo (copia)'
+              : 'Ej.: Vasos descartables 200 ml'
+          }
           required
           maxLength={150}
         />
@@ -307,12 +491,19 @@ function NuevoBorradorModal({
           label="Mensaje inicial"
           value={initialMessage}
           onChange={(event: ChangeEvent<HTMLTextAreaElement>) => setInitialMessage(event.target.value)}
-          placeholder="Ej.: Quiero completar este producto. Tengo fotos de referencia y quiero manejar color y capacidad."
+          placeholder={
+            mode === 'reference'
+              ? 'Ej.: Crea un producto similar al producto seleccionado, pero con colores diferentes.'
+              : mode === 'existing-copy'
+                ? 'Ej.: Conserva las variantes y cambia solo la descripción.'
+                : 'Ej.: Quiero completar este producto. Tengo fotos de referencia y quiero manejar color y capacidad.'
+          }
           rows={4}
           maxLength={5000}
         />
+        {localError ? <Alert type="danger">{localError}</Alert> : null}
         <p className="text-xs text-gray-500">
-          El borrador se guarda en disco. Las fotos se guardan como archivos, nunca en base64 dentro del JSON.
+          El borrador se guarda en disco. Ningún modo publica ni modifica el catálogo definitivo.
         </p>
       </div>
     </Modal>
@@ -349,7 +540,7 @@ function DetalleBorrador({
   const [texto, setTexto] = useState('');
   const [seleccionados, setSeleccionados] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [vista, setVista] = useState<'chat' | 'propuesta'>('chat');
+  const [vista, setVista] = useState<'chat' | 'propuesta' | 'actual'>('chat');
   const [confirmDeleteAttachment, setConfirmDeleteAttachment] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -450,6 +641,14 @@ function DetalleBorrador({
     texto.trim().length > 0 &&
     (!seleccionados.length || status.vision);
 
+  const workMode = draft.workMode ?? 'new';
+  const selectedProduct =
+    workMode === 'reference'
+      ? draft.referenceProduct
+      : workMode === 'existing-copy'
+        ? draft.originalProduct
+        : null;
+
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -478,6 +677,54 @@ function DetalleBorrador({
             Eliminar
           </Button>
         </div>
+      </div>
+
+      <div className="rounded-md border border-gray-700 bg-gray-800 p-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant={workMode === 'new' ? 'gray' : 'info'} size="sm">
+            Modo: {etiquetaModoTrabajo(workMode)}
+          </Badge>
+          {workMode === 'new' ? (
+            <span className="text-xs text-gray-400">
+              Producto nuevo sin producto de referencia u original.
+            </span>
+          ) : selectedProduct ? (
+            <span className="text-xs text-gray-300">
+              {workMode === 'reference' ? 'Producto de referencia' : 'Producto original'}:
+              {' '}
+              <span className="font-medium text-gray-100">
+                #{selectedProduct.idProducto} · {selectedProduct.nombre}
+              </span>
+            </span>
+          ) : (
+            <span className="text-xs text-amber-300">
+              No hay snapshot de producto seleccionado en este borrador.
+            </span>
+          )}
+        </div>
+        {selectedProduct ? (
+          <p className="mt-1.5 text-xs text-gray-400">
+            {selectedProduct.categoria
+              ? `Categoría: ${selectedProduct.categoria.nombre} · `
+              : ''}
+            {selectedProduct.atributoPrincipal
+              ? `Atributo principal: ${selectedProduct.atributoPrincipal.nombre} · `
+              : 'Sin atributo principal · '}
+            {workMode === 'existing-copy'
+              ? 'Copia local editable; el producto original no se modifica.'
+              : 'Referencia de solo lectura; el producto original no se modifica.'}
+          </p>
+        ) : null}
+        {selectedProduct ? (
+          <Button
+            size="sm"
+            variant="gray"
+            className="mt-2"
+            onClick={() => setVista('actual')}
+          >
+            Ver estado actual del producto
+          </Button>
+        ) : null}
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
@@ -572,6 +819,19 @@ function DetalleBorrador({
               </span>
             ) : null}
           </button>
+          {selectedProduct ? (
+            <button
+              type="button"
+              onClick={() => setVista('actual')}
+              className={`rounded-md px-3 py-2 text-sm font-medium ${
+                vista === 'actual'
+                  ? 'bg-primary/20 text-primary-light'
+                  : 'text-gray-400 hover:bg-gray-700/50 hover:text-gray-200'
+              }`}
+            >
+              Estado actual
+            </button>
+          ) : null}
         </div>
         {draft.structuredProposal && vista === 'chat' ? (
           <Button size="sm" variant="gray" icon={HiSparkles} onClick={() => setVista('propuesta')}>
@@ -718,6 +978,11 @@ function DetalleBorrador({
           </div>
         </div>
       </div>
+      ) : vista === 'actual' && selectedProduct ? (
+        <EstadoProductoSnapshot
+          snapshot={selectedProduct}
+          role={workMode === 'reference' ? 'reference' : 'existing-copy'}
+        />
       ) : (
         <PropuestaEditor draft={draft} opencode={status} />
       )}
@@ -791,10 +1056,10 @@ export default function ImportadorPage() {
     });
   };
 
-  const crearNuevo = (name: string, initialMessage: string) => {
+  const crearNuevo = (body: CrearBorradorBody) => {
     setError(null);
     crear.mutate(
-      { name, initialMessage },
+      body,
       {
         onSuccess: (nuevo) => {
           setNuevoOpen(false);
@@ -832,7 +1097,7 @@ export default function ImportadorPage() {
             </p>
           </div>
           <Button icon={HiPlus} onClick={() => setNuevoOpen(true)}>
-            Nuevo producto
+            Nuevo borrador
           </Button>
         </header>
 
@@ -937,7 +1202,7 @@ export default function ImportadorPage() {
                   Cada borrador conserva su conversación, sus fotos y su sesión de OpenCode en disco.
                 </p>
                 <Button className="mt-4" icon={HiPlus} onClick={() => setNuevoOpen(true)}>
-                  Nuevo producto
+                  Nuevo borrador
                 </Button>
               </div>
             ) : draftLoading ? (

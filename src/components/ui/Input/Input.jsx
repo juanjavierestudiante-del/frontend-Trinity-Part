@@ -22,6 +22,7 @@ export default function Input(props) {
     sizing = 'md',
     dark = false,
     tone = 'default',
+    strongPlaceholder = false,
     endAdornment,
     helperText,
     helperTextClassName = '',
@@ -34,17 +35,16 @@ export default function Input(props) {
     ? 'text-ink'
     : dark
       ? 'text-gray-200'
-      : 'text-gray-700'
+      : 'text-neutral-text-soft'
   const inputClass = glassTone
-    ? 'bg-white/20 border-white/35 text-ink placeholder:text-primary-dark/45 backdrop-blur-md shadow-sm focus:ring-primary/30 focus:border-white/50'
+    ? 'bg-glass/25 border-glass/35 text-ink placeholder-muted-strong backdrop-blur-md shadow-sm focus:ring-primary/30 focus:border-glass/50'
     : dark
       ? 'bg-gray-700 border-gray-600 text-white placeholder-gray-400 focus:ring-primary focus:border-transparent'
-      : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:ring-primary focus:border-transparent'
+      : `bg-surface border-neutral-border text-neutral-text-strong ${strongPlaceholder ? 'placeholder-neutral' : 'placeholder-neutral-icon'} focus:ring-primary focus:border-transparent`
   const iconClass = glassTone
     ? 'text-primary-dark/70'
-    : dark
-      ? 'text-gray-400'
-      : 'text-gray-400'
+    : 'text-neutral-icon'
+  const helperToneClass = dark && !glassTone ? 'text-muted' : 'text-muted-strong'
 
   const generatedId = useId()
   const inputId = id || name || generatedId
@@ -58,7 +58,7 @@ export default function Input(props) {
           htmlFor={inputId}
           className={`mb-1 block text-sm font-medium ${labelClass}`}
         >
-          {label} {required ? <span className="text-red-500">*</span> : null}
+          {label} {required ? <span className="text-danger">*</span> : null}
         </label>
       ) : null}
 
@@ -78,14 +78,14 @@ export default function Input(props) {
           required={required}
           aria-invalid={!!error}
           aria-describedby={describedBy}
-          className={`block w-full rounded-md border px-3 ${sizeClass} max-md:min-h-11 max-md:text-base focus:outline-none focus:ring-2 ${inputClass} ${icon ? 'pl-10' : ''} ${endAdornment ? 'pr-12' : ''} ${error ? 'border-red-500' : ''}`}
+          className={`block w-full rounded-md border px-3 ${sizeClass} max-md:min-h-11 max-md:text-base focus:outline-none focus:ring-2 ${inputClass} ${icon ? 'pl-10' : ''} ${endAdornment ? 'pr-12' : ''} ${error ? 'border-danger' : ''}`}
           {...rest}
         />
         {endAdornment ? <div className="absolute right-1 top-1/2 -translate-y-1/2">{endAdornment}</div> : null}
       </div>
 
-      {helperText ? <p id={helperId} className={`mt-1 text-sm text-muted ${helperTextClassName}`}>{helperText}</p> : null}
-      {error ? <p id={errorId} role="alert" className="mt-1 text-sm text-red-700">{error}</p> : null}
+      {helperText ? <p id={helperId} className={`mt-1 text-sm ${helperToneClass} ${helperTextClassName}`}>{helperText}</p> : null}
+      {error ? <p id={errorId} role="alert" className={`mt-1 text-sm ${dark && !glassTone ? 'text-danger-light' : 'text-danger-strong'}`}>{error}</p> : null}
     </div>
   )
 }

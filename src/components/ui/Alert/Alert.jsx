@@ -1,27 +1,27 @@
 const VARIANTS = {
   success: {
-    bg: 'bg-green-50',
-    text: 'text-green-800',
-    border: 'border-green-200',
-    iconColor: 'text-green-500',
+    bg: 'bg-success-surface',
+    text: 'text-success-text',
+    border: 'border-success-border',
+    iconColor: 'text-success',
   },
   danger: {
-    bg: 'bg-red-50',
-    text: 'text-red-800',
-    border: 'border-red-200',
-    iconColor: 'text-red-500',
+    bg: 'bg-danger-surface',
+    text: 'text-danger-text',
+    border: 'border-danger-border',
+    iconColor: 'text-danger',
   },
   warning: {
-    bg: 'bg-yellow-50',
-    text: 'text-yellow-800',
-    border: 'border-yellow-200',
-    iconColor: 'text-yellow-500',
+    bg: 'bg-warning-surface',
+    text: 'text-warning-text',
+    border: 'border-warning-border',
+    iconColor: 'text-warning',
   },
   info: {
-    bg: 'bg-blue-50',
-    text: 'text-blue-800',
-    border: 'border-blue-200',
-    iconColor: 'text-blue-500',
+    bg: 'bg-info-surface',
+    text: 'text-info-text',
+    border: 'border-info-border',
+    iconColor: 'text-info',
   },
   loading: {
     bg: 'bg-primary-light/30',
@@ -30,10 +30,10 @@ const VARIANTS = {
     iconColor: 'text-primary',
   },
   empty: {
-    bg: 'bg-gray-50',
-    text: 'text-gray-600',
-    border: 'border-gray-200',
-    iconColor: 'text-gray-400',
+    bg: 'bg-neutral-bg',
+    text: 'text-neutral-hover',
+    border: 'border-neutral-line',
+    iconColor: 'text-neutral-icon',
   },
 }
 

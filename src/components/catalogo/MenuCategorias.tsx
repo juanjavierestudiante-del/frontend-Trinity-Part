@@ -20,7 +20,7 @@ function NodoCategoria({ categoria, slug, abiertas, toggle, nivel }: NodoCategor
   const esActiva = categoria.slug === slug;
 
   return (
-    <div className={esRaiz ? 'border-b border-white/40 last:border-b-0' : ''}>
+    <div className={esRaiz ? 'border-b border-glass/35 last:border-b-0' : ''}>
       <div className="flex items-center justify-between">
         <Link
           to={`/categoria/${categoria.slug}`}
@@ -28,13 +28,13 @@ function NodoCategoria({ categoria, slug, abiertas, toggle, nivel }: NodoCategor
             esRaiz ? 'px-3 font-semibold' : 'pl-2'
           } ${
             esActiva
-              ? 'bg-white/70 text-primary-dark'
+              ? 'bg-glass/60 text-primary-dark'
               : esRaiz
-                ? 'text-primary-dark/90 hover:bg-white/30 hover:text-primary-dark'
-                : 'text-primary-dark/80 hover:bg-white/20 hover:text-primary-dark'
+                ? 'text-primary-dark/90 hover:bg-glass/35 hover:text-primary-dark'
+                : 'text-primary-dark/80 hover:bg-glass/25 hover:text-primary-dark'
           }`}
         >
-          {!esRaiz && <span className="mr-1 text-primary/40">—</span>}
+          {!esRaiz && <span aria-hidden="true" className="mr-1 text-primary-dark/60">—</span>}
           {categoria.nombre}
         </Link>
 
@@ -42,7 +42,7 @@ function NodoCategoria({ categoria, slug, abiertas, toggle, nivel }: NodoCategor
           <button
             type="button"
             onClick={() => toggle(categoria.idCategoria)}
-            className="flex h-10 w-10 items-center justify-center rounded-full p-2 max-md:h-11 max-md:w-11 text-primary-dark/60 transition-all duration-200 hover:bg-white/30 hover:text-primary-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="flex h-10 w-10 items-center justify-center rounded-full p-2 max-md:h-11 max-md:w-11 text-muted-strong transition-all duration-200 hover:bg-glass/35 hover:text-primary-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             aria-label="Expandir subcategorías"
           >
             <ChevronDown
@@ -86,19 +86,19 @@ export default function MenuCategorias() {
     setAbiertas((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
-  if (isLoading) return <p className="p-4 text-sm text-primary-dark/70">Cargando menú...</p>;
+  if (isLoading) return <p className="p-4 text-sm text-muted-strong">Cargando menú...</p>;
 
   return (
     <Card as="nav" variant="subtle" padding="md" className="w-full space-y-2 lg:max-w-xs">
       <div className="flex items-center justify-between px-3 mb-2">
-        <h2 className="text-xs font-bold tracking-wider text-primary-dark/70 uppercase">
+        <h2 className="text-xs font-bold tracking-wider text-muted-strong uppercase">
           Categorías
         </h2>
 
         {slug && (
           <Link
             to="/catalogo"
-            className="flex items-center gap-1 text-xs font-semibold text-primary-dark hover:text-primary transition-colors max-md:min-h-11 max-md:px-2"
+            className="flex items-center gap-1 text-xs font-semibold text-primary-dark hover:text-primary-dark transition-colors max-md:min-h-11 max-md:px-2"
           >
             <X size={12} />
             Quitar filtro

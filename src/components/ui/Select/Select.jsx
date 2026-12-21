@@ -66,7 +66,7 @@ export default function Select(props) {
             ))}
       </select>
 
-      {helperText ? <p id={helperId} className="mt-1 text-sm text-muted">{helperText}</p> : null}
+      {helperText ? <p id={helperId} className={`mt-1 text-sm ${dark ? 'text-muted' : 'text-muted-strong'}`}>{helperText}</p> : null}
       {error ? <p id={errorId} role="alert" className="mt-1 text-sm text-red-600">{error}</p> : null}
     </div>
   )

@@ -150,7 +150,11 @@ export const useActualizarCantidadCarrito = () => {
             ? {
                 ...item,
                 cantidad,
-                totalLinea: calcularTotalLinea(item.precioUnitario, cantidad),
+                totalLinea: calcularTotalLinea(
+                  item.precioComercial ?? item.precioUnitario,
+                  cantidad,
+                  item.presentacion,
+                ),
               }
             : item,
         );
