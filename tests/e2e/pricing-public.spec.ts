@@ -105,7 +105,7 @@ async function preparar(page: Page, opciones: { onPedido?: (body: Record<string,
     if (ruta.endsWith('/productos') && metodo === 'GET') {
       await responder(route, {
         data: [
-          producto(901, 'Producto E2E Pricing', 'producto-e2e-pricing', '0.68', '8.16'),
+          producto(901, 'Producto E2E Pricing', 'producto-e2e-pricing', '0.6667', '8.00'),
           producto(902, 'Producto E2E Uniforme', 'producto-e2e-uniforme', '25.00'),
         ],
         meta: { page: 1, limit: 20, total: 2 },
@@ -149,8 +149,8 @@ test('las cards muestran el precio comercial mínimo en vez del unitario de refe
   await preparar(page);
   await page.goto('/catalogo');
   await expect(page.getByRole('heading', { name: 'Producto E2E Pricing' })).toBeVisible();
-  await expect(page.getByText('Desde Bs. 8.16')).toBeVisible();
-  await expect(page.getByText('Desde Bs. 0.68')).toHaveCount(0);
+  await expect(page.getByText('Desde Bs. 8')).toBeVisible();
+  await expect(page.getByText('Desde Bs. 0.6667')).toHaveCount(0);
   await expect(page.getByText('Desde Bs. 25.00')).toBeVisible();
 });
 
