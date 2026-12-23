@@ -18,6 +18,7 @@ import {
   HiMenu,
   HiChatAlt2,
   HiHome,
+  HiPhotograph,
 } from 'react-icons/hi'
 import { useAuthStore } from '../../store/auth.store'
 import { featureImportador } from '../../config/features'
@@ -84,6 +85,16 @@ export default function AdminLayout({ children }: Props) {
                   onClick={() => setSidebarOpen(false)}
                 >
                   Productos
+                </SidebarItem>
+
+                <SidebarItem
+                  as={Link}
+                  to="/admin/imagenes"
+                  icon={HiPhotograph}
+                  active={isActive('/admin/imagenes')}
+                  onClick={() => setSidebarOpen(false)}
+                >
+                  Imágenes
                 </SidebarItem>
 
                 {/* IMPORTADOR_NAV_START */}

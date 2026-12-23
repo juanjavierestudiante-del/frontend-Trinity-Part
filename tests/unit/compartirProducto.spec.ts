@@ -16,7 +16,6 @@ import {
   nombreArchivoCompartir,
   nombreArchivoLaminaColores,
   puedeCompartirProducto,
-  SLUGS_PILOTO_COMPARTIR,
 } from '../../src/utils/compartirProducto';
 
 const SLUG_ALAMBRE = 'alambre-led-3-metros';
@@ -88,10 +87,8 @@ const productoBase = (
   ...overrides,
 });
 
-test('el acceso al botón exige rol ADMIN y uno de los slugs permitidos', () => {
-  expect(SLUGS_PILOTO_COMPARTIR).toEqual([SLUG_ALAMBRE, SLUG_CORTINA]);
-
-  for (const slug of [SLUG_ALAMBRE, SLUG_CORTINA]) {
+test('el acceso al botón exige rol ADMIN sin importar el producto', () => {
+  for (const slug of [SLUG_ALAMBRE, SLUG_CORTINA, 'otro-producto', 'vestido-importado']) {
     expect(puedeCompartirProducto('ADMIN', slug)).toBe(true);
     expect(puedeCompartirProducto('CLIENTE', slug)).toBe(false);
     expect(puedeCompartirProducto('EMPLEADO', slug)).toBe(false);
@@ -99,8 +96,7 @@ test('el acceso al botón exige rol ADMIN y uno de los slugs permitidos', () => 
     expect(puedeCompartirProducto('admin', slug)).toBe(false);
   }
 
-  expect(puedeCompartirProducto('ADMIN', 'otro-producto')).toBe(false);
-  expect(puedeCompartirProducto('CLIENTE', 'otro-producto')).toBe(false);
+  expect(puedeCompartirProducto('ADMIN')).toBe(true);
 });
 
 test('el producto general usa la foto principal, el precio mínimo y todos los colores activos aunque no tengan stock', () => {
@@ -169,8 +165,38 @@ test('el producto general no inventa precio si ninguna variante tiene precio dis
   expect(datos?.colores).toHaveLength(2);
 });
 
-test('el producto general no se puede generar si no tiene foto', () => {
+test('el producto general no se puede generar si no tiene ninguna foto', () => {
   expect(construirDatosProducto(productoBase({ imagenes: [] }))).toBeNull();
+});
+
+test('el producto general usa la foto principal de una variante si no tiene fotos propias', () => {
+  const producto = productoBase({
+    slug: 'otro-producto',
+    imagenes: [],
+    variantes: [
+      {
+        ...variante(56, 'Amarillo Cálido', '#F0CD4C', 100),
+        imagenes: [
+          { idImagen: 31, url: 'https://imagenes.test/variante-secundaria.png', principal: false, orden: 1 },
+          { idImagen: 30, url: 'https://imagenes.test/variante-principal.png', principal: true, orden: 2 },
+        ],
+      },
+      {
+        ...variante(57, 'Blanco Frío', '#FFFFFF', 0),
+        imagenes: [
+          { idImagen: 32, url: 'https://imagenes.test/otra-variante.png', principal: true, orden: 1 },
+        ],
+      },
+    ],
+  });
+
+  const datos = construirDatosProducto(producto);
+
+  expect(datos).toMatchObject({
+    modo: 'producto',
+    slug: 'otro-producto',
+    imagenUrl: 'https://imagenes.test/variante-principal.png',
+  });
 });
 
 test('la variante actual usa su color, su presentación, su lista de precios y la foto actual', () => {

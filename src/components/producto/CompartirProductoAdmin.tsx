@@ -527,6 +527,6 @@ function CompartirProductoAdminPanel({
 
 export default function CompartirProductoAdmin(props: Props) {
   const rol = useAuthStore((state) => state.user?.rol);
-  if (!puedeCompartirProducto(rol, props.producto.slug)) return null;
+  if (!puedeCompartirProducto(rol)) return null;
   return <CompartirProductoAdminPanel {...props} />;
 }

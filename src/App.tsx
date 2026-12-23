@@ -45,6 +45,7 @@ import AdminLayout from "./components/admin/AdminLayout";
 const ProductoFormPage = lazy(() => import("./pages/admin/ProductoFormPage"));
 const ProductosPage = lazy(() => import("./pages/admin/ProductosPage"));
 const ProductoDetallePage = lazy(() => import("./pages/admin/ProductoDetallePage"));
+const ImagenesPage = lazy(() => import("./pages/admin/ImagenesPage"));
 /* IMPORTADOR_LAZY_START */
 const ImportadorPage = IMPORTADOR_ENABLED
   ? lazy(() => import("./pages/admin/ImportadorPage"))
@@ -170,6 +171,10 @@ export default function App() {
               <Route
                 path="productos/:id/editar"
                 element={<ProtectedRoute roles={["ADMIN"]}><ProductoDetallePage /></ProtectedRoute>}
+              />
+              <Route
+                path="imagenes"
+                element={<ProtectedRoute roles={["ADMIN"]}><ImagenesPage /></ProtectedRoute>}
               />
               {/* IMPORTADOR_ROUTES_START */}
               {IMPORTADOR_ENABLED && ImportadorPage ? (

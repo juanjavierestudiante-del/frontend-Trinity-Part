@@ -408,6 +408,7 @@ Todas las subidas usan `FormData` y `Content-Type: multipart/form-data`.
 
 | Método | Ruta | Uso |
 |---|---|---|
+| `GET` | `/admin/imagenes/galeria` | Galería paginada de productos y variantes con su cobertura de imágenes (solo `ADMIN`). |
 | `POST` | `/admin/imagenes/producto/:idProducto` | Subir una imagen de producto. Campo `imagen`; campo `principal`. |
 | `POST` | `/admin/imagenes/producto/:idProducto/multiples` | Subir varias imágenes. Campo repetido `imagenes`. |
 | `DELETE` | `/admin/imagenes/producto/:idImagen` | Eliminar imagen de producto. |
@@ -418,6 +419,11 @@ Todas las subidas usan `FormData` y `Content-Type: multipart/form-data`.
 | `PATCH` | `/admin/imagenes/variante/:idImagen/principal` | Marcar como principal. |
 
 La subida múltiple devuelve un resultado con `imagenes`, `fallidas`, `totalExitosas` y `totalFallidas`.
+
+`GET /admin/imagenes/galeria` acepta `page`, `limit`, `busqueda` (nombre, slug o SKU),
+`idCategoria`, `estado`, `mostrarDesactivados` y `filtro` (`todos`, `faltantes`,
+`producto-sin-imagen`, `variantes-sin-imagen`, `completos`). Devuelve `{ data, meta, resumen }`
+con las imágenes de cada producto y variante y los contadores de cobertura del filtro base.
 
 `GET /admin/productos/:id` y `GET /admin/productos/:idProducto/variantes` incluyen `imagenes`
 (`idImagen`, `url`, `principal`, `ordenImagen`), ordenadas por principal y luego por orden.

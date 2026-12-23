@@ -13,11 +13,6 @@ import {
 } from '../components/producto/seleccionProducto.utils';
 import { calcularPrecioComercial } from './presentacionVenta';
 
-export const SLUGS_PILOTO_COMPARTIR = [
-  'alambre-led-3-metros',
-  'cortina-metalica-2m-x-1m',
-] as const;
-
 export type ModoCompartir = 'producto' | 'variante';
 
 export type OpcionCompartir = ModoCompartir | 'colores';
@@ -60,13 +55,8 @@ export interface DatosCompartir {
 const textoDescripcion = (producto: ProductoPublicoDetalle): string | null =>
   producto.descripcion?.trim() || producto.descripcionCorta?.trim() || null;
 
-export const puedeCompartirProducto = (
-  rol: string | null | undefined,
-  slug: string | null | undefined,
-): boolean => {
-  if (rol !== 'ADMIN' || !slug) return false;
-  return (SLUGS_PILOTO_COMPARTIR as readonly string[]).includes(slug);
-};
+export const puedeCompartirProducto = (rol: string | null | undefined): boolean =>
+  rol === 'ADMIN';
 
 export const normalizarColorHex = (valor: string | null | undefined): string | null => {
   if (!valor) return null;
@@ -134,7 +124,12 @@ const coloresActivos = (variantes: VarianteProductoPublica[]): ColorCompartir[] 
 export const construirDatosProducto = (
   producto: ProductoPublicoDetalle,
 ): DatosCompartir | null => {
-  const imagenUrl = fotoPrincipalProducto(producto.imagenes);
+  const imagenUrl =
+    fotoPrincipalProducto(producto.imagenes) ??
+    producto.variantes
+      .map((variante) => fotoPrincipalProducto(variante.imagenes))
+      .find((url): url is string => Boolean(url)) ??
+    null;
   if (!imagenUrl) return null;
 
   const presentacion = presentacionPrincipal(producto.presentaciones);
@@ -183,18 +178,6 @@ export const construirDatosVariante = (
   };
 };
 
-const fotoPrincipalVariante = (imagenes: ImagenPublica[]): string | null => {
-  const ordenadas = [...imagenes]
-    .filter((imagen) => Boolean(imagen.url))
-    .sort(
-      (a, b) =>
-        Number(b.principal) - Number(a.principal) ||
-        a.orden - b.orden ||
-        a.idImagen - b.idImagen,
-    );
-  return ordenadas[0]?.url ?? null;
-};
-
 export const construirPaginasColores = (
   producto: ProductoPublicoDetalle,
 ): DatosLaminaColores[] => {
@@ -208,7 +191,7 @@ export const construirPaginasColores = (
     colores.push({
       nombre,
       hex: normalizarColorHex(variante.valor?.visualValue),
-      imagenUrl: fotoPrincipalVariante(variante.imagenes),
+      imagenUrl: fotoPrincipalProducto(variante.imagenes),
       precio: precio ? formatearPrecioCompartir(precio) : null,
     });
   }

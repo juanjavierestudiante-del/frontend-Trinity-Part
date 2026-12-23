@@ -13,7 +13,7 @@ const CARPETA_IMAGENES = join(process.cwd(), 'test-results', 'compartir-producto
 const CARPETA_COLORES = join(process.cwd(), 'test-results', 'compartir-colores');
 const ORIGEN_APP = 'http://127.0.0.1:5175';
 
-const productoPiloto: ProductoPublicoDetalle = {
+const productoAlambre: ProductoPublicoDetalle = {
   idProducto: 8,
   slug: 'alambre-led-3-metros',
   nombre: 'Alambre LED 3 Metros',
@@ -260,12 +260,20 @@ const productoCortina: ProductoPublicoDetalle = {
 };
 
 const otroProducto: ProductoPublicoDetalle = {
-  ...productoPiloto,
+  ...productoAlambre,
   idProducto: 5,
   slug: 'otro-producto',
   nombre: 'Otro producto',
   imagenes: [],
   variantes: [],
+};
+
+const productoConFotoEnVariante: ProductoPublicoDetalle = {
+  ...productoAlambre,
+  idProducto: 99,
+  slug: 'producto-con-foto-en-variante',
+  nombre: 'Producto con foto en variante',
+  imagenes: [],
 };
 
 const usuarioConRol = (rol: string): UsuarioSesionE2E => ({
@@ -280,7 +288,7 @@ const usuarioConRol = (rol: string): UsuarioSesionE2E => ({
 async function prepararPagina(
   page: Page,
   rol: string | null,
-  producto: ProductoPublicoDetalle = productoPiloto,
+  producto: ProductoPublicoDetalle = productoAlambre,
 ): Promise<void> {
   const usuario = rol ? usuarioConRol(rol) : null;
   await interceptarApi(page, async (route, ruta, metodo) => {
@@ -307,7 +315,7 @@ async function prepararPagina(
 async function abrirProducto(
   page: Page,
   rol: string | null,
-  producto: ProductoPublicoDetalle = productoPiloto,
+  producto: ProductoPublicoDetalle = productoAlambre,
 ): Promise<void> {
   await prepararPagina(page, rol, producto);
   await page.goto(`/productos/${producto.slug}`);
@@ -322,7 +330,7 @@ const dialogoCompartir = (page: Page) =>
 
 async function abrirDialogoAdmin(
   page: Page,
-  producto: ProductoPublicoDetalle = productoPiloto,
+  producto: ProductoPublicoDetalle = productoAlambre,
 ): Promise<void> {
   await abrirProducto(page, 'ADMIN', producto);
   await botonCompartir(page).click();
@@ -349,7 +357,7 @@ function verificarPng1080x1350(ruta: string): void {
   expect(bytes.readUInt32BE(20)).toBe(1350);
 }
 
-for (const producto of [productoPiloto, productoCortina]) {
+for (const producto of [productoAlambre, productoCortina]) {
   for (const rol of [null, 'CLIENTE', 'EMPLEADO'] as const) {
     test(`no muestra el botón de compartir para ${rol ?? 'visitante'} en ${producto.slug}`, async ({
       page,
@@ -362,19 +370,25 @@ for (const producto of [productoPiloto, productoCortina]) {
   }
 }
 
-test('muestra el botón al ADMIN en Alambre y Cortina, y no en otro producto', async ({ page }) => {
-  for (const producto of [productoPiloto, productoCortina]) {
+test('muestra el botón al ADMIN en todos los productos', async ({ page }) => {
+  for (const producto of [productoAlambre, productoCortina, otroProducto]) {
     await page.unrouteAll();
     await abrirProducto(page, 'ADMIN', producto);
     await expect(botonCompartir(page)).toBeVisible();
   }
-
-  await page.unrouteAll();
-  await abrirProducto(page, 'ADMIN', otroProducto);
-  await expect(botonCompartir(page)).toHaveCount(0);
 });
 
-test('el ADMIN descarga la imagen general del piloto como PNG 1080x1350', async ({ page }) => {
+test('el ADMIN comparte un producto distinto si la foto solo está en una variante', async ({
+  page,
+}) => {
+  await abrirDialogoAdmin(page, productoConFotoEnVariante);
+  await expect(
+    dialogoCompartir(page).getByRole('button', { name: 'Enviar producto' }),
+  ).toBeEnabled();
+  await esperarPreview(page, 'producto');
+});
+
+test('el ADMIN descarga la imagen general del producto como PNG 1080x1350', async ({ page }) => {
   await abrirDialogoAdmin(page);
   await expect(dialogoCompartir(page).getByRole('button', { name: 'Enviar producto' })).toHaveAttribute(
     'aria-pressed',
@@ -604,13 +618,13 @@ test('un color sin precio se incluye en la lámina y se identifica al copiar los
   context,
 }) => {
   const productoSinPrecio: ProductoPublicoDetalle = {
-    ...productoPiloto,
+    ...productoAlambre,
     variantes: [
-      productoPiloto.variantes[0],
-      { ...productoPiloto.variantes[1], idListaPrecio: 8 },
+      productoAlambre.variantes[0],
+      { ...productoAlambre.variantes[1], idListaPrecio: 8 },
     ],
     listasPrecio: [
-      ...productoPiloto.listasPrecio,
+      ...productoAlambre.listasPrecio,
       {
         idListaPrecio: 8,
         nombre: 'Sin precio',

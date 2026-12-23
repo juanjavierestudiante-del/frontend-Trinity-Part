@@ -77,6 +77,7 @@ Todas las rutas públicas comparten `PublicLayout`, que incluye `Navbar`, `Foote
 | `/admin/productos/nuevo` | ADMIN | `ProductoFormPage`. |
 | `/admin/productos/:id` | ADMIN | `ProductoDetallePage`. |
 | `/admin/productos/:id/editar` | ADMIN | `ProductoDetallePage`. |
+| `/admin/imagenes` | ADMIN | `ImagenesPage`; galería de cobertura y carga de imágenes de productos y variantes. |
 | `/admin/categorias` | ADMIN, EMPLEADO | `CategoriasPage`; el empleado ve la UI en modo lectura. |
 | `/admin/categorias/nueva` | ADMIN | `CategoriaFormPage`. |
 | `/admin/categorias/:id/editar` | ADMIN | `CategoriaFormPage`. |
@@ -265,7 +266,7 @@ Cada área tiene su hook y su servicio:
 | Variantes | `useVariantes.ts` | `variante.api.ts` |
 | Presentaciones | `usePresentacionesAdmin.ts` | `presentacion.api.ts` |
 | Listas de precios | `useListasPrecioAdmin.ts` | `listaPrecio.api.ts` |
-| Imágenes | `useImagenes.ts`, `useImageUpload.ts` | `imagen.api.ts` |
+| Imágenes | `useImagenes.ts`, `useImageUpload.ts`, `useGaleriaImagenes.ts` | `imagen.api.ts`, `galeriaImagenes.api.ts` |
 | Inventario | `useInventario.ts`, `useStockVariante.ts` | `inventario.api.ts`, `stockVariante.api.ts` |
 | Pedidos | `usePedidosAdmin.ts` | `pedido.api.ts` |
 | Entregas | `useEntregasAdmin.ts` | `entrega.api.ts` |
