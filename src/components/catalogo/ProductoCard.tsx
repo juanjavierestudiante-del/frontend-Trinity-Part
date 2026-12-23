@@ -51,9 +51,9 @@ export default function ProductoCard({ producto }: Props) {
         </Link>
 
         <div className="mt-3">
-          {producto.precioUnitarioDesde != null && (
+          {(producto.precioComercialDesde ?? producto.precioUnitarioDesde) != null && (
             <p className="text-base font-black sm:text-lg tracking-tight text-primary-dark font-display">
-              Desde Bs. {producto.precioUnitarioDesde}
+              Desde Bs. {producto.precioComercialDesde ?? producto.precioUnitarioDesde}
             </p>
           )}
         </div>

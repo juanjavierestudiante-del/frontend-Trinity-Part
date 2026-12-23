@@ -6,7 +6,13 @@ import {
   responder,
 } from './support/api';
 
-const producto = (idProducto: number, nombre: string, slug: string, precioUnitarioDesde: string) => ({
+const producto = (
+  idProducto: number,
+  nombre: string,
+  slug: string,
+  precioUnitarioDesde: string,
+  precioComercialDesde = precioUnitarioDesde,
+) => ({
   idProducto,
   slug,
   nombre,
@@ -19,6 +25,7 @@ const producto = (idProducto: number, nombre: string, slug: string, precioUnitar
     { idPresentacion: 17, nombre: 'Caja x 12', unidadesReferencia: 12, salto: 12, minimo: 12, principal: true, orden: 1 },
   ],
   precioUnitarioDesde,
+  precioComercialDesde,
 });
 
 const linea = (
@@ -98,7 +105,7 @@ async function preparar(page: Page, opciones: { onPedido?: (body: Record<string,
     if (ruta.endsWith('/productos') && metodo === 'GET') {
       await responder(route, {
         data: [
-          producto(901, 'Producto E2E Pricing', 'producto-e2e-pricing', '20.00'),
+          producto(901, 'Producto E2E Pricing', 'producto-e2e-pricing', '0.68', '8.16'),
           producto(902, 'Producto E2E Uniforme', 'producto-e2e-uniforme', '25.00'),
         ],
         meta: { page: 1, limit: 20, total: 2 },
@@ -138,11 +145,12 @@ async function preparar(page: Page, opciones: { onPedido?: (body: Record<string,
   });
 }
 
-test('las cards muestran el precioUnitarioDesde del contrato actual', async ({ page }) => {
+test('las cards muestran el precio comercial mínimo en vez del unitario de referencia', async ({ page }) => {
   await preparar(page);
   await page.goto('/catalogo');
   await expect(page.getByRole('heading', { name: 'Producto E2E Pricing' })).toBeVisible();
-  await expect(page.getByText('Desde Bs. 20.00')).toBeVisible();
+  await expect(page.getByText('Desde Bs. 8.16')).toBeVisible();
+  await expect(page.getByText('Desde Bs. 0.68')).toHaveCount(0);
   await expect(page.getByText('Desde Bs. 25.00')).toBeVisible();
 });
 

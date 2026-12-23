@@ -81,7 +81,7 @@ Las pruebas viven en `tests/e2e/` y usan Playwright. La configuración levanta V
 | `home-loading-skeleton.spec.ts` | Skeletons y resolución independiente de categorías y destacados. |
 | `navbar-auto-hide.spec.ts` | Auto-ocultado del Navbar solo en móvil y reaparición al subir o navegar. |
 | `perfil-profesional.spec.ts` | Datos reales, avatar, fallback de iniciales, edición y conflicto de teléfono. |
-| `pricing-public.spec.ts` | `precioUnitarioDesde`, precios y totales por línea del backend, y snapshots en la confirmación. |
+| `pricing-public.spec.ts` | `precioComercialDesde` en tarjetas, precios y totales por línea del backend, y snapshots en la confirmación. |
 
 El estado de los mocks no es uniforme. `catalogo-publico`, `home-loading-skeleton`, `carrito.optimizations`, `checkout-logistica`, `pricing-public` y `confirmacion-pedido` interceptan el origen real de desarrollo:
 

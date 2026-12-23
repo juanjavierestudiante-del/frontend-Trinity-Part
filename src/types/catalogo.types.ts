@@ -182,6 +182,7 @@ export interface ProductoPublicoListado {
   imagenes: ImagenPublica[];
   presentaciones: PresentacionProductoPublica[];
   precioUnitarioDesde: string | null;
+  precioComercialDesde?: string | null;
 }
 
 export interface ProductoPublicoDetalle extends ProductoPublicoListado {

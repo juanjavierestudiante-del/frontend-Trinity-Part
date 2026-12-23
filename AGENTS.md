@@ -115,7 +115,7 @@ Ambos endpoints responden con envoltura `{ data: ... }`; el listado añade `meta
 
 - Filtros: `categoria` (slug), `busqueda` (mínimo 2 caracteres), `page`, `limit` (la Home pide `limit=50`).
 - Respuesta: `{ data: ProductoPublicoListado[], meta: { page, limit, total } }`.
-- `ProductoPublicoListado`: `idProducto`, `slug`, `nombre`, `descripcionCorta`, `destacado`, `rating`, `categoria`, `imagenes`, `presentaciones`, `precioUnitarioDesde`.
+- `ProductoPublicoListado`: `idProducto`, `slug`, `nombre`, `descripcionCorta`, `destacado`, `rating`, `categoria`, `imagenes`, `presentaciones`, `precioComercialDesde`, `precioUnitarioDesde`. La tarjeta muestra `precioComercialDesde` (mínimo de compra real: paquete en `PACK`, total mínimo en `TIER`/`UNIT`) y usa `precioUnitarioDesde` solo como fallback legacy.
 - La UI calcula `totalPages = ceil(meta.total / meta.limit)` y muestra `meta.total` productos; no infiere páginas del largo de `data`.
 
 ### Detalle — `GET /productos/:slug`
