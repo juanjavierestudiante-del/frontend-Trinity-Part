@@ -480,8 +480,8 @@ export default function MarketplaceProductoTab({ producto }: Props) {
       {sinPrecio && (
         <Alert type="warning" icon={<HiExclamationCircle />}>
           {modo === 'variante'
-            ? 'La presentación principal no tiene precio en la lista de precios de la variante. No se usará el precio de la lista principal.'
-            : 'La presentación principal no tiene precio en la lista de precios principal.'}
+            ? 'La presentación mínima no tiene precio en la lista de precios de la variante. No se usará el precio de la lista principal.'
+            : 'La presentación mínima no tiene precio en la lista de precios principal.'}
         </Alert>
       )}
 
@@ -608,6 +608,11 @@ export default function MarketplaceProductoTab({ producto }: Props) {
               <PreviewField label="Categoría Facebook" value={preview.category} />
               <PreviewField label="Condición" value={preview.condition} />
               <PreviewField label="SKU" value={preview.sku} testId="marketplace-preview-sku" />
+              <PreviewField
+                label="Presentación"
+                value={`${preview.presentationName} · mínimo ${preview.minimumPurchaseUnits ?? preview.unitsPerPresentation} ${(preview.minimumPurchaseUnits ?? preview.unitsPerPresentation) === 1 ? 'unidad' : 'unidades'}`}
+                testId="marketplace-preview-presentation"
+              />
             </div>
 
             <div className="grid gap-4 sm:grid-cols-3">
@@ -690,12 +695,17 @@ export default function MarketplaceProductoTab({ producto }: Props) {
         <Card variant="admin" padding="lg"><p className="text-sm text-gray-400">No se pudo generar la vista previa con esa categoría.</p></Card>
       ) : null}
 
-      {preview && preview.unitsPerPresentation > 1 && (
+      {preview &&
+        (preview.unitsPerPresentation > 1 ||
+          (preview.minimumPurchaseUnits ?? preview.unitsPerPresentation) > 1) && (
         <div data-testid="marketplace-units-warning" className="max-w-3xl">
           <Alert type="warning" icon={<HiExclamationCircle />}>
-            <p className="font-semibold">El precio se publicará por unidad.</p>
+            <p className="font-semibold">Precio de la presentación mínima.</p>
             <p className="mt-1">
-              Bs. {preview.price.toFixed(2)} por unidad. La presentación principal “{preview.presentationName}” contiene {preview.unitsPerPresentation} unidades (Bs. {(preview.price * preview.unitsPerPresentation).toFixed(2)} por presentación).
+              Se publicará Bs. {preview.price.toFixed(2)} por “{preview.presentationName}”
+              {preview.unitsPerPresentation > 1
+                ? ` (${preview.unitsPerPresentation} unidades por paquete)`
+                : ` (mínimo ${preview.minimumPurchaseUnits ?? preview.unitsPerPresentation} ${(preview.minimumPurchaseUnits ?? preview.unitsPerPresentation) === 1 ? 'unidad' : 'unidades'})`}.
             </p>
           </Alert>
         </div>

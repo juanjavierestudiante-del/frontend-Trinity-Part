@@ -20,12 +20,15 @@ export interface MarketplaceSourcePresentation {
   idPresentacion: number;
   nombre: string;
   unidadesReferencia: number;
+  minimo: number;
+  salto: number;
   principal: boolean;
   orden: number;
 }
 
 export interface MarketplaceSourcePrice {
   idPresentacion: number;
+  precioComercial: string;
   precioUnitario: string;
 }
 
@@ -78,6 +81,7 @@ export interface MarketplacePreview {
   hashtags: string[];
   presentationName: string;
   unitsPerPresentation: number;
+  minimumPurchaseUnits?: number;
 }
 
 export interface MarketplaceAgentStatus {

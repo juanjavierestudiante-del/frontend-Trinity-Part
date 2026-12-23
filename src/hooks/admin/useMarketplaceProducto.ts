@@ -98,6 +98,7 @@ export const useMarketplaceProducto = ({
     () =>
       soloActivos(preciosPrincipalQuery.data).map((precio) => ({
         idPresentacion: precio.idPresentacion,
+        precioComercial: precio.precioComercial,
         precioUnitario: precio.precioUnitario,
       })),
     [preciosPrincipalQuery.data],
@@ -108,23 +109,31 @@ export const useMarketplaceProducto = ({
         ? preciosPrincipal
         : soloActivos(preciosRequeridosQuery.data).map((precio) => ({
             idPresentacion: precio.idPresentacion,
+            precioComercial: precio.precioComercial,
             precioUnitario: precio.precioUnitario,
           })),
     [usaListaPrincipal, preciosPrincipal, preciosRequeridosQuery.data],
   )
 
-  const presentacionPrincipal =
-    presentacionesActivas.find((presentacion) => presentacion.principal) ??
-    presentacionesActivas[0]
-  const precioRequerido = presentacionPrincipal
+  const presentacionMinima = [...presentacionesActivas].sort(
+    (a, b) =>
+      a.minimo - b.minimo ||
+      a.unidadesReferencia - b.unidadesReferencia ||
+      a.orden - b.orden ||
+      Number(b.principal) - Number(a.principal) ||
+      a.idPresentacion - b.idPresentacion,
+  )[0]
+  const precioRequerido = presentacionMinima
     ? preciosRequeridos.find(
-        (precio) => precio.idPresentacion === presentacionPrincipal.idPresentacion,
+        (precio) => precio.idPresentacion === presentacionMinima.idPresentacion,
       )
     : undefined
+  const precioComercialRequerido =
+    precioRequerido?.precioComercial ?? precioRequerido?.precioUnitario
   const precioValido =
     precioRequerido !== undefined &&
-    Number.isFinite(Number(precioRequerido.precioUnitario)) &&
-    Number(precioRequerido.precioUnitario) > 0
+    Number.isFinite(Number(precioComercialRequerido)) &&
+    Number(precioComercialRequerido) > 0
 
   const isLoading =
     variantesQuery.isLoading ||
@@ -163,7 +172,7 @@ export const useMarketplaceProducto = ({
     !sinVarianteSeleccionada &&
     listaRequerida === undefined
   const sinPresentacion =
-    datosListos && !sinVariantesActivas && !sinLista && presentacionPrincipal === undefined
+    datosListos && !sinVariantesActivas && !sinLista && presentacionMinima === undefined
   const sinPrecio =
     datosListos &&
     !sinVariantesActivas &&
@@ -238,6 +247,8 @@ export const useMarketplaceProducto = ({
         idPresentacion: presentacion.idPresentacion,
         nombre: presentacion.nombre,
         unidadesReferencia: presentacion.unidadesReferencia,
+        minimo: presentacion.minimo,
+        salto: presentacion.salto,
         principal: presentacion.principal,
         orden: presentacion.orden,
       })),
@@ -270,7 +281,7 @@ export const useMarketplaceProducto = ({
     variantesActivas,
     varianteSeleccionada,
     idVarianteSeleccionada,
-    presentacionPrincipal,
+    presentacionMinima,
     precioRequerido,
     listaRequerida,
     tienePreciosAlternativos: Boolean(
