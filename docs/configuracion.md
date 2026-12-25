@@ -12,7 +12,7 @@ Vite expone al cliente solo las variables que empiezan por `VITE_`. Su valor se 
 | `VITE_FEATURE_CATALOGO` | No | `'true'` o cualquier otro valor | Catálogo, categorías y destacados de la Home. |
 | `VITE_FEATURE_CARRITO` | No | `'true'` o cualquier otro valor | Carrito, checkout y confirmación. |
 | `VITE_FEATURE_COMPRA_PUBLICA` | No | `'true'` o cualquier otro valor | CTA de compra del detalle de producto. |
-| `VITE_GOOGLE_CLIENT_ID` | No | Client ID de Google | Leída por `GoogleButton`; el botón no está montado actualmente. |
+| `VITE_GOOGLE_CLIENT_ID` | No | Client ID de Google | Leída por `GoogleButton` en `/login` y `/registro`; si falta, el botón no se renderiza. |
 | `VITE_MARKETPLACE_AGENT_URL` | No | URL HTTP del agente | Pestaña Marketplace del detalle de producto. En desarrollo, si falta, usa `http://127.0.0.1:3031`; en producción no hay fallback. |
 
 ### `VITE_API_URL`
@@ -61,7 +61,7 @@ Efectos:
 
 ### `VITE_GOOGLE_CLIENT_ID`
 
-`src/components/ui/GoogleButton/GoogleButton.jsx` lee esta variable y no renderiza nada si falta. Sin embargo, el componente no está importado en ninguna página, por lo que el login con Google no forma parte del flujo actual de la UI.
+`src/components/ui/GoogleButton/GoogleButton.jsx` lee esta variable y no renderiza nada si falta. El botón está montado en `/login` y `/registro`; al completar el flujo de Google envía el ID token a `POST /auth/google` del backend, que debe tener el mismo valor en `GOOGLE_CLIENT_ID`. El origen `http://localhost:5173` debe estar autorizado en el cliente OAuth Web de Google Cloud Console.
 
 ### `VITE_MARKETPLACE_AGENT_URL`
 
@@ -221,9 +221,10 @@ ENV VITE_FEATURE_COMPRA_PUBLICA=$VITE_FEATURE_COMPRA_PUBLICA
 ENV VITE_MARKETPLACE_AGENT_URL=$VITE_MARKETPLACE_AGENT_URL
 ```
 
-`VITE_GOOGLE_CLIENT_ID` no se incluye porque Google OAuth no está montado. Si se
-habilita, deberá añadirse como build arg. Los flags se comparan contra `'true'`;
-si faltan en el build, quedan desactivados. Ver [Despliegue](despliegue.md).
+`VITE_GOOGLE_CLIENT_ID` todavía no se incluye en el Dockerfile; para habilitar el
+login con Google en una imagen de producción deberá añadirse como build arg. Los
+flags se comparan contra `'true'`; si faltan en el build, quedan desactivados.
+Ver [Despliegue](despliegue.md).
 
 ## CORS y cookies
 

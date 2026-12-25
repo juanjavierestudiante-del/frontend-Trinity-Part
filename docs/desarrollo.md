@@ -174,7 +174,7 @@ El Dockerfile recibe `VITE_API_URL`, los flags públicos (`VITE_FEATURE_CATALOGO
 
 - Migración JS/TS incompleta.
 - Sin SSR/SSG.
-- `GoogleButton` no está montado.
+- El login con Google requiere configurar `VITE_GOOGLE_CLIENT_ID` (frontend) y `GOOGLE_CLIENT_ID` (backend) con el mismo client ID.
 - Respuestas admin con envolturas inconsistentes.
 - Especificaciones E2E antiguas aún pueden apuntar a contratos o rutas previas; revisa el estado de cada spec antes de confiar en ella.
 - `getMarcas` limita a 50 marcas hasta que exista un endpoint de opciones.

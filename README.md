@@ -98,7 +98,7 @@ src/
 | `VITE_FEATURE_CATALOGO` | No | `'true'` habilita catálogo, categorías y destacados de la Home. |
 | `VITE_FEATURE_CARRITO` | No | `'true'` habilita `/carrito`, `/checkout` y `/checkout/confirmacion`. |
 | `VITE_FEATURE_COMPRA_PUBLICA` | No | `'true'` habilita el CTA de compra del detalle de producto. |
-| `VITE_GOOGLE_CLIENT_ID` | No | Referenciada por `GoogleButton`; el botón no está montado actualmente. |
+| `VITE_GOOGLE_CLIENT_ID` | No | Client ID de Google para el login con Google montado en `/login` y `/registro`; si falta, el botón no se renderiza. |
 | `VITE_MARKETPLACE_AGENT_URL` | No | URL del agente Marketplace. En desarrollo usa `http://127.0.0.1:3031` si falta; en producción debe configurarse explícitamente. |
 
 Los flags se comparan contra el literal `'true'`. Cualquier otro valor, o la ausencia de la variable, equivale a `false`.
@@ -120,7 +120,7 @@ Los flags se comparan contra el literal `'true'`. Cualquier otro valor, o la aus
 ## Limitaciones conocidas
 
 - No hay SSR ni SSG: el SEO dinámico depende de que el crawler ejecute JavaScript.
-- `GoogleButton` existe, pero no está importado en ninguna página; el login con Google no está disponible en la UI actual.
+- El login con Google requiere `VITE_GOOGLE_CLIENT_ID` en el frontend y `GOOGLE_CLIENT_ID` en el backend; el Dockerfile todavía no recibe `VITE_GOOGLE_CLIENT_ID` como build arg.
 - Hay código mixto JS/TS y algunos servicios admin devuelven la respuesta del backend con envolturas distintas.
 - Antes de desplegar se deben retirar credenciales y variables legacy de los archivos `.env` locales.
 

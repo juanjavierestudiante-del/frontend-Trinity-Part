@@ -96,9 +96,10 @@ Dockerfile declara los `ARG`/`ENV` que el código consume realmente:
 - `VITE_MARKETPLACE_AGENT_URL` (opcional; si falta en producción, la pestaña
   Marketplace muestra un error de configuración, no llama a localhost).
 
-`VITE_GOOGLE_CLIENT_ID` no se pasa porque Google OAuth no está implementado y
-`GoogleButton` no está montado. Si se habilita en el futuro, habrá que añadirlo
-como `ARG`/`ENV`.
+`VITE_GOOGLE_CLIENT_ID` todavía no se pasa en el Dockerfile. El login con Google
+ya está implementado en la UI y el backend; para habilitarlo en una imagen de
+producción habrá que añadirlo como `ARG`/`ENV` y autorizar el origen del sitio
+en Google Cloud Console.
 
 `.dockerignore` excluye `.env` y `.env.*`, por lo que los valores locales no
 entran en la imagen. No se debe asumir que el build Docker reproduce el `.env`

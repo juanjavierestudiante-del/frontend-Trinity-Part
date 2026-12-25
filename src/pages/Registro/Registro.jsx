@@ -6,6 +6,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { useAuthStore } from "../../store/auth.store";
 import AuthShell from "../../components/ui/AuthShell/AuthShell";
+import GoogleButton from "../../components/ui/GoogleButton/GoogleButton";
 import { mensajeErrorApi } from "../../utils/apiError";
 
 const normalizarTelefonoBolivia = (valor) => {
@@ -17,6 +18,7 @@ const normalizarTelefonoBolivia = (valor) => {
 export default function Registro() {
   const navigate = useNavigate();
   const register = useAuthStore((state) => state.register);
+  const googleLogin = useAuthStore((state) => state.googleLogin);
 
   const [formData, setFormData] = useState({
     nombre: "",
@@ -30,6 +32,7 @@ export default function Registro() {
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [visible, setVisible] = useState({ password: false, confirm: false });
 
   const evaluarPassword = (password) => {
@@ -93,6 +96,22 @@ export default function Registro() {
       setError(mensajeErrorApi(err, "Error al registrar usuario."));
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleGoogle = async (credential) => {
+    setError("");
+    setGoogleLoading(true);
+    try {
+      const usuario = await googleLogin(credential);
+      if (usuario.rol === "ADMIN") navigate("/admin/dashboard");
+      else if (usuario.rol === "EMPLEADO") navigate("/admin/pedidos");
+      else if (!usuario.telefono) navigate("/completar-cuenta");
+      else navigate("/perfil");
+    } catch (err) {
+      setError(mensajeErrorApi(err, "No se pudo iniciar sesión con Google."));
+    } finally {
+      setGoogleLoading(false);
     }
   };
 
@@ -207,10 +226,15 @@ export default function Registro() {
           </Alert>
         )}
 
-        <Button type="submit" loading={isSubmitting} disabled={isSubmitting} variant="primary" size="lg" className="order-2 flex w-full items-center justify-center gap-2 shadow-brand-lg lg:order-3">
+        <Button type="submit" loading={isSubmitting} disabled={isSubmitting || googleLoading} variant="primary" size="lg" className="order-2 flex w-full items-center justify-center gap-2 shadow-brand-lg lg:order-3">
           <UserPlus className="hidden lg:block" size={20} />
           Registrarse
         </Button>
+
+        <div className="order-3 space-y-3 pt-1 lg:order-2">
+          <div className="flex items-center gap-3 text-xs text-muted-strong before:h-px before:flex-1 before:bg-glass/50 after:h-px after:flex-1 after:bg-glass/50">o</div>
+          <GoogleButton onCredential={handleGoogle} disabled={isSubmitting || googleLoading} />
+        </div>
       </form>
     </AuthShell>
   );

@@ -304,6 +304,6 @@ El detalle de producto organiza la edición en pestañas: información, imágene
 - No hay path aliases ni proxy de Vite.
 - `App.css` está vacío; los estilos globales viven en `index.css` y Tailwind.
 - Las respuestas admin no tienen una envoltura uniforme; cada servicio decide si devuelve `data` o `data.data`.
-- `GoogleButton` no está montado en ninguna página.
+- El login con Google está montado en `/login` y `/registro`; requiere `VITE_GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_ID`, y el Dockerfile aún no incluye la variable del frontend como build arg.
 - `VITE_MARKETPLACE_AGENT_URL` está documentada en `.env.example` y el Dockerfile la recibe como build arg.
 - El Dockerfile incorpora `VITE_API_URL`, los flags públicos y `VITE_MARKETPLACE_AGENT_URL` como build args.

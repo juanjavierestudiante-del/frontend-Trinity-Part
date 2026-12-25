@@ -53,7 +53,7 @@ src/
 | `VITE_FEATURE_CARRITO` | `config/features.ts` | `'true'` habilita `/carrito` y `/checkout`; en cualquier otro valor se muestran `EmptyFeature`. |
 | `VITE_FEATURE_CATALOGO` | `config/features.ts` | `'true'` habilita `/catalogo`, `/categoria/:slug` y la sección de destacados de la Home. |
 | `VITE_FEATURE_COMPRA_PUBLICA` | `config/features.ts` | `'true'` habilita el CTA de compra del PDP; en `false` el botón muestra "Compra disponible próximamente" y queda deshabilitado (los selectores y el precio siguen visibles). |
-| `VITE_GOOGLE_CLIENT_ID` | `components/ui/GoogleButton/GoogleButton.jsx` | Client ID de Google. El componente no está montado en ninguna página, así que el login con Google no está disponible en la UI actual. |
+| `VITE_GOOGLE_CLIENT_ID` | `components/ui/GoogleButton/GoogleButton.jsx` | Client ID de Google. El botón está montado en `/login` y `/registro` y llama a `POST /auth/google`; si falta, el botón no se renderiza. |
 | `VITE_MARKETPLACE_AGENT_URL` | `services/admin/marketplaceAgent.api.ts` | URL del agente Marketplace; por defecto `http://127.0.0.1:3031`. Documentada en `.env.example`. |
 
 `.env.example` documenta las variables esperadas, incluida `VITE_MARKETPLACE_AGENT_URL`. Los flags se comparan contra el literal `'true'`; ausente o cualquier otro valor equivale a `false`. El origen del frontend en dev es siempre `http://localhost:5173`. El Dockerfile incorpora `VITE_API_URL`, los flags públicos y `VITE_MARKETPLACE_AGENT_URL` como build args.
@@ -68,6 +68,7 @@ src/
 - Un 401 fuera de `/auth/*` intenta **un** refresh y reintenta la petición original; si el refresh falla, se limpia la sesión. Login/refresh no disparan otro refresh.
 - Login y logout actualizan el único store; no hay redirección global por 401.
 - Hay un **único login** en `/login` para CLIENTE, ADMIN y EMPLEADO. Tras autenticar se redirige por rol: ADMIN → `/admin/dashboard`, EMPLEADO → `/admin/pedidos`, resto → `/perfil`. `/admin/login` solo redirige a `/login`.
+- Login con Google (`GoogleButton`) montado en `/login` y `/registro`: envía el ID token a `POST /auth/google`, reutiliza `googleLogin` del store y redirige igual que el login por rol; las cuentas nuevas sin teléfono pasan por `/completar-cuenta` (`PATCH /auth/profile`).
 
 ### Instancias Axios
 - `publicApi` y `adminApi` usan `withCredentials` (necesario para la cookie de refresh en `/auth/*`) y comparten el interceptor de sesión.

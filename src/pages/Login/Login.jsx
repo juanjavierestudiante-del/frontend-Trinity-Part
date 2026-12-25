@@ -6,18 +6,21 @@ import Button from "../../components/ui/Button/Button";
 import Input from "../../components/ui/Input/Input";
 import Alert from "../../components/ui/Alert/Alert";
 import AuthShell from "../../components/ui/AuthShell/AuthShell";
+import GoogleButton from "../../components/ui/GoogleButton/GoogleButton";
 import { mensajeErrorApi } from "../../utils/apiError";
 
 export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
   const login = useAuthStore((state) => state.login);
+  const googleLogin = useAuthStore((state) => state.googleLogin);
   const from = typeof location.state?.from === "string" ? location.state.from : null;
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
   const handleSubmit = (event) => {
@@ -39,6 +42,23 @@ export default function Login() {
       })
       .catch((err) => setError(mensajeErrorApi(err, "No se pudo iniciar sesión.")))
       .finally(() => setLoading(false));
+  };
+
+  const handleGoogle = async (credential) => {
+    setError("");
+    setGoogleLoading(true);
+    try {
+      const usuario = await googleLogin(credential);
+      if (usuario.rol === "ADMIN") navigate("/admin/dashboard");
+      else if (usuario.rol === "EMPLEADO") navigate("/admin/pedidos");
+      else if (!usuario.telefono) navigate("/completar-cuenta");
+      else if (from) navigate(from);
+      else navigate("/perfil");
+    } catch (err) {
+      setError(mensajeErrorApi(err, "No se pudo iniciar sesión con Google."));
+    } finally {
+      setGoogleLoading(false);
+    }
   };
 
   return (
@@ -97,12 +117,17 @@ export default function Login() {
           </Alert>
         )}
 
-        <Button type="submit" loading={loading} disabled={loading} className="order-2 w-full shadow-brand-lg lg:order-3" variant="primary" size="lg">
+        <Button type="submit" loading={loading} disabled={loading || googleLoading} className="order-2 w-full shadow-brand-lg lg:order-3" variant="primary" size="lg">
           <span className="inline-flex items-center gap-2">
             <LogIn className="hidden lg:block" size={20} />
             {loading ? "Ingresando..." : "Iniciar sesión"}
           </span>
         </Button>
+
+        <div className="order-3 space-y-3 pt-1 lg:order-2">
+          <div className="flex items-center gap-3 text-xs text-muted-strong before:h-px before:flex-1 before:bg-glass/50 after:h-px after:flex-1 after:bg-glass/50">o</div>
+          <GoogleButton onCredential={handleGoogle} disabled={loading || googleLoading} />
+        </div>
       </form>
     </AuthShell>
   );

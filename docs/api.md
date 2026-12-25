@@ -25,6 +25,7 @@ No se debe importar `axios` directamente en componentes o servicios nuevos. Usa 
 | Método | Ruta | Uso |
 |---|---|---|
 | `POST` | `/auth/login` | Login con email y contraseña. |
+| `POST` | `/auth/google` | Login con ID token de Google. |
 | `POST` | `/auth/register` | Registro de cliente. |
 | `POST` | `/auth/refresh` | Restaurar sesión con la cookie httpOnly. |
 | `GET` | `/auth/me` | Obtener el usuario actual. |
@@ -32,8 +33,10 @@ No se debe importar `axios` directamente en componentes o servicios nuevos. Usa 
 | `PATCH` | `/auth/profile` | Actualizar nombre, apellido y teléfono. |
 
 `CompletarCuenta` reutiliza `PATCH /auth/profile` con `{ telefono }`; no existe
-`PATCH /auth/complete-profile`. Google OAuth no está implementado: el backend
-no expone `/auth/google` y `GoogleButton` no está montado en ninguna página.
+`PATCH /auth/complete-profile`. El login con Google usa `GoogleButton` en
+`Login` y `Registro`: envía `{ credential }` a `POST /auth/google`, que devuelve
+el mismo contrato de sesión. Las cuentas nuevas sin teléfono se redirigen a
+`/completar-cuenta`.
 
 ### Contrato de sesión
 
