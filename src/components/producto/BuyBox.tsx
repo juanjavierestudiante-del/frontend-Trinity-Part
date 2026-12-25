@@ -39,13 +39,13 @@ export function ResumenProducto({
   mostrarTitulo = true,
 }: ResumenProductoProps) {
   return (
-    <div className={compacto ? 'flex flex-col gap-3' : 'space-y-3'}>
+    <div className={compacto ? 'flex flex-col gap-2 md:gap-3' : 'space-y-3'}>
       {mostrarTitulo ? (
         <div>
           <p className="mb-2 hidden text-xs font-bold uppercase tracking-[0.22em] text-primary-dark lg:block">
             Producto
           </p>
-          <h1 className={`font-black leading-tight text-ink ${compacto ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-4xl'}`}>
+          <h1 className={`font-black leading-tight text-ink ${compacto ? 'text-lg sm:text-2xl' : 'text-2xl sm:text-4xl'}`}>
             {producto.nombre}
           </h1>
           {!compacto && producto.descripcionCorta ? (

@@ -66,7 +66,7 @@ export default function PrecioLineaDisplay({
     return (
       <section aria-label="Precio del producto" aria-live="polite" className="space-y-1">
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-          <p className="font-display text-3xl font-black leading-none text-primary-dark">
+          <p className="font-display text-2xl font-black leading-none text-primary-dark md:text-3xl">
             {formatearBs(precioComercial)}
           </p>
           <p className="text-xs font-medium text-muted-strong">
@@ -87,8 +87,8 @@ export default function PrecioLineaDisplay({
           </p>
         )}
         {total != null ? (
-          <p className="text-sm text-ink">
-            {cantidadComercial} {unidadComercial} · <strong>Total {formatearBs(total)}</strong>
+          <p className="text-xs text-muted-strong md:text-sm md:text-ink">
+            {cantidadComercial} {unidadComercial} · <strong className="text-ink">Total {formatearBs(total)}</strong>
           </p>
         ) : null}
       </section>

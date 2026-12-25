@@ -464,21 +464,21 @@ export default function PaginaProducto() {
   };
 
   return (
-    <div className="min-h-screen px-4 py-4 sm:py-10">
+    <div className="min-h-screen px-3 py-3 sm:px-4 sm:py-10">
       <Seo
         title={`${producto.nombre} | Trinity Party & Events`}
         description={producto.descripcionCorta ?? producto.descripcion ?? undefined}
         jsonLd={jsonLdProduct}
       />
       <div className="mx-auto max-w-7xl">
-        <div className="grid items-start gap-2.5 md:gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(22rem,0.98fr)] lg:gap-x-10 lg:gap-y-10">
+        <div className="grid items-start gap-2 md:gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(22rem,0.98fr)] lg:gap-x-10 lg:gap-y-10">
           <ProductoGaleria
             key={imagenes.map((imagen) => `${imagen.idImagen}:${imagen.url}`).join('|')}
             imagenes={imagenes}
             nombre={producto.nombre}
           />
           <div className="lg:hidden">
-            <Card variant="highlight" accent="brand" padding="md">
+            <Card variant="highlight" accent="brand" padding="none" className="p-3 md:p-4">
               <ResumenProducto
                 producto={producto}
                 variante={varianteSeleccionada}

@@ -62,7 +62,7 @@ test('Navbar público se oculta sólo en móvil y reaparece al subir, abrir el m
   for (const width of [320, 375, 414, 767, 768, 1024, 1280, 1440]) {
     await page.setViewportSize({ width, height: 844 });
     const navHeight = await nav.evaluate((element) => element.getBoundingClientRect().height);
-    const expectedHeight = width < 768 ? 73 : 86;
+    const expectedHeight = width < 768 ? 61 : 86;
     expect(navHeight).toBeGreaterThan(expectedHeight - 1);
     expect(navHeight).toBeLessThan(expectedHeight + 1);
     await expect(page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).resolves.toBe(true);

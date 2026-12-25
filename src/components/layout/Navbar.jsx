@@ -145,7 +145,7 @@ export default function Nav() {
       className={["sticky top-0 z-50 border-b border-glass/15 bg-gradient-to-r from-brand-surface via-brand-surface via-[70%] to-gradient-rose text-white shadow-lg backdrop-blur-md transition-transform duration-200 motion-reduce:transition-none", navVisible ? "translate-y-0" : "-translate-y-[calc(100%+3rem)]", "md:translate-y-0"].join(" ")}
     >
       <div className="w-full px-4 mx-auto max-w-7xl">
-        <div className="grid h-[4.5rem] grid-cols-2 items-center md:h-[5.3rem] lg:grid-cols-3">
+        <div className="grid h-[3.75rem] grid-cols-2 items-center md:h-[5.3rem] lg:grid-cols-3">
 
           {/* Logo */}
           <div className="relative z-10 flex justify-start">
@@ -154,7 +154,7 @@ export default function Nav() {
                 <div className="inset-0 transition duration-300 rounded-full opacity-75 bg-gradient-to-r from-gradient-rose/80 to-primary-light blur group-hover:opacity-100"></div>
                 <img
                   src={logo}
-                  className="w-44 max-w-none"
+                  className="w-32 max-w-none md:w-44"
                   alt="Trinity Party & Events"
                 />
               </div>

@@ -106,7 +106,8 @@ export default function SelectorCantidad({
   return (
     <div>
       <label htmlFor={inputId} className="block text-sm font-bold text-ink">
-        {esPack ? 'Cantidad (paquetes)' : 'Cantidad (unidades físicas)'}
+        <span className="md:hidden">Cantidad</span>
+        <span className="hidden md:inline">{esPack ? 'Cantidad (paquetes)' : 'Cantidad (unidades físicas)'}</span>
       </label>
       <div className="mt-2 inline-flex max-w-full items-center rounded-md border border-glass/50 bg-glass/35 p-1 shadow-sm">
         <Button

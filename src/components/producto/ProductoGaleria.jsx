@@ -110,7 +110,7 @@ export default function ProductoGaleria({ imagenes = [], nombre }) {
       >
         <div
           ref={carruselRef}
-          className="relative h-[35dvh] min-h-40 touch-pan-y bg-glass/25 md:hidden"
+          className="relative h-[42dvh] min-h-56 max-h-96 touch-pan-y bg-glass/25 md:hidden"
           onPointerDown={(event) => {
             touchStartX.current = event.clientX;
           }}
@@ -142,27 +142,36 @@ export default function ProductoGaleria({ imagenes = [], nombre }) {
               </div>
             );
           })}
-          {/* Cambio móvil: miniaturas visibles para anticipar el contenido del carrusel. */}
-          {imagenesValidas.length > 1 && (
-            <div
-              className="absolute inset-x-3 bottom-3 z-10 flex gap-2 overflow-x-auto rounded-xl bg-glass/85 p-2 shadow-brand backdrop-blur-sm"
-              aria-label="Miniaturas de producto"
-            >
-              {imagenesValidas.map((miniatura, indice) => (
+        </div>
+
+        {imagenesValidas.length > 1 && (
+          <div
+            role="group"
+            aria-label="Indicadores de imagen"
+            className="flex items-center justify-center border-t border-glass/35 md:hidden"
+          >
+            {imagenesValidas.map((miniatura, indice) => {
+              const activa = indice === imagenActiva;
+              return (
                 <button
                   key={miniatura.idImagen}
                   type="button"
                   onClick={() => irAImagen(indice)}
                   aria-label={`Ver imagen ${indice + 1}`}
-                  aria-current={indice === imagenActiva ? "true" : undefined}
-                  className={`h-11 w-11 shrink-0 overflow-hidden rounded-lg border-2 bg-white p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${indice === imagenActiva ? "border-primary" : "border-glass/70"}`}
+                  aria-current={activa ? "true" : undefined}
+                  className="flex h-6 w-6 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
-                  <img src={cloudinaryUrl(miniatura.url, "w_160,q_auto,f_auto")} alt="" className="h-full w-full object-contain" loading="lazy" />
+                  <span
+                    aria-hidden="true"
+                    className={`h-1.5 rounded-full transition-all duration-300 motion-reduce:transition-none ${
+                      activa ? "w-5 bg-primary" : "w-1.5 bg-muted-strong/35"
+                    }`}
+                  />
                 </button>
-              ))}
-            </div>
-          )}
-        </div>
+              );
+            })}
+          </div>
+        )}
 
         <div className="relative hidden h-[360px] items-center justify-center bg-glass/25 md:flex lg:h-[500px]">
           <img
