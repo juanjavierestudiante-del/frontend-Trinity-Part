@@ -1,4 +1,5 @@
 import type {
+  ImagenPublica,
   ListaPrecioProductoPublica,
   PrecioPresentacionPublica,
   PresentacionProductoPublica,
@@ -76,3 +77,13 @@ export const obtenerVarianteInicial = (
   variantes: VarianteProductoPublica[]
 ): VarianteProductoPublica | null =>
   variantes.find((variante) => variante.stockActual > 0) ?? variantes[0] ?? null;
+
+export const resolverImagenesGaleria = (
+  imagenesProducto: ImagenPublica[],
+  variante: VarianteProductoPublica | null,
+  seleccionExplicita: boolean
+): ImagenPublica[] => {
+  if (!seleccionExplicita) return imagenesProducto;
+  const deVariante = variante?.imagenes ?? [];
+  return deVariante.length > 0 ? deVariante : imagenesProducto;
+};

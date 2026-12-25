@@ -30,6 +30,7 @@ import {
   obtenerPrecioPresentacion,
   obtenerPresentacionInicial,
   obtenerVarianteInicial,
+  resolverImagenesGaleria,
 } from '../../components/producto/seleccionProducto.utils';
 import { featureCompraPublica } from '../../config/features';
 import { calcularTotalLinea } from '../../utils/dinero';
@@ -214,9 +215,14 @@ export default function PaginaProducto() {
 
   const imagenes = useMemo(() => {
     if (!producto) return [];
-    const deVariante = varianteSeleccionada?.imagenes ?? [];
-    return ordenarImagenes(deVariante.length > 0 ? deVariante : producto.imagenes);
-  }, [producto, varianteSeleccionada]);
+    return ordenarImagenes(
+      resolverImagenesGaleria(
+        producto.imagenes,
+        varianteSeleccionada,
+        idVarianteSeleccionada !== null
+      )
+    );
+  }, [producto, varianteSeleccionada, idVarianteSeleccionada]);
 
   const cantidadSolicitada =
     cantidadEditada.idPresentacion === presentacionSeleccionada?.idPresentacion
